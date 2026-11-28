@@ -244,7 +244,7 @@ export function map (app) {
   const pop = el('a', { class: 'quiet-button map-pop', href: withView(m.url, view), target: '_blank', rel: 'noopener noreferrer', data: { action: 'map-pop-out' }, 'aria-label': app.t('map.pop-out'), title: app.t('map.pop-out') }, px('external'))
   const full = el('button', { type: 'button', class: 'quiet-button map-full', data: { action: 'map-fullscreen' }, 'aria-pressed': 'false', 'aria-label': app.t('map.fullscreen'), title: app.t('map.fullscreen') }, px('resize'))
   const tools = el('div', { class: 'map-tools' }, full, pop)
-  const node = card('map', m.label || app.t('map.title'), tools, body, note)
+  const node = card('map', m.label || app.t('map.title'), body, note)
 
   // Full screen where the browser allows it (not on an iPhone, whose Safari can't).
   if (!document.fullscreenEnabled) full.hidden = true
@@ -275,7 +275,8 @@ export function map (app) {
     frame.addEventListener('load', () => { loaded = true })
     // A frame that never loads gives way to the link (docs/questions.md).
     setTimeout(() => { if (!loaded && frame.isConnected) asCard() }, 10_000)
-    replace(body, frame)
+    // The tools sit on the map, so they stay with it full screen, where nothing else is shown.
+    replace(body, frame, tools)
     // The view is remembered when the browser lets the page read the map's address: a map on the
     // dashboard's own address. A map on another site keeps its address to itself (questions).
     const watch = setInterval(() => {

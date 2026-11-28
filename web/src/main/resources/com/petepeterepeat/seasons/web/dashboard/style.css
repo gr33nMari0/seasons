@@ -278,16 +278,16 @@ button { font: inherit; color: inherit; }
 
 /* The map fills its card's body: 3:4 on a phone, 16:10 on a tablet, and whatever its card has in a
    desktop layout. The frame is the body's whole height, so nothing is guessed. */
-.map { display: flex; flex-direction: column; aspect-ratio: 3 / 4; min-height: 0; }
+.map { position: relative; display: flex; flex-direction: column; aspect-ratio: 3 / 4; min-height: 0; }
 .map iframe { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; border: var(--border-width) solid var(--border); background: var(--bg); display: block; }
 .map:fullscreen { aspect-ratio: auto; background: var(--bg); }
 .map:fullscreen iframe { border: 0; }
 .grid.placed > .widget-map > .map { flex: 1 1 auto; }
 .widget-map .note, .widget-map > .quiet { margin: 8px 0 0; }
-.map-tools { position: absolute; top: 8px; right: 10px; display: flex; gap: 6px; }
+.map-tools { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 6px; }
+.map-tools .quiet-button { box-shadow: var(--shadow-press); }
 .map-tools .quiet-button { min-height: 36px; min-width: 36px; padding: 0; justify-content: center; }
 .map-tools[hidden], .map-tools [hidden] { display: none; }
-.widget-map h2 { padding-right: 88px; }
 body.editing .map-tools { display: none; }
 
 @media (min-width: 640px) {
