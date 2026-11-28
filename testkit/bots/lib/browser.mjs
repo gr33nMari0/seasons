@@ -42,11 +42,12 @@ export async function dashboard (ctx, admin, body = '', { expect } = {}) {
  *   script; 'none' takes the API away, as on an iPad before iPadOS 16.4; unset leaves the browser's
  * @param frames origins the page may frame or load from, besides its own and the stubbed ones
  * @param offsetMs how far this browser's clock is wrong, ahead if positive
+ * @param hasTouch a touch screen, so the page can be tapped
  */
-export async function openPage (ctx, origin, path = '/', { engine = 'chromium', viewport, wakeLock, frames = [], offsetMs = 0, colorScheme = 'light' } = {}) {
+export async function openPage (ctx, origin, path = '/', { engine = 'chromium', viewport, wakeLock, frames = [], offsetMs = 0, colorScheme = 'light', hasTouch = false } = {}) {
   const browserType = engine === 'webkit' ? webkit : chromium
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: viewport ?? { width: 1280, height: 900 }, colorScheme })
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: viewport ?? { width: 1280, height: 900 }, colorScheme, hasTouch })
   const page = new Page(ctx, browser, context, origin, frames)
   ctx.closers.push(() => page.close())
   await context.exposeBinding('__seasonsViolation', (_source, v) => {

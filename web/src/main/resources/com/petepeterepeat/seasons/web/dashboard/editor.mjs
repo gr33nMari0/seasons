@@ -17,6 +17,7 @@ export function applyPlacement (grid, items) {
     node.style.setProperty('--gc', `${item.x + 1} / span ${item.w}`)
     node.style.setProperty('--gr', `${item.y + 1} / span ${item.h}`)
     node.style.setProperty('--span', item.w > 6 ? 'span 2' : 'span 1')
+    node.style.setProperty('--span-3', item.w >= 10 ? '1 / -1' : item.w > 6 ? 'span 2' : 'span 1')
     node.style.setProperty('--order', String(item.y * L.COLUMNS + item.x))
   }
 }
@@ -37,12 +38,17 @@ function metrics (grid) {
  * @param onChange called with the new items after each change
  * @param onRemove called once a widget is taken off, so the page can draw itself again
  * @param announce says a change aloud through the page's live region
+ * @param sizeLabel names a size, such as 'm' as "Medium"
  */
-export function makeEditable (app, grid, state, { onChange, onRemove, announce, titleOf }) {
+export function makeEditable (app, grid, state, { onChange, onRemove, announce, titleOf, sizeLabel }) {
   const commit = (items, id) => {
     state.items = items
     applyPlacement(grid, items)
     onChange(items)
+    for (const sel of grid.querySelectorAll('select[data-size-for]')) {
+      const it = items.find((i) => i.id === sel.dataset.sizeFor)
+      sel.value = (it && L.sizeName(it)) ?? ''
+    }
     const item = items.find((i) => i.id === id)
     if (item) {
       const d = L.describe(item, titleOf(id))
@@ -65,7 +71,18 @@ export function makeEditable (app, grid, state, { onChange, onRemove, announce, 
       'aria-label': app.t('layout.remove', { widget: titleOf(id) }),
       on: { click: () => { commit(L.remove(state.items, id), null); announce(app.t('layout.removed', { widget: titleOf(id) })); onRemove(id) } }
     }, px('close'))
-    node.append(el('div', { class: 'edit-controls' }, grip, drop), size)
+    // The named sizes this widget can take, and "Custom" for one dragged by hand.
+    const current = () => L.sizeName(state.items.find((i) => i.id === id) ?? {}) ?? ''
+    const sizes = el('select', {
+      class: 'edit-sizes',
+      data: { sizeFor: id },
+      'aria-label': app.t('layout.size', { widget: titleOf(id) }),
+      on: { change: (e) => { if (e.target.value) commit(L.setSize(state.items, id, e.target.value), id) } }
+    },
+    el('option', { value: '' }, app.t('layout.size-custom')),
+    L.sizesFor(id).map((name) => el('option', { value: name }, sizeLabel ? sizeLabel(name) : name)))
+    sizes.value = current()
+    node.append(el('div', { class: 'edit-controls' }, sizes, grip, drop), size)
 
     const drag = (handle, kind) => {
       handle.addEventListener('pointerdown', (e) => {

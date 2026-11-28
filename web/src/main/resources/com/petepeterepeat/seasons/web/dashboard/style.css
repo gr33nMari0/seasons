@@ -34,7 +34,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 button { font: inherit; color: inherit; }
 
 .button,
-.widget button:not(.quiet-button):not(.icon-button):not(.cmd-usage):not(.edit-grip):not(.edit-size):not(.edit-remove) {
+.widget button:not(.quiet-button):not(.icon-button):not(.cmd-usage):not(.edit-grip):not(.edit-size):not(.edit-remove):not(.tip-trigger) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -177,6 +177,12 @@ button { font: inherit; color: inherit; }
   .grid:not(.placed) > .widget-help-page { grid-column: 1 / -1; }
 }
 
+/* An iPad on its side, or a small laptop: three columns */
+@media (min-width: 860px) and (max-width: 1023px) {
+  .grid.placed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.placed > .widget { grid-column: var(--span-3, span 1); }
+}
+
 @media (min-width: 1024px) {
   .grid.placed { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(44px, auto); }
   .grid.placed > .widget { grid-column: var(--gc); grid-row: var(--gr); order: 0; }
@@ -250,9 +256,6 @@ button { font: inherit; color: inherit; }
 
 .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .board h3 { margin-top: 0; font-family: var(--font-mono); font-size: 0.9rem; letter-spacing: 0.04em; color: var(--accent-text); }
-.board li[data-you] { font-weight: 700; color: var(--text); }
-.board .rank { color: var(--text-3); display: inline-block; min-width: 1.8em; font-family: var(--font-mono); }
-.board .value { float: right; font-family: var(--font-mono); }
 
 /* A long list scrolls inside its card, its title staying put, so the page doesn't run down (M10, L2).
    In a placed layout it fills what the card leaves; elsewhere it stops at --widget-max-h. */
@@ -264,16 +267,36 @@ button { font: inherit; color: inherit; }
   mask-image: linear-gradient(to bottom, var(--bg) calc(100% - 24px), transparent);
 }
 .scroll:focus-visible { outline: var(--border-width) solid var(--accent-pressed); outline-offset: 2px; }
-.grid.placed > .widget:has(> .scroll) { display: flex; flex-direction: column; }
+/* Every card in a layout is a column (M10, L1): its title, then a body that takes the height left. */
+.grid.placed > .widget { display: flex; flex-direction: column; }
+.grid.placed > .widget > * { flex: none; }
 .grid.placed > .widget > .scroll { flex: 1 1 0; min-height: 0; max-height: none; }
 .more { margin-top: 8px; }
 .feed li { border-bottom: 1px solid var(--border-soft); }
 .feed li:last-child { border-bottom: 0; }
 .feed time { color: var(--text-3); font-variant-numeric: tabular-nums; margin-right: 6px; font-family: var(--font-mono); font-size: 0.88em; }
 
-.map iframe { width: 100%; aspect-ratio: 16 / 9; border: var(--border-width) solid var(--border); background: var(--bg); display: block; }
-.grid.placed .widget-map .map iframe { aspect-ratio: auto; height: calc(100% - 3.5em); min-height: 200px; }
-.map .under { display: inline-block; margin-top: 6px; }
+/* The map fills its card's body: 3:4 on a phone, 16:10 on a tablet, and whatever its card has in a
+   desktop layout. The frame is the body's whole height, so nothing is guessed. */
+.map { display: flex; flex-direction: column; aspect-ratio: 3 / 4; min-height: 0; }
+.map iframe { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; border: var(--border-width) solid var(--border); background: var(--bg); display: block; }
+.map:fullscreen { aspect-ratio: auto; background: var(--bg); }
+.map:fullscreen iframe { border: 0; }
+.grid.placed > .widget-map > .map { flex: 1 1 auto; }
+.widget-map .note, .widget-map > .quiet { margin: 8px 0 0; }
+.map-tools { position: absolute; top: 8px; right: 10px; display: flex; gap: 6px; }
+.map-tools .quiet-button { min-height: 36px; min-width: 36px; padding: 0; justify-content: center; }
+.map-tools[hidden], .map-tools [hidden] { display: none; }
+.widget-map h2 { padding-right: 88px; }
+body.editing .map-tools { display: none; }
+
+@media (min-width: 640px) {
+  .map { aspect-ratio: 16 / 10; }
+}
+
+@media (min-width: 1024px) {
+  .grid.placed > .widget-map > .map { aspect-ratio: auto; min-height: 320px; }
+}
 .map-card { display: flex; align-items: center; gap: 10px; padding: 24px; border: var(--border-width) dashed var(--border); }
 
 .links li a { display: inline-flex; align-items: center; min-height: 36px; font-weight: 600; }
@@ -437,6 +460,21 @@ body.editing .edit-size { display: grid; }
   .edit-size, body.editing .edit-size, .edit-grip { display: none; }
 }
 
+.edit-sizes {
+  min-height: 36px;
+  padding: 0 0.4rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: 0;
+}
+
+@media (max-width: 1023px) {
+  .edit-sizes { display: none; }
+}
+
 .widget-unavailable { border-style: dashed; box-shadow: none; }
 
 /* Logging in: a page of its own, as the design has it */
@@ -544,7 +582,10 @@ body.screen, body.screen html { height: 100%; }
 body.screen .screen-top { padding: 6px 20px; position: static; }
 body.screen .widget h2 { font-size: 0.8em; }
 body.screen .big { font-size: 2.4em; }
-body.screen .map iframe { aspect-ratio: auto; height: calc(100% - 3em); }
+body.screen .widget { display: flex; flex-direction: column; }
+body.screen .widget > * { flex: none; }
+body.screen .widget > .map, body.screen .widget > .scroll { flex: 1 1 0; min-height: 0; aspect-ratio: auto; max-height: none; }
+body.screen .map-tools { display: none; }
 body.screen .widget-map .quiet { display: none; }
 body.screen .head { width: 32px; height: 32px; }
 body.screen .head img { width: 256px; height: 256px; top: -32px; }
@@ -562,3 +603,108 @@ body.screen .head img.hat { left: -160px; }
 }
 
 .noscript { padding: 16px; }
+
+/* Tooltips (M10, L4): one look for every tip. Placed by the page through --tip-x, --tip-y, --tip-w. */
+
+.tip-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px dotted var(--text-3);
+  cursor: help;
+  text-align: left;
+}
+
+.tip-trigger .px { width: 0.85em; height: 0.85em; color: var(--text-3); }
+.tip-trigger:hover .px, .tip-trigger:focus-visible .px { color: var(--accent-text); }
+
+.tip {
+  position: fixed;
+  left: var(--tip-x, 16px);
+  top: var(--tip-y, 16px);
+  z-index: 60;
+  width: max-content;
+  max-width: var(--tip-w, 18rem);
+  padding: 8px 10px;
+  font: 0.88rem/1.4 var(--font-body);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+  background: var(--surface-2);
+  border: var(--border-width) solid var(--border);
+  box-shadow: var(--shadow-chip);
+  pointer-events: none;
+}
+
+.tip[hidden] { display: none; }
+
+/* Charts (M10, L5): colours from the design's chart tokens, by class. */
+
+.series-1 { --mark: var(--chart-1); }
+.series-2 { --mark: var(--chart-2); }
+.series-3 { --mark: var(--chart-3); }
+.series-4 { --mark: var(--chart-4); }
+.series-5 { --mark: var(--chart-5); }
+.series-6 { --mark: var(--chart-6); }
+.series-7 { --mark: var(--chart-7); }
+.series-8 { --mark: var(--chart-8); }
+.step-1 { --mark: var(--chart-step-1); }
+.step-2 { --mark: var(--chart-step-2); }
+.step-3 { --mark: var(--chart-step-3); }
+.step-4 { --mark: var(--chart-step-4); }
+.step-5 { --mark: var(--chart-step-5); }
+.biome-snowy { --mark: var(--biome-snowy); }
+.biome-cold { --mark: var(--biome-cold); }
+.biome-temperate { --mark: var(--biome-temperate); }
+.biome-warm { --mark: var(--biome-warm); }
+.biome-ocean { --mark: var(--biome-ocean); }
+.biome-cave { --mark: var(--biome-cave); }
+.biome-nether { --mark: var(--biome-nether); }
+.biome-end { --mark: var(--biome-end); }
+.biome-other { --mark: var(--biome-other); }
+
+.chart { margin: 0; min-width: 0; }
+.chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-line { fill: none; stroke: var(--mark); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.chart-fill { fill: var(--mark); fill-opacity: 0.25; stroke: none; }
+.chart-sparkline { display: flex; align-items: center; gap: 8px; }
+.chart-sparkline .chart-svg { width: 120px; height: 32px; flex: none; }
+.chart-last { font-family: var(--font-mono); color: var(--text); }
+.chart-area .chart-svg { height: 80px; }
+
+.bars { display: grid; gap: 4px; }
+.bars .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; gap: 2px 8px; align-items: baseline; padding: 2px 0; }
+.bar-label { grid-area: label; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-value { grid-area: value; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bar-track { grid-area: track; display: block; width: 100%; height: 6px; }
+.bar-bg { fill: var(--surface-2); }
+.bar-fill { fill: var(--mark); }
+.bar[data-you] { font-weight: 700; color: var(--text); }
+.bars .rank { color: var(--text-3); display: inline-block; min-width: 1.8em; font-family: var(--font-mono); }
+
+.chart-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; font-size: 0.85rem; }
+.chart-key li { display: inline-flex; align-items: center; gap: 6px; padding: 0; }
+.key-swatch { width: 10px; height: 10px; }
+.key-fill { fill: var(--mark); }
+
+.chart-ring-figure { display: flex; align-items: center; gap: 12px; }
+.chart-ring { width: 72px; height: 72px; flex: none; }
+.ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 5; }
+.ring-fill { fill: none; stroke: var(--mark); stroke-width: 5; }
+.ring-text { fill: var(--text); font: 700 9px var(--font-mono); }
+.health-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+
+.chart-tiles { display: grid; gap: 10px; }
+.tile-group h3 { margin: 0 0 6px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 4px; }
+.tile { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; border: 1px solid var(--border-soft); background: var(--surface-2); font-size: 0.85rem; }
+.tile-mark { width: 10px; height: 10px; border: var(--border-width) solid var(--mark); }
+.tile[data-done='true'] .tile-mark { background: var(--mark); }
+.tile[data-done='false'] .tile-label { color: var(--text-3); }

@@ -79,6 +79,10 @@ const app = {
     const text = app.config?.texts?.[key]
     return fill(text ?? key, values)
   },
+  /** Whether messages.yml has a line, for text that's only shown when there is one. */
+  has (key) {
+    return Boolean(app.config?.texts?.[key])
+  },
   sees (widget) {
     // Help holds nothing about anyone, but a closed dashboard shows nothing but the login.
     if (widget === 'help') return app.config.public || app.config.viewer.kind === 'player'
@@ -102,11 +106,15 @@ let liveRegion = null
 // Layouts, kept in this browser only
 
 function loadStore () {
-  try { store = L.parseStore(localStorage.getItem(L.STORAGE_KEY)) } catch { store = L.parseStore(null) }
+  let text = null
+  try { text = localStorage.getItem(L.STORAGE_KEY) } catch {}
+  store = L.parseStore(text)
+  // A layout saved by an older version is kept as it was and saved again in this one's form.
+  if (text && store.dashboards.length && L.serialise(store) !== text) saveStore()
 }
 
 function saveStore () {
-  try { localStorage.setItem(L.STORAGE_KEY, JSON.stringify(store)) } catch {}
+  try { localStorage.setItem(L.STORAGE_KEY, L.serialise(store)) } catch {}
 }
 
 const titleOf = (id) => (TITLES[id] ? app.t(TITLES[id]) : id)
@@ -129,9 +137,9 @@ function route (path) {
   return { page: 'home' }
 }
 
-/** The default home's items: the server's widgets this viewer may see, packed in order. */
+/** The default home's items: the layout for players, or for admins, with what this viewer may see. */
 function defaultItems () {
-  return L.place(HOME.filter(can))
+  return L.defaultLayout(app.viewer().admin ? 'admin' : 'player', can)
 }
 
 /** The widgets a page shows to this viewer, with what each is given, and their layout if any. */
@@ -140,7 +148,8 @@ function widgetsFor (r) {
     case 'screen': {
       const mine = r.name === 'second-screen' && store.screen ? store.dashboards.find((d) => d.id === store.screen) : null
       if (mine) return { items: mine.items, list: mine.items.map((i) => [i.id, {}]) }
-      return { items: null, list: (app.config.screens[r.name] ?? []).filter(can).map((w) => [w, {}]) }
+      const ids = (app.config.screens[r.name] ?? []).filter(can)
+      return { items: L.screenLayout(ids), list: ids.map((w) => [w, {}]) }
     }
     case 'hall': return { items: null, list: can('hall') ? [['hall', { season: r.season }]] : [] }
     case 'profile': return { items: null, list: [['profile', { uuid: r.uuid }]] }
@@ -257,6 +266,7 @@ async function render () {
   if (editing) {
     const state = { items: active().items }
     makeEditable(app, main, state, {
+      sizeLabel: (name) => app.t(`layout.size-${name}`),
       onChange: (next) => { active().items = next; saveStore() },
       onRemove: () => render(),
       announce: (text) => { liveRegion.textContent = text },

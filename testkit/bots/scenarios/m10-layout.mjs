@@ -113,23 +113,33 @@ export default {
     await tip.waitFor({ state: 'visible', timeout: 2 * SECOND })
     await trigger.blur()
     await tip.waitFor({ state: 'hidden', timeout: 2 * SECOND })
-    await trigger.click()
-    await tip.waitFor({ state: 'visible', timeout: 2 * SECOND })
-    await trigger.click()
-    await tip.waitFor({ state: 'hidden', timeout: 2 * SECOND })
 
-    // Leaderboards as bars, with the numbers in a table for screen readers.
+    // Leaderboards as bars: a list a screen reader reads as name and value, the bars hidden from it.
     await page.page.locator('[data-widget="leaderboards"] .chart-bars').first().waitFor({ timeout: 40 * SECOND })
     const bars = await page.page.evaluate(() => {
       const chart = document.querySelector('[data-widget="leaderboards"] .chart-bars')
       return {
         rows: chart.querySelectorAll('.bar').length,
         filled: [...chart.querySelectorAll('.bar-fill')].every((n) => /series-\d/.test(n.getAttribute('class'))),
-        table: chart.querySelector('table.chart-table')?.rows.length ?? 0
+        hidden: [...chart.querySelectorAll('.bar-track')].every((n) => n.getAttribute('aria-hidden') === 'true'),
+        values: [...chart.querySelectorAll('.bar-value')].every((n) => n.textContent.trim().length > 0),
+        named: Boolean(chart.querySelector('ol[aria-label]'))
       }
     })
     assert(bars.rows >= 1 && bars.filled, `the bars are drawn in the palette: ${JSON.stringify(bars)}`)
-    assert(bars.table >= bars.rows, 'and listed in a table')
+    assert(bars.hidden && bars.values && bars.named, `the list carries the numbers: ${JSON.stringify(bars)}`)
+
+    // A tap opens a tip on a touch screen, and a second tap closes it.
+    const phone = await openPage(ctx, origin, '/', { viewport: PHONE, colorScheme: 'dark', frames: [map], hasTouch: true })
+    const tapped = phone.page.locator('[data-widget="leaderboards"] [data-tip]').first()
+    await tapped.waitFor({ timeout: 15 * SECOND })
+    const tapTip = phone.page.locator(`#${await tapped.getAttribute('aria-describedby')}`)
+    await tapped.tap()
+    await tapTip.waitFor({ state: 'visible', timeout: 2 * SECOND })
+    await tapped.tap()
+    await tapTip.waitFor({ state: 'hidden', timeout: 2 * SECOND })
+    phone.check('tapping a tip')
+    await phone.close()
 
     // The editor offers only the sizes a widget takes, and applies one.
     await loginOnPage(ctx, page, alex)
