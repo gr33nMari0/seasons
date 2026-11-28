@@ -20,7 +20,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | M9 Dashboard and docs design overhaul | Done (#42, #43, #44), released as 1.4.0 | Site and docs checks in `site/test`; `m9-*`; see M9, below |
 | 1.4.1 Hall fixes | Done (#47), released as 1.4.1 | A96 to A98; A71 widened; see 1.4.1, below |
 | 1.4.2 Release fixes | Released as 1.4.2 | The Pages workflow on current actions; `m5-wand-zone` waits for the zone sweep before teleporting |
-| M10 Rich dashboard and web operations | In progress (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`; see M10, below |
+| M10 Rich dashboard and web operations | In progress (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations; part 2, layout and look | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`, `m10-layout`; see M10, below |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 
@@ -614,4 +614,27 @@ Different from the plan:
 - No startup message to admins as they join: the hint is in the log and in `/web reload`'s reply (352).
 - The hosting docs are a sidebar group of their own at `/docs/hosting/`, and the old page is a hidden link to its new place rather than a redirect (355).
 - The audit log's search and filters on the page wait for part 3, with the rest of R9; the API already takes them.
+
+### Part 2: layout and look (branch `m10-layout`)
+
+L1, L3 to L5 and the chart modules; readings 356 to 368.
+
+| Scenario | Test |
+| --- | --- |
+| The framed map fills its card's body at phone, iPad portrait, iPad landscape and desktop sizes in both themes, taller than wide on a phone; nothing runs off sideways; axe finds nothing serious in either theme; full screen on and off; the pop-out link | `m10-layout.mjs`; unit: `layout.test.mjs` |
+| A tip opens on hover, closes with Escape, opens on focus and closes on blur, and a tap opens and closes it on a touch screen | `m10-layout.mjs` |
+| Leaderboards as bars in the palette, read as a list of name and value with the bars hidden from screen readers | `m10-layout.mjs`; unit: `charts.test.mjs` |
+| The editor offers the map exactly its sizes and Extra large makes it 12 wide, announced | `m10-layout.mjs`; unit: `layout.test.mjs` (sizes, minimums) |
+| An admin's default layout starts with an admin widget, and memory is a ring that says its share | `m10-layout.mjs`; unit: `layout.test.mjs` (default layouts, second screen, 1.4 layouts kept) |
+| Every chart colour stands out 3:1 on both card surfaces in both themes, the categorical colours differ and the steps grow | `site/test/design.test.mjs` |
+
+Built: `charts.mjs` (sparkline, bars, stacked bars, area, ring and tiles, with their geometry tested in Node), `tooltip.mjs`, named sizes and default layouts in `layout.mjs`, the editor's size menu, the map's tools, the chart tokens in `design/tokens.css`, and 17 pixel icons in `design/icons.svg`.
+
+Different from the plan:
+
+- The map's view is remembered only when the map is on the dashboard's own address: browsers keep another site's frame address to themselves (356).
+- Bars carry their numbers in their own list rather than a hidden table (364).
+- Only the leaderboards and server health use charts in this part; the other kinds wait for part 3's data (365).
+- The icons are in `design/icons.svg` with the others, not a `design/icons` folder (366).
+- The demo dashboard (L6) waits for 1.5.x (368).
 

@@ -12,6 +12,11 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 - Admin widgets one at a time: `seasons.web.admin.audit`, `.health` and `.players` each show one admin widget, and `seasons.web.admin` still shows them all. `seasons.web.admin.reload` and `.setup` (ops by default) run the new commands.
 - The audit log, the event feed and the players waiting scroll inside their cards instead of running down the page, and the audit log's **Older entries** loads the page before. `GET /api/v1/admin/audit` takes `limit`, `before`, `kind` and `player`, and answers with a `next` cursor.
 - Seasons API 1.5: `audit(AuditQuery)`, a page of the audit log by cursor, kind and player.
+- The dashboard's map fills its card on phones, iPads and desktops, is taller than it is wide on a phone, and has a full-screen button and a link to open it on its own. When the map is on the dashboard's own address, the dashboard remembers where you left it.
+- Widget sizes: pick Small, Medium, Large, Extra large or Tall from a widget's menu while editing a layout. Each widget offers only the sizes it can fill.
+- New default layouts: the season clock and a large map first for players, and the admin widgets first for admins. The second screen puts the map on the left and fills every row. Layouts saved by 1.4 are kept as they were.
+- Tooltips explain how each leaderboard counts, how each award is won and what each first is. They work with a mouse, a tap and the keyboard.
+- Leaderboards are drawn as bars, and server health shows memory as a ring, in a new chart palette that reads in both themes. Pixel icons for biome groups, mob types and advancement tabs join the design.
 - New docs: [Addresses and hosting](https://seasonsmc.petepeterepeat.com/docs/hosting/records/), the DNS records you need and each way to put the dashboard and map on HTTPS, starting with a reverse proxy on your own machine, then game-server hosts, Cloudflare Tunnel and other tunnels, and how to read `/web check`.
 
 ## [1.4.2] - 2026-11-28

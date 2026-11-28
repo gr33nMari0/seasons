@@ -98,6 +98,8 @@ screens:
     widgets: [season-clock, online, leaderboard, event-feed, map, links]
 ```
 
+The screen lays the widgets out itself: if you list the `map`, it takes the left half, with up to four widgets beside it, and the rest go three to a row below, filling the screen edge to edge.
+
 Add more screens under other names and open them at `/screen/<name>`. An easier way to design one: arrange a dashboard in the browser, then use **Copy as web.yml** in its edit menu.
 
 ## Custom dashboards
