@@ -94,3 +94,85 @@ test('storage is read safely, whatever it holds', () => {
   assert.equal(store.screen, null)
   assert.equal(L.newId(store), 'd2')
 })
+
+// M10 (L3): named sizes, the sizes each widget offers, default layouts for each kind of viewer and
+// the second screen, and layouts saved by 1.4 kept as they were.
+
+test('every widget offers named sizes, each at least its smallest', () => {
+  for (const [id, s] of Object.entries(L.SIZES)) {
+    const names = L.sizesFor(id)
+    assert.ok(names.length >= 2, `${id} offers at least two sizes`)
+    for (const name of names) {
+      const p = L.PRESETS[name]
+      assert.ok(p, `${id}: ${name} is a size`)
+      assert.ok(p.w >= s.minW && p.h >= s.minH, `${id}: ${name} isn't smaller than ${id} allows`)
+    }
+  }
+  assert.deepEqual(Object.keys(L.PRESETS), ['s', 'm', 'l', 'xl', 'tall'])
+  assert.ok(!L.sizesFor('map').includes('s'), 'the map is never small')
+  assert.ok(L.sizesFor('audit-log').includes('tall'), 'a long list can be tall')
+})
+
+test('setting a size gives the widget that size, and a size it doesn\'t offer changes nothing', () => {
+  const items = L.place(['season', 'map', 'online'])
+  const big = L.setSize(items, 'map', 'xl')
+  const map = big.find((i) => i.id === 'map')
+  assert.deepEqual([map.w, map.h], [L.PRESETS.xl.w, L.PRESETS.xl.h])
+  noOverlaps(big)
+  assert.equal(L.sizeName(map), 'xl')
+  assert.equal(L.setSize(items, 'map', 's'), items, 'the map has no small size')
+  assert.equal(L.setSize(items, 'map', 'huge'), items)
+  assert.equal(L.sizeName({ id: 'season', w: 5, h: 7 }), null, 'a size dragged by hand has no name')
+})
+
+test('the default layouts: players, admins, and only what a viewer may see, with no gaps', () => {
+  const all = () => true
+  const player = L.defaultLayout('player', all)
+  noOverlaps(player)
+  assert.deepEqual(player.slice(0, 2).map((i) => i.id), ['season', 'map'], 'the clock and the map come first')
+  assert.ok(!player.some((i) => ['server-health', 'pending-players', 'audit-log'].includes(i.id)), 'no admin widgets for players')
+  const map = player.find((i) => i.id === 'map')
+  assert.ok(map.w >= 8 && map.h >= 7, 'the map is large')
+
+  const admin = L.defaultLayout('admin', all)
+  noOverlaps(admin)
+  for (const id of ['server-health', 'pending-players', 'audit-log']) assert.ok(admin.some((i) => i.id === id), `admins see ${id}`)
+  assert.equal(admin.find((i) => i.id === 'audit-log').y, 0, 'the admin widgets come first')
+
+  const noMap = L.defaultLayout('player', (id) => id !== 'map' && id !== 'leaderboards')
+  noOverlaps(noMap)
+  assert.ok(!noMap.some((i) => i.id === 'map'))
+  assert.equal(Math.min(...noMap.map((i) => i.y)), 0, 'what is left rises to the top')
+  assert.equal(noMap.find((i) => i.id === 'online').y, 0, 'the online list moves up beside the clock')
+})
+
+test('the second screen: the map large on the left, the rest filling each row edge to edge', () => {
+  const items = L.screenLayout(['season', 'online', 'leaderboards', 'event-feed', 'map', 'links'])
+  noOverlaps(items)
+  const map = items.find((i) => i.id === 'map')
+  assert.deepEqual([map.x, map.y, map.w, map.h], [0, 0, 6, 2])
+  const rows = new Map()
+  for (const i of items) for (let y = i.y; y < i.y + i.h; y++) rows.set(y, (rows.get(y) ?? 0) + i.w)
+  for (const [y, width] of rows) assert.equal(width, L.COLUMNS, `row ${y} is filled`)
+  const three = L.screenLayout(['season', 'online', 'event-feed'])
+  assert.deepEqual(three.map((i) => [i.x, i.y, i.w, i.h]), [[0, 0, 4, 1], [4, 0, 4, 1], [8, 0, 4, 1]])
+  assert.deepEqual(L.screenLayout([]), [])
+})
+
+test('a layout saved by 1.4 is read as it was, and saved again with this version', () => {
+  const old = JSON.stringify({
+    dashboards: [{ id: 'd1', name: 'Mine', items: [{ id: 'season', x: 0, y: 0, w: 4, h: 4 }, { id: 'map', x: 4, y: 0, w: 8, h: 9 }, { id: 'gone-widget', x: 0, y: 4, w: 4, h: 3 }] }],
+    active: 'd1',
+    screen: null
+  })
+  const store = L.parseStore(old)
+  assert.deepEqual(store.dashboards[0].items.map((i) => [i.id, i.x, i.y, i.w, i.h]), [
+    ['season', 0, 0, 4, 4], ['map', 4, 0, 8, 9], ['gone-widget', 0, 4, 4, 3]
+  ], 'positions and sizes kept; a widget this version lacks is kept too')
+  const saved = JSON.parse(L.serialise(store))
+  assert.equal(saved.v, L.STORE_VERSION)
+  assert.deepEqual(L.parseStore(L.serialise(store)), store, 'saving and reading again changes nothing')
+  const tiny = L.parseStore(JSON.stringify({ dashboards: [{ id: 'd1', name: 'x', items: [{ id: 'map', x: 0, y: 0, w: 2, h: 2 }] }] }))
+  const m = tiny.dashboards[0].items[0]
+  assert.deepEqual([m.w, m.h], [L.SIZES.map.minW, L.SIZES.map.minH], 'a widget smaller than it may be grows to its smallest')
+})
