@@ -131,20 +131,20 @@ export function sparklineChart ({ values, label, show = String, series = 0 }) {
 }
 
 /**
- * Horizontal bars, one a row: its label (text or a node, such as a link), the bar, and the value.
+ * Horizontal bars, one a row: its label (text or nodes, such as a rank and a link), the bar, and the
+ * value. The rows are a list a screen reader reads as label and value, so it needs no table; the
+ * bars themselves are hidden from it.
  *
- * @param rows [{ label, value, text?, key?, you? }], text being the value as shown
+ * @param rows [{ label, value, text?, you? }], text being the value as shown
  */
 export function barChart ({ rows, label, show = String, series = 0 }) {
-  const drawn = bars(rows)
   return el('div', { class: ['chart', 'chart-bars'] },
-    el('ol', { class: 'bars', 'aria-hidden': 'true' }, drawn.map((r) => el('li', { class: 'bar', data: { you: r.you ? 'true' : null } },
+    el('ol', { class: 'bars', 'aria-label': label }, bars(rows).map((r) => el('li', { class: 'bar', data: { you: r.you ? 'true' : null } },
       el('span', { class: 'bar-label' }, r.label),
-      svg('svg', { class: 'bar-track', viewBox: '0 0 100 8', preserveAspectRatio: 'none', focusable: 'false' },
+      svg('svg', { class: 'bar-track', viewBox: '0 0 100 8', preserveAspectRatio: 'none', focusable: 'false', 'aria-hidden': 'true' },
         svg('rect', { class: 'bar-bg', x: 0, y: 0, width: 100, height: 8 }),
         svg('rect', { class: ['bar-fill', seriesClass(series)].join(' '), x: 0, y: 0, width: round(r.fraction * 100), height: 8 })),
-      el('span', { class: 'bar-value' }, r.text ?? show(r.value))))),
-    chartTable(label, [label, ''], drawn.map((r) => [r.name ?? (typeof r.label === 'string' ? r.label : r.label?.textContent ?? ''), r.text ?? show(r.value)])))
+      el('span', { class: 'bar-value' }, r.text ?? show(r.value))))))
 }
 
 /**

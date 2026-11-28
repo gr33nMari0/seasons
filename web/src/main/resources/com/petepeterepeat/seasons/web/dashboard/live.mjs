@@ -5,7 +5,9 @@
 // timer and passes on the feed's events.
 import { get } from './api.mjs'
 import { parseCoordinate, toNether, toOverworld } from './convert.mjs'
-import { el, head, icon, replace } from './dom.mjs'
+import { el, head, icon, px, replace } from './dom.mjs'
+import { barChart, ringChart } from './charts.mjs'
+import { tipped } from './tooltip.mjs'
 import { bytes, countdown, date, dimension, duration, group, region, spotifyEmbed, time } from './format.mjs'
 
 /** A widget's frame: its name for tests and styles, a title, and its body. */
@@ -151,16 +153,22 @@ export function leaderboards (app) {
     if (r.status !== 200) return
     const me = app.viewer().uuid
     replace(note, r.json.you?.hidden ? el('p', { class: 'note' }, app.t('leaderboards.hidden')) : null)
-    replace(body, BOARDS.map(([key, title, show]) => {
+    replace(body, BOARDS.map(([key, title, show], i) => {
       const rows = r.json.boards[key] ?? []
       return el('div', { class: 'board' },
-        el('h3', {}, app.t(title)),
+        el('h3', {}, tipped(app.t(title), app.t(`tip.${key}`))),
         rows.length === 0
           ? empty(app.t('leaderboards.empty'))
-          : el('ol', {}, rows.slice(0, 10).map((e) => el('li', { data: { you: e.uuid === me ? 'true' : null } },
-            el('span', { class: 'rank' }, `${e.rank}.`), ' ',
-            link(`/player/${e.uuid}`, e.name), ' ',
-            el('span', { class: 'value' }, show(e.value))))))
+          : barChart({
+            label: app.t(title),
+            series: i,
+            rows: rows.slice(0, 10).map((e) => ({
+              label: [el('span', { class: 'rank' }, `${e.rank}.`), ' ', link(`/player/${e.uuid}`, e.name)],
+              value: e.value,
+              text: show(e.value),
+              you: e.uuid === me
+            }))
+          }))
     }))
   }
 
@@ -207,26 +215,78 @@ export function eventFeed (app) {
 
 // The map
 
+const MAP_VIEW = 'seasons-map-view'
+
+/** The map's last view in this browser (BlueMap's address after #), for the map at `url`. */
+export function savedView (url) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MAP_VIEW) ?? 'null')
+    return saved && saved.url === url && /^#[\w.,:;=&/-]{1,200}$/.test(saved.hash) ? saved.hash : ''
+  } catch {
+    return ''
+  }
+}
+
+function saveView (url, hash) {
+  try { localStorage.setItem(MAP_VIEW, JSON.stringify({ url, hash })) } catch {}
+}
+
+/** The map's address with a view: the saved one in place of any the address had. */
+export function withView (url, hash) {
+  return hash ? url.replace(/#.*$/, '') + hash : url
+}
+
 export function map (app) {
   const m = app.config.map
-  const note = el('p', { class: 'quiet' }, app.t('map.note'))
+  const note = el('p', { class: 'quiet small' }, app.t('map.note'))
   const body = el('div', { class: 'map' })
-  const node = card('map', m.label || app.t('map.title'), body, note)
+  const view = savedView(m.url)
+  const pop = el('a', { class: 'quiet-button map-pop', href: withView(m.url, view), target: '_blank', rel: 'noopener noreferrer', data: { action: 'map-pop-out' }, 'aria-label': app.t('map.pop-out'), title: app.t('map.pop-out') }, px('external'))
+  const full = el('button', { type: 'button', class: 'quiet-button map-full', data: { action: 'map-fullscreen' }, 'aria-pressed': 'false', 'aria-label': app.t('map.fullscreen'), title: app.t('map.fullscreen') }, px('resize'))
+  const tools = el('div', { class: 'map-tools' }, full, pop)
+  const node = card('map', m.label || app.t('map.title'), tools, body, note)
 
-  const asCard = () => replace(body,
-    el('a', { class: 'map-card', href: m.url, target: '_blank', rel: 'noopener noreferrer', data: { mapLink: true } },
-      icon('map'), el('span', {}, app.t('map.card')), el('strong', {}, app.t('map.open'))))
+  // Full screen where the browser allows it (not on an iPhone, whose Safari can't).
+  if (!document.fullscreenEnabled) full.hidden = true
+  full.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else body.requestFullscreen?.().catch(() => {})
+  })
+  document.addEventListener('fullscreenchange', () => {
+    const on = document.fullscreenElement === body
+    full.setAttribute('aria-pressed', String(on))
+    const label = app.t(on ? 'map.exit-fullscreen' : 'map.fullscreen')
+    full.setAttribute('aria-label', label)
+    full.title = label
+  })
+
+  const asCard = () => {
+    tools.hidden = true
+    replace(body,
+      el('a', { class: 'map-card', href: m.url, target: '_blank', rel: 'noopener noreferrer', data: { mapLink: true } },
+        icon('map'), el('span', {}, app.t('map.card')), el('strong', {}, app.t('map.open'))))
+  }
 
   if (m.framing === 'blocked' || m.framing === 'unreachable') {
     asCard()
   } else {
-    const frame = el('iframe', { src: m.url, title: m.label || app.t('map.title'), referrerpolicy: 'no-referrer', allow: 'fullscreen' })
+    const frame = el('iframe', { src: withView(m.url, view), title: m.label || app.t('map.title'), referrerpolicy: 'no-referrer', allow: 'fullscreen' })
     let loaded = false
     frame.addEventListener('load', () => { loaded = true })
     // A frame that never loads gives way to the link (docs/questions.md).
     setTimeout(() => { if (!loaded && frame.isConnected) asCard() }, 10_000)
-    replace(body, frame,
-      el('a', { class: 'under', href: m.url, target: '_blank', rel: 'noopener noreferrer' }, app.t('map.open')))
+    replace(body, frame)
+    // The view is remembered when the browser lets the page read the map's address: a map on the
+    // dashboard's own address. A map on another site keeps its address to itself (questions).
+    const watch = setInterval(() => {
+      if (!frame.isConnected) { clearInterval(watch); return }
+      let hash = ''
+      try { hash = frame.contentWindow.location.hash } catch { clearInterval(watch); return }
+      if (hash && hash !== savedView(m.url)) {
+        saveView(m.url, hash)
+        pop.href = withView(m.url, hash)
+      }
+    }, 5000)
   }
   return { node, async refresh () {} }
 }
@@ -376,11 +436,13 @@ export function converter (app) {
 
 export function serverHealth (app) {
   const body = el('dl', { class: 'health' })
-  const node = card('server-health', app.t('health.title'), body)
+  const ring = el('div', { class: 'health-ring' })
+  const node = card('server-health', app.t('health.title'), el('div', { class: 'health-body' }, ring, body))
   async function refresh () {
     const r = await get('/api/v1/admin/health')
     if (r.status !== 200) return
     const h = r.json
+    replace(ring, ringChart({ value: h.memory.used, max: h.memory.max, label: app.t('health.memory'), text: `${bytes(h.memory.used)} / ${bytes(h.memory.max)}`, series: 1 }))
     replace(body,
       el('dt', {}, app.t('health.tps')), el('dd', {}, h.tps.map((v) => v.toFixed(1)).join(' · ')),
       el('dt', {}, app.t('health.tick')), el('dd', {}, `${h.tickMs.toFixed(1)} ms`),
