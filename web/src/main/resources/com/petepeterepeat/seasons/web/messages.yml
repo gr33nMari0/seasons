@@ -255,6 +255,31 @@ dashboard:
     moved: "<widget>: column <column>, row <row>, <wide> wide, <high> high"
     keys: "Drag a widget by its handle, or focus it and use the arrow keys; hold Shift to resize. Delete removes it."
     unavailable: "This widget isn't available to you."
+    size: "Size of <widget>"
+    size-custom: "Custom"
+    size-s: "Small"
+    size-m: "Medium"
+    size-l: "Large"
+    size-xl: "Extra large"
+    size-tall: "Tall"
+  tip:
+    deaths: "Every death this season counts, whatever the cause."
+    play-time: "Time spent logged in this season."
+    distance: "Walking, sprinting, swimming, flying with elytra, and riding boats, minecarts and horses, added up."
+    award:
+      most-deaths: "Won by the player who died the most times this season."
+      furthest-travelled: "Won by the player who travelled furthest: walking, swimming, elytra, boats, minecarts and horses."
+      most-dedicated: "Won by the player who played the longest this season."
+      deepest-pockets: "Won by the player who mined the most diamond ore."
+      dragon-slayer: "Won by whoever struck the final blow on the Ender Dragon."
+      furthest-builder: "Won by the player who placed a block furthest from the season's spawn."
+      most-advancements: "Won by the player with the most advancements this season."
+    first:
+      nether: "The first player this season to step into the Nether."
+      end: "The first player this season to reach the End."
+      dragon: "The first player this season to slay the Ender Dragon."
+      advancement: "The first player this season to earn this advancement."
+      item: "The first player this season to hold this item."
   notice:
     logged-out: "You've been logged out on this device."
     rotate: "Turn the screen sideways for second-screen mode."
@@ -307,6 +332,9 @@ dashboard:
   map:
     title: "Map"
     open: "Open the map"
+    pop-out: "Open the map on its own"
+    fullscreen: "Show the map full screen"
+    exit-fullscreen: "Leave full screen"
     card: "The map can't be shown inside the dashboard."
     note: "Players show on the map under BlueMap's own rules: anyone sneaking, invisible or hidden with /bmpc hide doesn't."
   links:
