@@ -6,27 +6,42 @@
 export const COLUMNS = 12
 export const MAX_ROWS = 60
 
-/** Each widget's default and smallest size, in columns and 44-pixel rows (rows grow with content). */
-export const SIZES = {
-  season: { w: 4, h: 4, minW: 3, minH: 3 },
-  online: { w: 4, h: 5, minW: 3, minH: 3 },
-  'event-feed': { w: 4, h: 5, minW: 3, minH: 3 },
-  map: { w: 8, h: 9, minW: 4, minH: 5 },
-  leaderboards: { w: 4, h: 6, minW: 3, minH: 4 },
-  hall: { w: 12, h: 4, minW: 6, minH: 3 },
-  rules: { w: 4, h: 4, minW: 3, minH: 3 },
-  waypoints: { w: 4, h: 4, minW: 3, minH: 3 },
-  converter: { w: 4, h: 5, minW: 3, minH: 4 },
-  links: { w: 4, h: 4, minW: 3, minH: 2 },
-  help: { w: 4, h: 5, minW: 3, minH: 3 },
-  museum: { w: 12, h: 4, minW: 6, minH: 3 },
-  history: { w: 12, h: 4, minW: 6, minH: 3 },
-  'server-health': { w: 4, h: 4, minW: 3, minH: 3 },
-  'pending-players': { w: 4, h: 4, minW: 3, minH: 3 },
-  'audit-log': { w: 8, h: 6, minW: 4, minH: 4 }
+/**
+ * The named sizes the editor offers (M10, L3), in columns and 44-pixel rows: small, medium, large,
+ * extra large and tall. A widget offers those of them it can fill.
+ */
+export const PRESETS = {
+  s: { w: 3, h: 3 },
+  m: { w: 4, h: 5 },
+  l: { w: 8, h: 8 },
+  xl: { w: 12, h: 10 },
+  tall: { w: 4, h: 10 }
 }
 
-const DEFAULT_SIZE = { w: 4, h: 4, minW: 3, minH: 3 }
+/**
+ * Each widget's default and smallest size, in columns and 44-pixel rows (rows grow with content),
+ * and the named sizes it offers.
+ */
+export const SIZES = {
+  season: { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm', 'l'] },
+  online: { w: 4, h: 5, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
+  'event-feed': { w: 4, h: 5, minW: 3, minH: 3, sizes: ['m', 'l', 'tall'] },
+  map: { w: 8, h: 9, minW: 4, minH: 5, sizes: ['m', 'l', 'xl'] },
+  leaderboards: { w: 4, h: 6, minW: 3, minH: 4, sizes: ['m', 'l', 'xl'] },
+  hall: { w: 12, h: 4, minW: 6, minH: 3, sizes: ['l', 'xl'] },
+  rules: { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm', 'l'] },
+  waypoints: { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
+  converter: { w: 4, h: 5, minW: 3, minH: 4, sizes: ['m', 'l'] },
+  links: { w: 4, h: 4, minW: 3, minH: 2, sizes: ['s', 'm'] },
+  help: { w: 4, h: 5, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
+  museum: { w: 12, h: 4, minW: 6, minH: 3, sizes: ['l', 'xl'] },
+  history: { w: 12, h: 4, minW: 6, minH: 3, sizes: ['l', 'xl'] },
+  'server-health': { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm'] },
+  'pending-players': { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
+  'audit-log': { w: 8, h: 6, minW: 4, minH: 4, sizes: ['m', 'l', 'xl', 'tall'] }
+}
+
+const DEFAULT_SIZE = { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm'] }
 export const sizeOf = (id) => SIZES[id] ?? DEFAULT_SIZE
 
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -101,6 +116,75 @@ export function resize (items, id, w, h) {
   return resolve(items.map((i) => (i.id === id ? { ...i, w, h } : i)), id)
 }
 
+/** The named sizes a widget offers, each no smaller than it may be. */
+export function sizesFor (id) {
+  const s = sizeOf(id)
+  return s.sizes.filter((name) => PRESETS[name] && PRESETS[name].w >= s.minW && PRESETS[name].h >= s.minH)
+}
+
+/** The name of an item's size, or null for a size dragged by hand. */
+export function sizeName (item) {
+  return Object.keys(PRESETS).find((name) => PRESETS[name].w === item.w && PRESETS[name].h === item.h) ?? null
+}
+
+/** Gives a widget one of its named sizes; a size it doesn't offer changes nothing. */
+export function setSize (items, id, name) {
+  if (!sizesFor(id).includes(name)) return items
+  return resize(items, id, PRESETS[name].w, PRESETS[name].h)
+}
+
+/**
+ * The server's default layouts (M10, L3), as widgets and sizes in reading order: the season clock
+ * and a large map first for everyone, then who's online, the lists, the Hall and the tools. Admins
+ * get their own widgets above it all. Packed in order, so a widget the viewer may not see leaves
+ * no hole: the next one takes its place.
+ */
+export const DEFAULTS = {
+  player: [
+    ['season', 4, 4], ['map', 8, 8], ['online', 4, 4], ['leaderboards', 4, 6], ['event-feed', 4, 6],
+    ['rules', 4, 6], ['hall', 12, 4], ['waypoints', 4, 4], ['converter', 4, 5], ['links', 4, 4], ['help', 4, 5]
+  ],
+  admin: [['audit-log', 8, 6], ['server-health', 4, 3], ['pending-players', 4, 3]]
+}
+
+/** A default layout for a kind of viewer ('player' or 'admin'), with only the widgets `can` allows. */
+export function defaultLayout (audience, can) {
+  const list = [...(audience === 'admin' ? DEFAULTS.admin : []), ...DEFAULTS.player].filter(([id]) => can(id))
+  const placed = []
+  for (const [id, w, h] of list) {
+    const at = firstFit(placed, w, h)
+    placed.push({ id, ...at, w, h })
+  }
+  return order(placed)
+}
+
+/** Lays `ids` side by side in a region `width` columns wide from column `x`, `perRow` to a row, the last row stretched to fill. */
+function rows (ids, x, y, width, perRow, h) {
+  const out = []
+  for (let i = 0; i < ids.length; i += perRow) {
+    const row = ids.slice(i, i + perRow)
+    const w = Math.floor(width / row.length)
+    row.forEach((id, n) => out.push({ id, x: x + n * w, y, w: n === row.length - 1 ? width - n * w : w, h }))
+    y += h
+  }
+  return out
+}
+
+/**
+ * The second screen's layout for the widgets web.yml names, in its 12-column grid of equal rows:
+ * the map large on the left, two rows tall, with up to four widgets beside it; then the rest three
+ * to a row. Every row is filled edge to edge.
+ */
+export function screenLayout (ids) {
+  const rest = ids.filter((id) => id !== 'map')
+  if (!ids.includes('map')) return rows(rest, 0, 0, COLUMNS, 3, 1)
+  const beside = rest.slice(0, 4)
+  const out = [{ id: 'map', x: 0, y: 0, w: 6, h: 2 }]
+  if (beside.length === 1) out.push({ id: beside[0], x: 6, y: 0, w: 6, h: 2 })
+  else if (beside.length > 1) out.push(...rows(beside, 6, 0, 6, 2, 1))
+  return order([...out, ...rows(rest.slice(4), 0, 2, COLUMNS, 3, 1)])
+}
+
 /** Adds a widget at the first free spot, in its default size; a widget already there stays. */
 export function add (items, id) {
   if (items.some((i) => i.id === id)) return items
@@ -168,6 +252,14 @@ export function toWebYml (dashboard) {
 // Storage: this browser only, per dashboard address (each server is its own origin).
 
 export const STORAGE_KEY = 'seasons-dashboards'
+
+/** The version of what storage holds. 1.4 saved none; its layouts are read as they are. */
+export const STORE_VERSION = 2
+
+/** What goes into storage, with its version. */
+export function serialise (store) {
+  return JSON.stringify({ v: STORE_VERSION, dashboards: store.dashboards, active: store.active, screen: store.screen })
+}
 
 /** What storage holds, made safe: { dashboards: [{ id, name, items }], active, screen }. */
 export function parseStore (text) {
