@@ -42,7 +42,9 @@ final class Assets {
           "layout.mjs",
           "editor.mjs",
           "help.mjs",
-          "share.mjs");
+          "share.mjs",
+          "charts.mjs",
+          "tooltip.mjs");
 
   static final String PREFIX = "/app/";
 
