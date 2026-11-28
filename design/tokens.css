@@ -81,6 +81,30 @@
   --focus: var(--gold-hi);
   --code-bg: var(--deep);
   --selection: rgb(230 180 34 / 35%);
+  /* Charts (M10, L5): eight categorical colours, five steps from faint to strong, and one colour a
+     biome group. Marks need 3:1 on the cards they're drawn on; design.test.mjs checks both themes. */
+  --chart-1: #e6b422;
+  --chart-2: #3fc6c6;
+  --chart-3: #6fbf4c;
+  --chart-4: #f08a24;
+  --chart-5: #e46a62;
+  --chart-6: #7fb0e0;
+  --chart-7: #b48ee0;
+  --chart-8: #d8c48a;
+  --chart-step-1: #5f7a3a;
+  --chart-step-2: #7c9a3e;
+  --chart-step-3: #9cbb45;
+  --chart-step-4: #c2d65a;
+  --chart-step-5: #ecef8a;
+  --biome-snowy: #dfe9f2;
+  --biome-cold: #7fb0e0;
+  --biome-temperate: #6fbf4c;
+  --biome-warm: #e6b422;
+  --biome-ocean: #3fc6c6;
+  --biome-cave: #a9b0bf;
+  --biome-nether: #e46a62;
+  --biome-end: #c9a6f0;
+  --biome-other: #c9ced8;
 }
 
 /* Light: parchment. Applied when the page says so, or by the system before theme.js runs. */
@@ -110,6 +134,28 @@
   --focus: #6b4e02;
   --code-bg: var(--parchment-2);
   --selection: rgb(184 138 16 / 30%);
+  --chart-1: #7d5a04;
+  --chart-2: #0d6a6e;
+  --chart-3: #2f6a1c;
+  --chart-4: #9a4a06;
+  --chart-5: #a8322b;
+  --chart-6: #2a5a8f;
+  --chart-7: #6a3d9a;
+  --chart-8: #5e5030;
+  --chart-step-1: #6a7a3e;
+  --chart-step-2: #536b2a;
+  --chart-step-3: #3f5a1f;
+  --chart-step-4: #2c4515;
+  --chart-step-5: #1a2e0b;
+  --biome-snowy: #4a6a86;
+  --biome-cold: #2a5a8f;
+  --biome-temperate: #2f6a1c;
+  --biome-warm: #7d5a04;
+  --biome-ocean: #0d6a6e;
+  --biome-cave: #5a6170;
+  --biome-nether: #a8322b;
+  --biome-end: #6a3d9a;
+  --biome-other: #4d5466;
 }
 
 @media (prefers-color-scheme: light) {
@@ -135,6 +181,28 @@
     --focus: #6b4e02;
     --code-bg: var(--parchment-2);
     --selection: rgb(184 138 16 / 30%);
+    --chart-1: #7d5a04;
+    --chart-2: #0d6a6e;
+    --chart-3: #2f6a1c;
+    --chart-4: #9a4a06;
+    --chart-5: #a8322b;
+    --chart-6: #2a5a8f;
+    --chart-7: #6a3d9a;
+    --chart-8: #5e5030;
+    --chart-step-1: #6a7a3e;
+    --chart-step-2: #536b2a;
+    --chart-step-3: #3f5a1f;
+    --chart-step-4: #2c4515;
+    --chart-step-5: #1a2e0b;
+    --biome-snowy: #4a6a86;
+    --biome-cold: #2a5a8f;
+    --biome-temperate: #2f6a1c;
+    --biome-warm: #7d5a04;
+    --biome-ocean: #0d6a6e;
+    --biome-cave: #5a6170;
+    --biome-nether: #a8322b;
+    --biome-end: #6a3d9a;
+    --biome-other: #4d5466;
   }
 }
 
@@ -160,6 +228,28 @@
   --travel: #7fb0e0;
   --focus: var(--gold-hi);
   --code-bg: var(--deep);
+  --chart-1: #e6b422;
+  --chart-2: #3fc6c6;
+  --chart-3: #6fbf4c;
+  --chart-4: #f08a24;
+  --chart-5: #e46a62;
+  --chart-6: #7fb0e0;
+  --chart-7: #b48ee0;
+  --chart-8: #d8c48a;
+  --chart-step-1: #5f7a3a;
+  --chart-step-2: #7c9a3e;
+  --chart-step-3: #9cbb45;
+  --chart-step-4: #c2d65a;
+  --chart-step-5: #ecef8a;
+  --biome-snowy: #dfe9f2;
+  --biome-cold: #7fb0e0;
+  --biome-temperate: #6fbf4c;
+  --biome-warm: #e6b422;
+  --biome-ocean: #3fc6c6;
+  --biome-cave: #a9b0bf;
+  --biome-nether: #e46a62;
+  --biome-end: #c9a6f0;
+  --biome-other: #c9ced8;
 }
 
 @media (prefers-reduced-motion: reduce) {
