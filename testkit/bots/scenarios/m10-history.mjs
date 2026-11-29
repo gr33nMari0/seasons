@@ -63,6 +63,7 @@ export default {
     const adminPhone = new WebClient(ctx)
     await login(ctx, alex, alexPhone)
     await login(ctx, sam, samPhone)
+    await ctx.command(admin, `/scenario permit ${admin.username} seasons.web.admin`, /^Permitted /)
     await login(ctx, admin, adminPhone)
     const path = `/api/v1/players/${uuid('Alex')}/history?range=24h`
     const own = await alexPhone.get(path)

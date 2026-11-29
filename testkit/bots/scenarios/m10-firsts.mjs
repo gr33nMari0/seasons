@@ -25,8 +25,12 @@ export default {
 
     // Public: claimed and up for grabs, with the counters.
     const visitor = new WebClient(ctx)
-    const board = await visitor.get('/api/v1/firsts')
-    assert(board.status === 200, `the board: ${board.status} ${board.text}`)
+    // The API's snapshot of the season catches up within a second.
+    let board
+    await ctx.eventually(async () => {
+      board = await visitor.get('/api/v1/firsts')
+      assert(board.status === 200 && board.json.claimed.some((f) => f.key === STONE), `the board: ${board.status} ${board.text}`)
+    })
     const stone = board.json.claimed.find((f) => f.key === STONE)
     assert(stone && stone.player.name === 'Alex' && stone.label === 'Stone Age' && stone.at, `Stone Age is Alex's: ${JSON.stringify(stone)}`)
     assert(board.json.open.some((f) => f.key === IRON && f.label === 'Acquire Hardware'), 'Acquire Hardware is up for grabs')
@@ -68,6 +72,10 @@ export default {
     other.check('the shared goals')
     await other.close()
 
+    await ctx.eventually(async () => {
+      const after = await new WebClient(ctx).get('/api/v1/firsts')
+      assert(after.json.claimed.some((f) => f.key === IRON), 'the board has Acquire Hardware')
+    })
     const after = await new WebClient(ctx).get('/api/v1/firsts')
     assert(after.json.claimed.some((f) => f.key === IRON && f.player.name === 'Sam'), 'Sam has Acquire Hardware')
     assert(after.json.players === 2, `two players with firsts: ${after.json.players}`)
