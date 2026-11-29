@@ -89,6 +89,19 @@ export function tileGroups (items, order = []) {
 }
 
 /** The groups biomes are coloured by. */
+/**
+ * Columns side by side, such as players online by hour of the day: each { x, y, w, h } in a
+ * `width` by `height` box, tallest at full height, with a gap between.
+ */
+export function columns (values, width, height, gap = 1) {
+  const top = scaleMax(Math.max(0, ...values))
+  const w = values.length ? width / values.length : 0
+  return values.map((v, i) => {
+    const h = round((Math.max(0, v) / top) * height)
+    return { x: round(i * w + gap / 2), y: round(height - h), w: round(Math.max(0, w - gap)), h }
+  })
+}
+
 export const BIOME_GROUPS = ['snowy', 'cold', 'temperate', 'warm', 'ocean', 'cave', 'nether', 'end']
 
 export const seriesClass = (i) => `series-${(i % 8) + 1}`
@@ -185,6 +198,21 @@ export function areaChart ({ points, label, show = String, when = (t) => new Dat
 }
 
 /**
+ * Columns, one a value, such as players online in each hour of the day, with the labels under
+ * every few and the numbers in a table for screen readers.
+ *
+ * @param labels one for each value, such as "19:00"
+ */
+export function columnChart ({ values, labels, label, show = String, series = 0, every = 6 }) {
+  const cols = columns(values, 240, 60)
+  return el('figure', { class: ['chart', 'chart-columns'] },
+    picture('chart-svg', '0 0 240 60', label,
+      cols.map((c) => svg('rect', { class: ['col-fill', seriesClass(series)].join(' '), x: c.x, y: c.y, width: c.w, height: c.h }))),
+    el('div', { class: 'chart-axis', 'aria-hidden': 'true' }, labels.filter((_, i) => i % every === 0).map((l) => el('span', {}, l))),
+    chartTable(label, ['', label], values.map((v, i) => [labels[i], show(v)])))
+}
+
+/**
  * A progress ring with its share in the middle.
  *
  * @param text what the value is, as shown under the ring, such as "1.2 GB of 4 GB"
@@ -204,14 +232,18 @@ export function ringChart ({ value, max, label, text = '', series = 0 }) {
  * Tiles in groups, each ticked when done, such as biomes visited.
  *
  * @param items [{ id, label, group, done, hint? }]
+ * @param tip draws a label with its hint as a tip, (label, hint, cls) => node, such as tooltip.mjs's
+ *   tipped; without it a hint is left out
  * @param groupLabel names a group; colour comes from biomeClass(group)
  * @param doneText and todoText say a tile's state, for screen readers
+ * @param extra more for a tile, such as a pin button: (item) => nodes
  */
-export function tileGrid ({ items, order = BIOME_GROUPS, groupLabel = String, doneText = 'done', todoText = 'to do' }) {
-  return el('div', { class: ['chart', 'chart-tiles'] }, tileGroups(items, order).map((g) => el('section', { class: 'tile-group' },
+export function tileGrid ({ items, order = BIOME_GROUPS, groupLabel = String, doneText = 'done', todoText = 'to do', extra = null, tip = null }) {
+  return el('div', { class: ['chart', 'chart-tiles'] }, tileGroups(items, order).map((g) => el('section', { class: 'tile-group', data: { group: g.group } },
     el('h3', {}, groupLabel(g.group), ' ', el('span', { class: 'quiet' }, `${g.done}/${g.total}`)),
-    el('ul', { class: 'tiles' }, g.items.map((t) => el('li', { class: ['tile', biomeClass(g.group)], data: { done: t.done ? 'true' : 'false', id: t.id } },
+    el('ul', { class: 'tiles' }, g.items.map((t) => el('li', { class: ['tile', biomeClass(g.group), t.done ? 'done' : null], data: { done: t.done ? 'true' : 'false', id: t.id } },
       el('span', { class: 'tile-mark', 'aria-hidden': 'true' }),
-      el('span', { class: 'tile-label' }, t.label),
-      el('span', { class: 'sr-only' }, ` (${t.done ? doneText : todoText})`)))))))
+      t.hint && tip ? tip(t.label, t.hint, 'tile-label') : el('span', { class: 'tile-label' }, t.label),
+      el('span', { class: 'sr-only' }, ` (${t.done ? doneText : todoText})`),
+      extra ? extra(t) : null))))))
 }

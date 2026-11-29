@@ -2,7 +2,7 @@
 // The reference pages' widgets: the Hall of Fame browser, the museum, season history and a player's
 // profile with their season cards and archived gear as text.
 import { get } from './api.mjs'
-import { el, head, icon, replace } from './dom.mjs'
+import { el, head, icon, replace, svg } from './dom.mjs'
 import { date, duration, item, statLabel, statValue } from './format.mjs'
 import { tipped } from './tooltip.mjs'
 import { iconFor } from './items.mjs'
@@ -41,14 +41,38 @@ export function hall (app, { season } = {}) {
       replace(body, empty(app.t('hall.none')))
       return
     }
-    replace(body, el('ul', { class: 'cells' }, r.json.cells.map((c) => el('li', { class: c.owner ? 'cell' : 'cell vacant' },
-      el('span', { class: 'cell-id' }, c.cell),
-      c.owner
-        ? link(`/player/${c.owner.uuid}`, head(null, c.owner.name), c.owner.name)
-        : el('span', { class: 'quiet' }, app.t('hall.empty-cell')),
-      c.awards.length ? el('span', { class: 'awards' }, icon('trophy'), awardList(app, c.awards)) : null))))
+    const plan = await get(`/api/v1/hall/${shown}/plan`)
+    replace(body,
+      plan.status === 200 ? plan.json.wings.map((w) => floorPlan(app, w)) : null,
+      el('ul', { class: 'cells' }, r.json.cells.map((c) => el('li', { class: c.owner ? 'cell' : 'cell vacant' },
+        el('span', { class: 'cell-id' }, c.cell),
+        c.owner
+          ? link(`/player/${c.owner.uuid}`, head(null, c.owner.name), c.owner.name)
+          : el('span', { class: 'quiet' }, app.t('hall.empty-cell')),
+        c.awards.length ? el('span', { class: 'awards' }, icon('trophy'), awardList(app, c.awards)) : null))))
   }
   return { node, refresh }
+}
+
+/**
+ * A wing of the Hall from above (M10, R8): its outline, and each cell a tile with its owner's name;
+ * the list below links each to their profile. In blocks from the wing's corner, never where in the
+ * world it is.
+ */
+function floorPlan (app, wing) {
+  const scale = 10
+  const title = app.t('hall.plan', { gallery: wing.gallery })
+  return el('figure', { class: 'floor-plan' },
+    svg('svg', { class: 'plan', viewBox: `0 0 ${wing.width * scale} ${wing.depth * scale}`, role: 'img', 'aria-label': title, focusable: 'false' },
+      svg('rect', { class: 'plan-wing', x: 0, y: 0, width: wing.width * scale, height: wing.depth * scale }),
+      wing.cells.map((c) => {
+        const tile = [
+          svg('rect', { class: c.owner ? 'plan-cell owned' : 'plan-cell', x: c.x * scale + 1, y: c.z * scale + 1, width: c.w * scale - 2, height: c.d * scale - 2 }),
+          svg('text', { class: 'plan-label', x: (c.x + c.w / 2) * scale, y: (c.z + c.d / 2) * scale, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, c.owner ? c.owner.name : c.cell)
+        ]
+        return svg('g', {}, tile)
+      })),
+    el('figcaption', { class: 'quiet small' }, title))
 }
 
 /** Awards in words, each with a tip saying how it's won when messages.yml has one. */

@@ -6,7 +6,7 @@
 import { get } from './api.mjs'
 import { parseCoordinate, toNether, toOverworld } from './convert.mjs'
 import { el, head, icon, px, replace } from './dom.mjs'
-import { barChart, ringChart } from './charts.mjs'
+import { barChart, ringChart, sparklineChart } from './charts.mjs'
 import { tipped } from './tooltip.mjs'
 import { bytes, countdown, date, dimension, duration, group, region, spotifyEmbed, time } from './format.mjs'
 
@@ -438,7 +438,8 @@ export function converter (app) {
 export function serverHealth (app) {
   const body = el('dl', { class: 'health' })
   const ring = el('div', { class: 'health-ring' })
-  const node = card('server-health', app.t('health.title'), el('div', { class: 'health-body' }, ring, body))
+  const trend = el('div', { class: 'health-trend' })
+  const node = card('server-health', app.t('health.title'), el('div', { class: 'health-body' }, ring, body), trend)
   async function refresh () {
     const r = await get('/api/v1/admin/health')
     if (r.status !== 200) return
@@ -448,6 +449,12 @@ export function serverHealth (app) {
       el('dt', {}, app.t('health.tps')), el('dd', {}, h.tps.map((v) => v.toFixed(1)).join(' · ')),
       el('dt', {}, app.t('health.tick')), el('dd', {}, `${h.tickMs.toFixed(1)} ms`),
       el('dt', {}, app.t('health.memory')), el('dd', {}, `${bytes(h.memory.used)} / ${bytes(h.memory.max)}`))
+    // TPS and tick time over the last day, from the history's samples (M10, R9).
+    const past = h.history ?? []
+    replace(trend, past.length < 2
+      ? null
+      : [sparklineChart({ values: past.map((p) => p.tps), label: app.t('health.tps-day'), show: (v) => v.toFixed(1), series: 4 }),
+          sparklineChart({ values: past.map((p) => p.tickMs), label: app.t('health.tick-day'), show: (v) => `${v.toFixed(1)} ms`, series: 5 })])
   }
   return { node, refresh, every: 10 }
 }
@@ -470,21 +477,45 @@ export function auditLog (app) {
   const list = el('ol', { class: 'audit' })
   const region = scrolling(app.t('audit.title'), list)
   const older = el('button', { type: 'button', class: ['quiet-button', 'older', 'more'], hidden: true }, app.t('audit.older'))
-  const node = card('audit-log', app.t('audit.title'), region, older)
+  // Filters (M10, R9): a kind and a player, which ask the API; a search of what's loaded.
+  const kind = el('select', { name: 'kind', 'aria-label': app.t('audit.kind') }, el('option', { value: '' }, app.t('audit.any-kind')))
+  const player = el('input', { name: 'player', type: 'search', placeholder: app.t('audit.player'), 'aria-label': app.t('audit.player'), autocomplete: 'off', maxlength: 36 })
+  const search = el('input', { name: 'search', type: 'search', placeholder: app.t('audit.search'), 'aria-label': app.t('audit.search'), autocomplete: 'off' })
+  const refused = el('p', { class: 'quiet small refused' })
+  const node = card('audit-log', app.t('audit.title'), el('div', { class: 'audit-filters' }, kind, player, search), refused, region, older)
   // The newest page, refreshed; and older pages, loaded on asking and kept across refreshes.
   let newest = []
   let earlier = []
   let cursor = null
+  const kinds = new Set()
   const key = (e) => `${e.time}|${e.actor}|${e.action}|${e.target}|${e.result}`
+
+  function query (extra = '') {
+    const q = new URLSearchParams()
+    if (kind.value) q.set('kind', kind.value)
+    if (player.value.trim()) q.set('player', player.value.trim())
+    const text = q.toString()
+    return text || extra ? `?${[text, extra].filter(Boolean).join('&')}` : ''
+  }
 
   function draw () {
     const seen = new Set()
+    const words = search.value.trim().toLowerCase()
     const all = [...newest].reverse().concat([...earlier].reverse())
       .filter((e) => !seen.has(key(e)) && seen.add(key(e)))
-    if (all.length === 0) {
-      replace(list, el('li', { class: 'empty' }, app.t('audit.none')))
+    const filtered = words ? all.filter((e) => `${e.actor} ${e.action} ${e.target} ${e.result}`.toLowerCase().includes(words)) : all
+    // Every kind seen stays a choice.
+    for (const e of all) {
+      if (!kinds.has(e.action)) {
+        kinds.add(e.action)
+        kind.append(el('option', { value: e.action }, e.action))
+      }
+    }
+    if (filtered.length === 0) {
+      const filtering = kind.value || player.value.trim() || words
+      replace(list, el('li', { class: 'empty' }, app.t(filtering ? 'audit.no-match' : 'audit.none')))
     } else {
-      replace(list, all.map((e) => el('li', {},
+      replace(list, filtered.map((e) => el('li', {},
         el('time', { datetime: e.time }, `${date(e.time)} ${time(e.time)}`), ' ',
         el('span', { class: 'actor' }, e.actor), ' ',
         el('span', { class: 'action' }, e.action), ' ',
@@ -495,17 +526,34 @@ export function auditLog (app) {
   }
 
   async function refresh () {
-    const r = await get('/api/v1/admin/audit')
+    const [r, why] = await Promise.all([get(`/api/v1/admin/audit${query()}`), get('/api/v1/admin/refused')])
     if (r.status !== 200) return
     newest = r.json.entries
     if (earlier.length === 0) cursor = r.json.next ?? null
     draw()
+    if (why.status === 200) {
+      replace(refused, why.json.kinds.length === 0
+        ? app.t('audit.refused-none')
+        : [app.t('audit.refused'), ' ', why.json.kinds.slice(0, 6).map((k, i) => [i ? ' · ' : null, `${k.action} ${k.count}`])])
+    }
   }
+
+  /** A new kind or player starts again from the newest page. */
+  function again () {
+    newest = []
+    earlier = []
+    cursor = null
+    refresh()
+  }
+  kind.addEventListener('change', again)
+  player.addEventListener('keydown', (e) => { if (e.key === 'Enter') again() })
+  player.addEventListener('search', again)
+  search.addEventListener('input', draw)
 
   older.addEventListener('click', async () => {
     if (!cursor) return
     older.disabled = true
-    const r = await get(`/api/v1/admin/audit?limit=100&before=${encodeURIComponent(cursor)}`)
+    const r = await get(`/api/v1/admin/audit${query(`limit=100&before=${encodeURIComponent(cursor)}`)}`)
     older.disabled = false
     if (r.status !== 200) return
     earlier = r.json.entries.concat(earlier)

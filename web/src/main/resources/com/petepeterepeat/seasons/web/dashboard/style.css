@@ -708,3 +708,52 @@ body.screen .head img.hat { left: -160px; }
 .tile-mark { width: 10px; height: 10px; border: var(--border-width) solid var(--mark); }
 .tile[data-done='true'] .tile-mark { background: var(--mark); }
 .tile[data-done='false'] .tile-label { color: var(--text-3); }
+
+/* Rich data (M10, R1 to R9) */
+
+.tile[hidden] { display: none; }
+.tile .tip-trigger.tile-label { font: inherit; color: inherit; }
+.tile[data-done='false'] .tip-trigger.tile-label { color: var(--text-3); }
+.filters { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.chip { font: inherit; font-size: 0.85rem; padding: 2px 10px; border: var(--border-width) solid var(--border-soft); background: var(--surface-2); color: var(--text-2); cursor: pointer; }
+.chip[aria-pressed='true'] { border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+.chip:focus-visible, .pin:focus-visible { outline: var(--border-width) solid var(--accent-pressed); outline-offset: 2px; }
+.pin { min-width: 28px; min-height: 28px; padding: 0 4px; justify-content: center; }
+.pin.on { color: var(--accent-text); }
+
+.checklists, .firsts, .goals, .notices, .fact-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.checklist-title { font-weight: 700; color: var(--text); }
+.checklist progress { width: 100%; height: 8px; accent-color: var(--chart-2); }
+.checklist.done .checklist-title, .goal.done .goal-label { color: var(--text-3); text-decoration: line-through; }
+.checklist details { font-size: 0.85rem; }
+.first { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.first-mark, .goal-mark { color: var(--accent-text); font-family: var(--font-mono); }
+.first-open .first-mark { color: var(--text-3); }
+.first-yours { font-weight: 700; }
+.goal { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.goal.done .goal-mark { color: var(--success); }
+.goal-share { margin-top: 8px; }
+
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.stat-tile { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--border-soft); background: var(--surface-2); }
+.stat-name { color: var(--text-3); font-size: 0.85rem; }
+.stat-value { font-family: var(--font-mono); font-size: 1.25rem; color: var(--text); }
+
+.chart-columns .chart-svg { height: 60px; }
+.col-fill { fill: var(--mark); }
+.chart-axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-3); }
+.health-trend { display: grid; gap: 4px; margin-top: 8px; }
+
+.notice-item p { margin: 2px 0 0; }
+
+.audit-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.audit-filters select, .audit-filters input { font: inherit; font-size: 0.85rem; min-height: 32px; padding: 2px 6px; border: var(--border-width) solid var(--border-soft); background: var(--surface-2); color: var(--text); min-width: 0; flex: 1 1 8em; }
+.refused { margin: 0 0 6px; }
+
+.floor-plan { margin: 0 0 10px; }
+.plan { display: block; width: 100%; max-height: 220px; }
+.plan-wing { fill: var(--surface-2); stroke: var(--border); stroke-width: 2; }
+.plan-cell { fill: var(--surface); stroke: var(--border-soft); stroke-width: 1; }
+.plan-cell.owned { fill: var(--chart-1); fill-opacity: 0.35; stroke: var(--chart-1); }
+.plan-label { fill: var(--text); font: 700 12px var(--font-mono); }

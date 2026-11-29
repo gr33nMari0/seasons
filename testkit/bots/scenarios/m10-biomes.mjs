@@ -100,7 +100,7 @@ export default {
       const shown = await page.page.locator('[data-widget="biomes"] .tile.done:visible').count()
       assert(shown === 0, `to go hides the visited: ${shown}`)
     })
-    const desert = page.page.locator('[data-widget="biomes"] [data-biome="minecraft:desert"]')
+    const desert = page.page.locator('[data-widget="biomes"] [data-id="minecraft:desert"]')
     assert(await desert.count() === 1, 'the desert has its tile')
     await page.waitForWidget('checklists', /A Balanced Diet/)
     page.check('the explorer')
