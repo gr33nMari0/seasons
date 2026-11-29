@@ -84,9 +84,10 @@ export default {
     await told
 
     // Every change is in the audit log, with who made it. The log is written by the writer thread,
-    // so the last entry can land just after the message the player sees.
+    // so the last entry can land just after the message the player sees. The move listener or the
+    // zone sweep can stop Pat first, so the block is either a walk in or found inside.
     const auditFile = `world/dimensions/minecraft/overworld/seasons/audit/${new Date().toISOString().slice(0, 7)}.jsonl`
-    await ctx.eventually(async () => assert(/"actor":"Pat","action":"zone-blocked"/.test(ctx.readFile(auditFile)), 'Pat\'s blocked walk is audited'))
+    await ctx.eventually(async () => assert(/"actor":"Pat","action":"zone-blocked","target":"base"/.test(ctx.readFile(auditFile)), 'Pat\'s blocked walk is audited'))
     const audit = ctx.readFile(auditFile)
     for (const entry of [
       /"actor":"SeasonsAdmin","action":"config","target":"seasons\/3\.yml zones\.tower","result":"ok","details":"none -> a cylinder /,
@@ -95,7 +96,7 @@ export default {
       /"actor":"SeasonsAdmin","action":"config","target":"seasons\/3\.yml zones\.tower","result":"ok","details":"a cylinder [^"]* -> none"/,
       /"actor":"SeasonsAdmin","action":"zone-unlock","target":"base"/,
       /"actor":"SeasonsAdmin","action":"zone-lock","target":"base"/,
-      /"actor":"Pat","action":"zone-blocked","target":"base","result":"denied","details":"walk in at /
+      /"actor":"Pat","action":"zone-blocked","target":"base","result":"denied","details":"(walk in|found inside) at /
     ]) {
       assert(entry.test(audit), `the audit log has ${entry}: ${audit}`)
     }

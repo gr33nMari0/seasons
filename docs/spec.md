@@ -647,7 +647,9 @@ Every widget and field has a visibility setting in `web.yml`. Players can hide t
 | Tool | Overworld and Nether coordinate converter | Runs in the browser |
 | Links | Server playlist (Spotify's official embed), Discord, Trello, BlueMap, rules | `web.yml` |
 
-**Second-screen mode.** A landscape layout for an iPad on a stand: large type, dark theme, auto-refresh, and the Screen Wake Lock API to stop the display sleeping. Its widgets and their order come from `web.yml`.
+**Second-screen mode.** A landscape layout for an iPad on a stand: large type, dark theme, auto-refresh, and the Screen Wake Lock API to stop the display sleeping. Its widgets and their order come from `web.yml`. The map, if listed, is large on the left (M10).
+
+**Layout and look (M10).** The map fills its card, with a full-screen button and a link to open it on its own. Widgets come in named sizes (small, medium, large, extra large and tall), and the layout editor offers only the sizes a widget can fill. Players and admins each get a default layout; admins see their widgets first. Every stat, award and first explains itself in a tooltip that works with a mouse, a tap and the keyboard. Charts are drawn by the dashboard itself in the `design/` palette and never rely on colour alone: each has a text alternative.
 
 **Example: `plugins/SeasonsWeb/web.yml`** (TheRanch's values; placeholders in brackets)
 

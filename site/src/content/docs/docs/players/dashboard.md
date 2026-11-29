@@ -25,13 +25,23 @@ You stay logged in on that device for 30 days. `/web sessions` lists your device
 
 Choose **Edit layout** to make the dashboard yours:
 
-- **Drag** a widget by its handle and **resize** it from its corner.
+- **Drag** a widget by its handle and **resize** it from its corner, or pick a size from its menu: **Small**, **Medium**, **Large**, **Extra large** or **Tall**. A widget only offers the sizes it can fill.
 - **Add** any widget you're allowed to see from the tray, or remove one.
 - With a keyboard: focus a widget, then the arrow keys move it and shift with the arrows resizes it.
 - Make **several dashboards** ("Second screen", "Build night") and switch between them from the tabs.
 - **Copy layout** gives a code you can paste on another device.
 
-Layouts are kept in your browser on that device. **Reset** goes back to the server's default.
+Layouts are kept in your browser on that device. **Reset** goes back to the server's default. Layouts you made with an earlier version are kept as they were.
+
+The server's default puts the season clock and a large map first. If you're an admin, your admin widgets come above them.
+
+## The map
+
+The map fills its card. Choose the full-screen button in its corner to make it fill your screen, and press Esc or choose it again to come back. The pop-out button opens the map on its own in a new tab, which is the way to a big map on an iPhone.
+
+## What things mean
+
+A label with a small **(i)** explains itself: how a leaderboard counts, how an award is won, what a first is. Hover over it, tap it, or move to it with Tab. Tap it again, or press Esc, to close it.
 
 ## Sharing
 

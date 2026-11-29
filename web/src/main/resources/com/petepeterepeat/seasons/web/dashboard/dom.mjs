@@ -93,3 +93,17 @@ export function px (name, label) {
   svg.append(use)
   return svg
 }
+
+/**
+ * An SVG element, as `el` makes HTML ones: svg('rect', { class: 'bar-fill', width: 40 }). Colours
+ * come from classes the stylesheet defines, never from style attributes.
+ */
+export function svg (tag, attrs = {}, ...children) {
+  const node = document.createElementNS(SVG, tag)
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (value === null || value === undefined || value === false) continue
+    node.setAttribute(key, String(value))
+  }
+  append(node, children)
+  return node
+}

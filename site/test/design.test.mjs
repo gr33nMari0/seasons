@@ -65,3 +65,39 @@ test('the media-query light theme matches the data-theme light theme', () => {
   const media = vars(block(':root:not([data-theme])'))
   for (const [k, v] of Object.entries(media)) assert.equal(v, light[k], k)
 })
+
+// M10 (L5): the chart palette. Marks in a chart are graphics, not text, so each colour needs 3:1
+// against the card it's drawn on (WCAG 1.4.11), in both themes; and the second screen's dark
+// surface keeps the dark colours.
+const CHART = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--chart-${n}`),
+  ...[1, 2, 3, 4, 5].map((n) => `--chart-step-${n}`),
+  ...['snowy', 'cold', 'temperate', 'warm', 'ocean', 'cave', 'nether', 'end', 'other'].map((g) => `--biome-${g}`)
+]
+
+for (const [name, theme] of [['dark', dark], ['light', light]]) {
+  test(`${name}: every chart colour stands out on the cards it's drawn on`, () => {
+    for (const fg of CHART) {
+      for (const bg of ['--surface', '--surface-2']) {
+        const ratio = contrast(resolve(theme, fg), resolve(theme, bg))
+        assert.ok(ratio >= 3, `${name} ${fg} on ${bg}: ${ratio.toFixed(2)}:1`)
+      }
+    }
+  })
+
+  test(`${name}: the categorical colours are all different`, () => {
+    const seen = new Set(CHART.slice(0, 8).map((v) => resolve(theme, v).toLowerCase()))
+    assert.equal(seen.size, 8)
+  })
+
+  test(`${name}: the steps get stronger one by one`, () => {
+    const surface = resolve(theme, '--surface')
+    const ratios = [1, 2, 3, 4, 5].map((n) => contrast(resolve(theme, `--chart-step-${n}`), surface))
+    for (let i = 1; i < ratios.length; i++) assert.ok(ratios[i] > ratios[i - 1], `${name} step ${i + 1} stronger than step ${i}: ${ratios.map((r) => r.toFixed(2)).join(', ')}`)
+  })
+}
+
+test('the dark-only surface keeps the dark chart colours', () => {
+  const darkOnly = vars(block('.theme-dark'))
+  for (const v of CHART) assert.equal(darkOnly[v], dark[v], v)
+})

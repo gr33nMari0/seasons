@@ -59,7 +59,10 @@ test('every line the page asks for is in messages.yml', () => {
     phase: ['countdown', 'archiving', 'intermission'],
     zone: ['block', 'no-build', 'announce', 'off'],
     wake: ['checking', 'on', 'off', 'refused', 'unsupported'],
-    feed: ['phase-active', 'phase-countdown', 'phase-archiving', 'phase-intermission']
+    feed: ['phase-active', 'phase-countdown', 'phase-archiving', 'phase-intermission'],
+    tip: ['deaths', 'play-time', 'distance', 'first.nether', 'first.end', 'first.dragon', 'first.advancement', 'first.item',
+      ...['most-deaths', 'furthest-travelled', 'most-dedicated', 'deepest-pockets', 'dragon-slayer', 'furthest-builder', 'most-advancements'].map((a) => `award.${a}`)],
+    layout: ['size-s', 'size-m', 'size-l', 'size-xl', 'size-tall']
   }
   for (const [family, members] of Object.entries(families)) members.forEach((m) => asked.add(`${family}.${m}`))
   const missing = [...asked].filter((k) => !keys.has(k))

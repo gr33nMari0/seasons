@@ -4,6 +4,7 @@
 import { get } from './api.mjs'
 import { el, head, icon, replace } from './dom.mjs'
 import { date, duration, item, statLabel, statValue } from './format.mjs'
+import { tipped } from './tooltip.mjs'
 import { iconFor } from './items.mjs'
 import { card, empty, link } from './live.mjs'
 
@@ -45,9 +46,20 @@ export function hall (app, { season } = {}) {
       c.owner
         ? link(`/player/${c.owner.uuid}`, head(null, c.owner.name), c.owner.name)
         : el('span', { class: 'quiet' }, app.t('hall.empty-cell')),
-      c.awards.length ? el('span', { class: 'awards' }, icon('trophy'), c.awards.map(words).join(', ')) : null))))
+      c.awards.length ? el('span', { class: 'awards' }, icon('trophy'), awardList(app, c.awards)) : null))))
   }
   return { node, refresh }
+}
+
+/** Awards in words, each with a tip saying how it's won when messages.yml has one. */
+function awardList (app, ids) {
+  return ids.map((id, i) => [i ? ', ' : null, app.has(`tip.award.${id}`) ? tipped(words(id), app.t(`tip.award.${id}`)) : words(id)])
+}
+
+/** How a first is won, by the kind of first its key names. */
+function firstTip (app, key) {
+  const kind = String(key).startsWith('advancement:') ? 'advancement' : String(key).startsWith('item:') ? 'item' : key
+  return app.has(`tip.first.${kind}`) ? app.t(`tip.first.${kind}`) : null
 }
 
 /** An award's id in words, such as "furthest-builder" as "Furthest builder". */
@@ -182,8 +194,8 @@ function seasonCard (app, s, gear) {
         el('dt', {}, app.t('profile.first-seen')), el('dd', {}, date(s.firstSeen)),
         el('dt', {}, app.t('profile.last-seen')), el('dd', {}, date(s.lastSeen)))
       : null,
-    s.awards.length ? [el('h4', {}, app.t('profile.awards')), el('p', {}, s.awards.map(words).join(', '))] : null,
-    s.firsts.length ? [el('h4', {}, app.t('profile.firsts')), el('ul', {}, s.firsts.map((f) => el('li', {}, f.label)))] : null,
+    s.awards.length ? [el('h4', {}, app.t('profile.awards')), el('p', {}, awardList(app, s.awards))] : null,
+    s.firsts.length ? [el('h4', {}, app.t('profile.firsts')), el('ul', {}, s.firsts.map((f) => { const tip = firstTip(app, f.key); return el('li', {}, tip ? tipped(f.label, tip) : f.label) }))] : null,
     stats.length
       ? [el('h4', {}, app.t('profile.statistics')),
           el('table', { class: 'stats' }, el('tbody', {}, stats.map(([label, value]) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, value)))))]
