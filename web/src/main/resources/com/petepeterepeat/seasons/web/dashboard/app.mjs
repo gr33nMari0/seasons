@@ -12,6 +12,7 @@ import { el, icon, px, replace } from './dom.mjs'
 import { fill } from './format.mjs'
 import { helpPage, helpWidget } from './help.mjs'
 import * as L from './layout.mjs'
+import * as data from './data.mjs'
 import * as live from './live.mjs'
 import { openLogin } from './login.mjs'
 import * as pages from './pages.mjs'
@@ -21,8 +22,9 @@ import { keepAwake } from './wake.mjs'
 
 /** The widgets of the server's default home, in order; each shows only if the viewer may see it. */
 const HOME = [
-  'season', 'online', 'event-feed', 'map', 'leaderboards', 'hall', 'rules', 'waypoints',
-  'converter', 'links', 'help', 'server-health', 'pending-players', 'audit-log'
+  'season', 'online', 'event-feed', 'map', 'leaderboards', 'notices', 'biomes', 'firsts', 'goals',
+  'my-season', 'checklists', 'server-glance', 'hall', 'rules', 'waypoints', 'converter', 'links',
+  'help', 'server-health', 'pending-players', 'audit-log'
 ]
 
 const FACTORIES = {
@@ -38,6 +40,13 @@ const FACTORIES = {
   'server-health': live.serverHealth,
   'pending-players': live.pendingPlayers,
   'audit-log': live.auditLog,
+  biomes: data.biomes,
+  checklists: data.checklists,
+  firsts: data.firsts,
+  goals: data.goals,
+  'my-season': data.mySeason,
+  'server-glance': data.serverGlance,
+  notices: data.notices,
   hall: pages.hall,
   museum: pages.museum,
   history: pages.history,
@@ -60,6 +69,13 @@ const TITLES = {
   'server-health': 'health.title',
   'pending-players': 'pending.title',
   'audit-log': 'audit.title',
+  biomes: 'biomes.title',
+  checklists: 'checklists.title',
+  firsts: 'firsts.title',
+  goals: 'goals.title',
+  'my-season': 'my-season.title',
+  'server-glance': 'glance.title',
+  notices: 'notices.title',
   hall: 'hall.title',
   museum: 'museum.title',
   history: 'history.title',
@@ -122,7 +138,7 @@ const active = () => store.dashboards.find((d) => d.id === store.active) ?? null
 
 /** What a viewer may see as a widget on a dashboard. */
 function can (w) {
-  return w === 'profile' || (app.sees(w) && (w !== 'map' || app.config.map))
+  return w === 'profile' || (app.sees(w) && (w !== 'map' || app.config.map) && (w !== 'notices' || app.config.notices?.length > 0))
 }
 
 /** Which page an address is, and its parameter. */

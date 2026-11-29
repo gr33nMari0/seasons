@@ -21,7 +21,7 @@ SeasonsApi seasons = reg.getProvider();
 
 Declare Seasons as a dependency in your `paper-plugin.yml`, and check `seasons.apiVersion()` against the range you support.
 
-**Queries:** `version()`, `apiVersion()`, `currentSeason()`, `season()`, `online()`, `isOnline(uuid)`, `profile(uuid)`, `gallery(season)`, `archive(season, uuid)`, `leaderboards(season)`, `waypoints()`, `seasons()`, `museum()`, `pending()`, `audit(count)`, and since 1.4 `playerId(name)`. Those that read files return a `CompletableFuture`.
+**Queries:** `version()`, `apiVersion()`, `currentSeason()`, `season()`, `online()`, `isOnline(uuid)`, `profile(uuid)`, `gallery(season)`, `archive(season, uuid)`, `leaderboards(season)`, `waypoints()`, `seasons()`, `museum()`, `pending()`, `audit(count)`, since 1.4 `playerId(name)`, and since 1.5 `audit(query)`, `catalogue()` (the server's advancements, biomes and first items), `advancements(uuid)`, `allAdvancements()`, `firsts(season)` and `hallPlan(season)`. Those that read files return a `CompletableFuture`.
 
 **Events** (`subscribe(listener)`): `PlayerJoined`, `SeasonFirst`, `DragonSlain`, `ZoneEntered`, `PhaseChanged`, `HomecomingStarted`, `PlayerArchived`.
 
@@ -42,8 +42,18 @@ Seasons Web serves a read-only JSON API under `/api/v1`, versioned, on your dash
 | `GET /api/v1/leaderboards?season=` | By visibility | Rankings |
 | `GET /api/v1/waypoints`, `/api/v1/links` | By visibility | Shared waypoints and links |
 | `GET /api/v1/events` | By visibility | A server-sent event stream |
-| `GET /api/v1/dashboard` | Public | The page's settings and text |
-| `GET /api/v1/admin/health`, `/admin/pending`, `/admin/audit` | Admin | Tick time, TPS, memory; pending players; recent audit entries |
+| `GET /api/v1/advancements` | By visibility | The advancements and their criteria, and the biomes |
+| `GET /api/v1/advancements/progress` | By visibility | Everyone's counts this season, never which |
+| `GET /api/v1/players/{uuid}/advancements` | Own, or by visibility | Counts, and for your own or with `progress.criteria`, the criteria |
+| `GET /api/v1/firsts?season=` | By visibility | Firsts claimed and up for grabs |
+| `GET /api/v1/history/online` | By visibility | Players online over a `range` (`24h`, `7d`, `30d`), and by hour |
+| `GET /api/v1/players/{uuid}/history` | Own, or by visibility | Headline stats over a `range` |
+| `GET /api/v1/hall/{season}/plan` | By visibility | Each wing's floor plan, never where it is |
+| `GET /api/v1/dashboard` | Public | The page's settings, text and notices |
+| `GET /api/v1/admin/health` | Admin | Tick time, TPS and memory, with their history |
+| `GET /api/v1/admin/pending` | Admin | Players waiting to be archived |
+| `GET /api/v1/admin/audit` | Admin | Audit entries, by `limit`, `before`, `kind` and `player` |
+| `GET /api/v1/admin/refused` | Admin | Refused interactions, by kind |
 | `GET /og/<kind>/<key>-<hash>.png` | Public, when previews are on | A page's preview picture |
 | `GET /p/<name>` | Public | A redirect to that player's profile |
 

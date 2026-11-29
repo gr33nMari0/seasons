@@ -56,6 +56,9 @@ record WebConfig(
     m.put("rules", "rules");
     m.put("waypoints", "waypoints");
     m.put("converter", "converter");
+    m.put("firsts", "firsts");
+    m.put("server-glance", "server-glance");
+    m.put("notices", "notices");
     m.put("server-health", "server-health");
     m.put("pending-players", "pending-players");
     m.put("audit-log", "audit-log");
@@ -75,6 +78,56 @@ record WebConfig(
     return links.stream()
         .filter(l -> l.embed() != null && l.embed().strip().equalsIgnoreCase("frame"))
         .findFirst();
+  }
+
+  /** The notices up now, in web.yml's order: those with a title whose until hasn't passed. */
+  List<WebSettings.Notice> notices(java.time.Instant now) {
+    return settings.notices().stream()
+        .filter(n -> n.title() != null && !n.title().isBlank())
+        .filter(n ->
+            n.until() == null
+                || n.until().isBlank()
+                || until(n.until()).map(now::isBefore).orElse(true))
+        .toList();
+  }
+
+  /** When a notice comes down: a time as written, or a date's end (midnight after it, UTC). */
+  static Optional<java.time.Instant> until(String text) {
+    String t = text.strip();
+    try {
+      return Optional.of(java.time.Instant.parse(t));
+    } catch (java.time.format.DateTimeParseException e) {
+      try {
+        return Optional.of(
+            java.time.LocalDate.parse(t)
+                .plusDays(1)
+                .atStartOfDay(java.time.ZoneOffset.UTC)
+                .toInstant());
+      } catch (java.time.format.DateTimeParseException notADate) {
+        return yamlDate(t);
+      }
+    }
+  }
+
+  /**
+   * A date or time left unquoted in web.yml, which YAML reads as a timestamp and hands over as
+   * {@code java.util.Date} text, such as {@code Sun Nov 22 11:00:00 AEDT 2026}: midnight UTC on the
+   * dot is a date, so it lasts the day.
+   */
+  private static Optional<java.time.Instant> yamlDate(String t) {
+    try {
+      java.time.Instant at =
+          java.time.ZonedDateTime.parse(
+                  t,
+                  java.time.format.DateTimeFormatter.ofPattern(
+                      "EEE MMM dd HH:mm:ss zzz yyyy", java.util.Locale.US))
+              .toInstant();
+      boolean midnight =
+          at.atZone(java.time.ZoneOffset.UTC).toLocalTime().equals(java.time.LocalTime.MIDNIGHT);
+      return Optional.of(midnight ? at.plus(Duration.ofDays(1)) : at);
+    } catch (java.time.format.DateTimeParseException e) {
+      return Optional.empty();
+    }
   }
 
   Duration sessionLifetime() {
@@ -162,6 +215,31 @@ record WebConfig(
         warnings.add("help.links: \"" + link.label() + "\" is left out: " + problem.get());
       } else {
         helpLinks.add(new WebSettings.Link(link.label(), link.url(), null));
+      }
+    }
+    for (WebSettings.Notice notice : settings.notices()) {
+      if (notice.title() == null || notice.title().isBlank()) {
+        warnings.add("notices: a notice without a title is left out");
+      } else if (notice.until() != null
+          && !notice.until().isBlank()
+          && until(notice.until()).isEmpty()) {
+        warnings.add(
+            "notices: \""
+                + notice.title()
+                + "\" has until \""
+                + notice.until()
+                + "\", not a date such as 2026-12-06 or a time such as 2026-12-06T19:00:00Z;"
+                + " it is kept up");
+      }
+    }
+    WebSettings.History history = settings.history();
+    if (history.enabled()) {
+      if (history.keep().compareTo(Duration.ofDays(1)) < 0) {
+        return new Off("history.keep must be at least a day", warnings);
+      }
+      if (history.sample().online().compareTo(Duration.ofMinutes(1)) < 0
+          || history.sample().players().compareTo(Duration.ofMinutes(5)) < 0) {
+        return new Off("history.sample: online is at least 1m and players at least 5m", warnings);
       }
     }
     String rules = settings.help().rules().strip();

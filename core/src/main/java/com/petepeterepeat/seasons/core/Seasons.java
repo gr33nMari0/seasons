@@ -1235,6 +1235,46 @@ public final class Seasons implements SeasonsApi {
   }
 
   @Override
+  public com.petepeterepeat.seasons.api.AdvancementCatalogue catalogue() {
+    ApiService running = api;
+    return running == null
+        ? com.petepeterepeat.seasons.api.AdvancementCatalogue.EMPTY
+        : running.catalogue();
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.PlayerAdvancements>>
+      advancements(java.util.UUID player) {
+    ApiService running = api;
+    return running == null
+        ? CompletableFuture.completedFuture(Optional.empty())
+        : running.advancements(player);
+  }
+
+  @Override
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.PlayerAdvancements>>
+      allAdvancements() {
+    ApiService running = api;
+    return running == null
+        ? CompletableFuture.completedFuture(List.of())
+        : running.allAdvancements();
+  }
+
+  @Override
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.FirstClaim>> firsts(int season) {
+    ApiService running = api;
+    return running == null ? CompletableFuture.completedFuture(List.of()) : running.firsts(season);
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.HallPlan>> hallPlan(int season) {
+    ApiService running = api;
+    return running == null
+        ? CompletableFuture.completedFuture(Optional.empty())
+        : running.hallPlan(season);
+  }
+
+  @Override
   public List<WaypointView> waypoints() {
     return api == null ? List.of() : api.waypoints();
   }

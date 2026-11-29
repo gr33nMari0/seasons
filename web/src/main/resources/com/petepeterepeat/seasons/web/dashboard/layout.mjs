@@ -38,7 +38,14 @@ export const SIZES = {
   history: { w: 12, h: 4, minW: 6, minH: 3, sizes: ['l', 'xl'] },
   'server-health': { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm'] },
   'pending-players': { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
-  'audit-log': { w: 8, h: 6, minW: 4, minH: 4, sizes: ['m', 'l', 'xl', 'tall'] }
+  'audit-log': { w: 8, h: 6, minW: 4, minH: 4, sizes: ['m', 'l', 'xl', 'tall'] },
+  biomes: { w: 8, h: 8, minW: 4, minH: 5, sizes: ['m', 'l', 'xl', 'tall'] },
+  checklists: { w: 4, h: 8, minW: 3, minH: 4, sizes: ['m', 'l', 'tall'] },
+  firsts: { w: 4, h: 8, minW: 3, minH: 4, sizes: ['m', 'l', 'tall'] },
+  goals: { w: 4, h: 5, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
+  'my-season': { w: 8, h: 5, minW: 4, minH: 4, sizes: ['m', 'l', 'xl'] },
+  'server-glance': { w: 4, h: 8, minW: 3, minH: 4, sizes: ['m', 'l', 'tall'] },
+  notices: { w: 4, h: 3, minW: 3, minH: 2, sizes: ['s', 'm'] }
 }
 
 const DEFAULT_SIZE = { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm'] }
@@ -141,8 +148,10 @@ export function setSize (items, id, name) {
  */
 export const DEFAULTS = {
   player: [
-    ['season', 4, 4], ['map', 8, 8], ['online', 4, 4], ['leaderboards', 4, 6], ['event-feed', 4, 6],
-    ['rules', 4, 6], ['hall', 12, 4], ['waypoints', 4, 4], ['converter', 4, 5], ['links', 4, 4], ['help', 4, 5]
+    ['season', 4, 4], ['map', 8, 8], ['notices', 4, 3], ['online', 4, 4], ['my-season', 8, 5], ['goals', 4, 5],
+    ['biomes', 8, 8], ['firsts', 4, 8], ['leaderboards', 4, 6], ['checklists', 4, 6], ['event-feed', 4, 6],
+    ['server-glance', 4, 8], ['rules', 4, 6], ['hall', 12, 4], ['waypoints', 4, 4], ['converter', 4, 5],
+    ['links', 4, 4], ['help', 4, 5]
   ],
   admin: [['audit-log', 8, 6], ['server-health', 4, 3], ['pending-players', 4, 3]]
 }

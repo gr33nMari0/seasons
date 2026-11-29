@@ -93,7 +93,7 @@ class PaperZoneGuardTest {
                 new PaperText()),
             players,
             new PaperDisplays(server, text, codec, new NamespacedKey("seasons", "d"), archived),
-            new PaperAdvancements(server, players),
+            new PaperAdvancements(server, players, java.nio.file.Path.of("world")),
             new PaperEntities(
                 MockBukkit.createMockPlugin(), server, new NamespacedKey("seasons", "pet")));
     guard = events.zoneGuard();

@@ -2,7 +2,7 @@
 // What a scenario gets: bots that play the player side, an op'd admin bot for admin commands,
 // the server's files, and an https webhook receiver standing in for Discord.
 // Scenarios drive the server only through these, so the same suite runs against every adapter.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import https from 'node:https'
 import { dirname, join } from 'node:path'
 import mineflayer from 'mineflayer'
@@ -257,6 +257,15 @@ export class ScenarioContext {
   }
 
   /** Reads a file relative to the server's run directory. */
+  /** The names of the files in a folder of the server's, or none if it isn't there. */
+  listFiles (path) {
+    try {
+      return readdirSync(join(this.serverDir, path)).sort()
+    } catch {
+      return []
+    }
+  }
+
   readFile (path) {
     return readFileSync(join(this.serverDir, path), 'utf8')
   }

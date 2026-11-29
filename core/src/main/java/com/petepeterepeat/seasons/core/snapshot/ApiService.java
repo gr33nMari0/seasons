@@ -97,7 +97,11 @@ public final class ApiService {
   private volatile Optional<SeasonState> state = Optional.empty();
   private volatile Optional<SeasonView> season = Optional.empty();
   private volatile List<OnlinePlayer> online = List.of();
+  private volatile com.petepeterepeat.seasons.api.AdvancementCatalogue catalogue =
+      com.petepeterepeat.seasons.api.AdvancementCatalogue.EMPTY;
   private final Map<Integer, Cached> boards = new ConcurrentHashMap<>();
+  private volatile @Nullable CachedProgress everyone;
+  private Instant nextCatalogue = Instant.MIN;
 
   private @Nullable ScheduledTask ticker;
   private Instant nextRefresh = Instant.MIN;
@@ -105,6 +109,13 @@ public final class ApiService {
   private Optional<SeasonState> seen = Optional.empty();
 
   private record Cached(Instant at, CompletableFuture<Leaderboards> boards) {}
+
+  private record CachedProgress(
+      Instant at,
+      CompletableFuture<List<com.petepeterepeat.seasons.api.PlayerAdvancements>> progress) {}
+
+  /** How often the advancement catalogue is read again, for a datapack added by /reload. */
+  static final Duration CATALOGUE_EVERY = Duration.ofMinutes(1);
 
   /**
    * Makes the service; {@link #start} takes the first snapshots.
@@ -170,11 +181,32 @@ public final class ApiService {
     changes(seen, now, clock.instant()).forEach(events::publish);
     seen = now;
     Instant at = clock.instant();
+    if (!at.isBefore(nextCatalogue)) {
+      nextCatalogue = at.plus(CATALOGUE_EVERY);
+      refreshCatalogue();
+    }
     if (refreshSoon || !at.isBefore(nextRefresh)) {
       refreshSoon = false;
       nextRefresh = at.plus(config.get().config().api().refresh());
       refreshOnline();
     }
+  }
+
+  /** The advancements, biomes and first items, from the server now. Server thread. */
+  void refreshCatalogue() {
+    List<com.petepeterepeat.seasons.api.AdvancementCatalogue.Advancement> list = new ArrayList<>();
+    for (com.petepeterepeat.seasons.core.port.Advancements.Spec spec :
+        platform.advancements().catalogue()) {
+      list.add(
+          new com.petepeterepeat.seasons.api.AdvancementCatalogue.Advancement(
+              spec.id(), spec.title(), spec.parent(), spec.criteria(), spec.hidden()));
+    }
+    catalogue =
+        new com.petepeterepeat.seasons.api.AdvancementCatalogue(
+            list,
+            platform.advancements().biomes(),
+            List.copyOf(
+                com.petepeterepeat.seasons.core.season.FirstsTracker.items(config.get().config())));
   }
 
   /** Who's online, from each player's presence now. Server thread. */
@@ -488,6 +520,144 @@ public final class ApiService {
                   });
         });
     return done;
+  }
+
+  // Advancements, firsts and the floor plan (Seasons API 1.5)
+
+  public com.petepeterepeat.seasons.api.AdvancementCatalogue catalogue() {
+    return catalogue;
+  }
+
+  /**
+   * A player's progress this season: read on the server thread while they're online, else from the
+   * game's file on a worker. Only advancements in the catalogue count.
+   */
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.PlayerAdvancements>>
+      advancements(UUID uuid) {
+    Optional<PlayerRecord> record = players.find(new PlayerId(uuid));
+    if (record.isEmpty()) {
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+    return progress(List.of(record.get())).thenApply(list -> list.stream().findFirst());
+  }
+
+  /** Everyone who has played this season, reused for {@link #BOARDS_FOR}. */
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.PlayerAdvancements>>
+      allAdvancements() {
+    Instant now = clock.instant();
+    CachedProgress cached = everyone;
+    if (cached != null && now.isBefore(cached.at().plus(BOARDS_FOR))) {
+      return cached.progress();
+    }
+    CompletableFuture<List<com.petepeterepeat.seasons.api.PlayerAdvancements>> worked =
+        progress(players.all());
+    everyone = new CachedProgress(now, worked);
+    return worked;
+  }
+
+  /**
+   * The progress of those of {@code records} who played the season now: online players' on the
+   * server thread, the rest from the game's files on a worker.
+   */
+  private CompletableFuture<List<com.petepeterepeat.seasons.api.PlayerAdvancements>> progress(
+      Collection<PlayerRecord> records) {
+    CompletableFuture<Map<PlayerId, com.petepeterepeat.seasons.core.port.Advancements.Progress>>
+        live = new CompletableFuture<>();
+    CompletableFuture<Integer> current = new CompletableFuture<>();
+    platform
+        .scheduler()
+        .runGlobal(() -> {
+          try {
+            int season = stateOnServer.get().map(SeasonState::season).orElse(-1);
+            Map<PlayerId, com.petepeterepeat.seasons.core.port.Advancements.Progress> now =
+                new HashMap<>();
+            for (PlayerRef ref : platform.players().online()) {
+              for (PlayerRecord record : records) {
+                if (record.id().equals(ref.id()) && record.played(season)) {
+                  now.put(ref.id(), platform.advancements().progress(ref.id()));
+                }
+              }
+            }
+            current.complete(season);
+            live.complete(now);
+          } catch (RuntimeException e) {
+            current.completeExceptionally(e);
+            live.completeExceptionally(e);
+          }
+        });
+    Set<String> known = new HashSet<>();
+    for (com.petepeterepeat.seasons.api.AdvancementCatalogue.Advancement a :
+        catalogue.advancements()) {
+      known.add(a.id());
+    }
+    return live.thenCombineAsync(
+        current,
+        (now, season) -> {
+          List<com.petepeterepeat.seasons.api.PlayerAdvancements> out = new ArrayList<>();
+          for (PlayerRecord record : records) {
+            if (!record.played(season)) {
+              continue;
+            }
+            Optional<com.petepeterepeat.seasons.core.port.Advancements.Progress> progress =
+                Optional.ofNullable(now.get(record.id()))
+                    .or(() -> platform.advancements().stored(record.id()));
+            if (progress.isEmpty()) {
+              continue;
+            }
+            Map<String, List<String>> awarded = new java.util.TreeMap<>();
+            progress
+                .get()
+                .awarded()
+                .forEach((id, criteria) -> {
+                  if (known.isEmpty() || known.contains(id)) {
+                    awarded.put(id, criteria.stream().sorted().toList());
+                  }
+                });
+            List<String> done =
+                progress.get().done().stream()
+                    .filter(id -> known.isEmpty() || known.contains(id))
+                    .sorted()
+                    .toList();
+            out.add(
+                new com.petepeterepeat.seasons.api.PlayerAdvancements(
+                    new PlayerName(record.id().uuid(), record.lastName()),
+                    awarded,
+                    done,
+                    record.leaderboardHidden()));
+          }
+          out.sort(
+              java.util.Comparator.comparing(
+                  (com.petepeterepeat.seasons.api.PlayerAdvancements p) -> p.player().name(),
+                  String.CASE_INSENSITIVE_ORDER));
+          return List.copyOf(out);
+        },
+        worker);
+  }
+
+  /** A season's firsts, oldest first, from the season state. */
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.FirstClaim>> firsts(
+      int seasonNumber) {
+    List<SeasonFirst> all = state.map(s -> s.firsts(seasonNumber)).orElse(List.of());
+    return CompletableFuture.completedFuture(
+        all.stream()
+            .map(f ->
+                new com.petepeterepeat.seasons.api.FirstClaim(
+                    f.key(), f.label(), new PlayerName(f.player().uuid(), f.name()), f.at()))
+            .toList());
+  }
+
+  /** A season's galleries as a floor plan: in blocks from each gallery's own corner. */
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.HallPlan>> hallPlan(
+      int seasonNumber) {
+    return CompletableFuture.supplyAsync(
+        () -> {
+          List<Gallery> galleries = galleries(seasonNumber);
+          if (galleries.isEmpty()) {
+            return Optional.empty();
+          }
+          return Optional.of(Plans.of(seasonNumber, galleries, this::name));
+        },
+        worker);
   }
 
   // Reference (Seasons API 1.3)

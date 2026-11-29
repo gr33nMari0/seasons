@@ -5,14 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.petepeterepeat.seasons.api.AdvancementCatalogue;
 import com.petepeterepeat.seasons.api.ArchiveView;
 import com.petepeterepeat.seasons.api.AuditEntry;
+import com.petepeterepeat.seasons.api.FirstClaim;
 import com.petepeterepeat.seasons.api.GalleryView;
 import com.petepeterepeat.seasons.api.LeaderboardEntry;
 import com.petepeterepeat.seasons.api.Leaderboards;
 import com.petepeterepeat.seasons.api.MuseumView;
 import com.petepeterepeat.seasons.api.OnlinePlayer;
 import com.petepeterepeat.seasons.api.PendingPlayer;
+import com.petepeterepeat.seasons.api.PlayerAdvancements;
 import com.petepeterepeat.seasons.api.PlayerName;
 import com.petepeterepeat.seasons.api.PlayerProfile;
 import com.petepeterepeat.seasons.api.SeasonSummary;
@@ -45,6 +48,7 @@ class WebTest {
   @TempDir Path dir;
   private final MutableClock clock = new MutableClock(Instant.parse("2026-11-23T10:00:00Z"));
   private final UUID alex = UUID.randomUUID();
+  private final UUID sam = UUID.randomUUID();
   private final HttpClient http = HttpClient.newHttpClient();
   private Web web;
   private int port;
@@ -167,6 +171,81 @@ class WebTest {
           List.of(
               new AuditEntry(
                   Instant.parse("2026-11-23T09:00:00Z"), "Peter", "zone-add", "old-base", "ok")));
+    }
+
+    boolean samHidden;
+
+    @Override
+    public AdvancementCatalogue catalogue() {
+      return new AdvancementCatalogue(
+          List.of(
+              new AdvancementCatalogue.Advancement(
+                  "minecraft:story/root",
+                  "Minecraft",
+                  Optional.empty(),
+                  List.of("crafting_table"),
+                  false),
+              new AdvancementCatalogue.Advancement(
+                  "minecraft:story/mine_stone",
+                  "Stone Age",
+                  Optional.of("minecraft:story/root"),
+                  List.of("get_stone"),
+                  false),
+              new AdvancementCatalogue.Advancement(
+                  DataRoutes.ADVENTURING_TIME,
+                  "Adventuring Time",
+                  Optional.of("minecraft:story/root"),
+                  List.of("minecraft:plains", "minecraft:desert", "minecraft:jungle"),
+                  false),
+              new AdvancementCatalogue.Advancement(
+                  "minecraft:nether/secret",
+                  "Secret",
+                  Optional.of("minecraft:story/root"),
+                  List.of("x"),
+                  true)),
+          List.of(
+              "minecraft:plains", "minecraft:desert", "minecraft:jungle", "minecraft:deep_dark"),
+          List.of("minecraft:diamond", "minecraft:elytra"));
+    }
+
+    @Override
+    public CompletableFuture<Optional<PlayerAdvancements>> advancements(UUID player) {
+      if (player.equals(alex)) {
+        return CompletableFuture.completedFuture(
+            Optional.of(
+                new PlayerAdvancements(
+                    new PlayerName(alex, "Alex"),
+                    java.util.Map.of(
+                        DataRoutes.ADVENTURING_TIME,
+                        List.of("minecraft:desert", "minecraft:plains"),
+                        "minecraft:story/mine_stone",
+                        List.of("get_stone")),
+                    List.of("minecraft:story/mine_stone"),
+                    false)));
+      }
+      if (player.equals(sam)) {
+        return CompletableFuture.completedFuture(
+            Optional.of(
+                new PlayerAdvancements(
+                    new PlayerName(sam, "Sam"),
+                    java.util.Map.of(DataRoutes.ADVENTURING_TIME, List.of("minecraft:jungle")),
+                    List.of(),
+                    samHidden)));
+      }
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+
+    @Override
+    public CompletableFuture<List<FirstClaim>> firsts(int season) {
+      return CompletableFuture.completedFuture(
+          season != 3
+              ? List.of()
+              : List.of(
+                  new FirstClaim(
+                      "advancement:minecraft:story/mine_stone",
+                      "Stone Age",
+                      new PlayerName(alex, "Alex"),
+                      Instant.parse("2026-11-23T09:30:00Z"))));
     }
 
     @Override
@@ -602,5 +681,91 @@ class WebTest {
         .anyMatch(t -> t.startsWith("check.pass Discovery: play.example.com: found"));
     assertThat(lines.getLast().key()).isEqualTo("check.summary");
     assertThat(m.get("check.summary")).contains("<passed>");
+  }
+
+  // M10: rich data
+
+  private JsonObject json(HttpResponse<String> res) {
+    return JsonParser.parseString(res.body()).getAsJsonObject();
+  }
+
+  @Test
+  void theCatalogueAndTheFirstsBoardArePublic() throws Exception {
+    JsonObject catalogue = json(get("/api/v1/advancements", ""));
+    assertThat(catalogue.getAsJsonObject("biomes").getAsJsonArray("required")).hasSize(3);
+    assertThat(catalogue.getAsJsonObject("biomes").getAsJsonArray("bonus").toString())
+        .isEqualTo("[\"minecraft:deep_dark\"]");
+    JsonObject board = json(get("/api/v1/firsts", ""));
+    assertThat(board.getAsJsonArray("claimed")).hasSize(1);
+    String open = board.getAsJsonArray("open").toString();
+    assertThat(open)
+        .contains("\"nether\"", "item:minecraft:diamond", "Adventuring Time")
+        .doesNotContain("Stone Age", "Secret", "minecraft:story/root");
+    assertThat(board.get("total").getAsInt()).isEqualTo(1 + board.getAsJsonArray("open").size());
+    assertThat(board.get("players").getAsInt()).isEqualTo(1);
+    assertThat(get("/api/v1/firsts?season=2", "").statusCode()).isEqualTo(404);
+    assertThat(get("/api/v1/firsts?season=x", "").statusCode()).isEqualTo(400);
+  }
+
+  @Test
+  void aPlayerSeesTheirOwnProgressAndOnlyOthersCounts() throws Exception {
+    assertThat(get("/api/v1/players/" + alex + "/advancements", "").statusCode()).isEqualTo(401);
+    String session = login();
+    JsonObject own = json(get("/api/v1/players/" + alex + "/advancements", session));
+    assertThat(own.getAsJsonObject("counts").get("biomes").getAsInt()).isEqualTo(2);
+    assertThat(own.getAsJsonObject("counts").get("biomesNeeded").getAsInt()).isEqualTo(3);
+    assertThat(own.getAsJsonObject("counts").get("done").getAsInt()).isEqualTo(1);
+    assertThat(own.getAsJsonObject("advancements").has(DataRoutes.ADVENTURING_TIME)).isTrue();
+    JsonObject other = json(get("/api/v1/players/" + sam + "/advancements", session));
+    assertThat(other.getAsJsonObject("counts").get("biomes").getAsInt()).isEqualTo(1);
+    assertThat(other.has("advancements")).isFalse();
+    api.samHidden = true;
+    assertThat(get("/api/v1/players/" + sam + "/advancements", session).statusCode())
+        .isEqualTo(404);
+  }
+
+  @Test
+  void theHistorySamplesAndChartsWhoWasOnline() throws Exception {
+    assertThat(web.history().sampleNow(Optional.of(api), Optional.empty()).join())
+        .isEqualTo("Sampled: 1 online, 0 players");
+    clock.advance(java.time.Duration.ofHours(1));
+    var _ = web.history().sampleNow(Optional.of(api), Optional.empty()).join();
+    JsonObject online = json(get("/api/v1/history/online?range=24h", ""));
+    assertThat(online.getAsJsonArray("points")).hasSize(2);
+    assertThat(online.getAsJsonArray("hours")).hasSize(24);
+    assertThat(online.getAsJsonArray("hours").get(10).getAsDouble()).isEqualTo(1.0);
+    assertThat(get("/api/v1/history/online?range=1y", "").statusCode()).isEqualTo(400);
+    assertThat(Files.exists(dir.resolve("data/history/online-2026-11-23.jsonl"))).isTrue();
+  }
+
+  @Test
+  void theHeadlineStatsAreSecondsBlocksAndCounts() {
+    assertThat(
+            History.headline(
+                java.util.Map.of(
+                    "minecraft:play_time", 1200L,
+                    "minecraft:walk_one_cm", 10_000L,
+                    "minecraft:fly_one_cm", 5_000L,
+                    "minecraft:fall_one_cm", 99_900L,
+                    "minecraft:deaths", 2L)))
+        .containsEntry("play-time", 60L)
+        .containsEntry("distance", 150L)
+        .containsEntry("deaths", 2L);
+  }
+
+  @Test
+  void noticesComeDownAtTheirUntil() throws Exception {
+    Files.writeString(
+        dir.resolve("plugin/web.yml"),
+        "enabled: true\nbind: 127.0.0.1:"
+            + port
+            + "\nnotices:\n  - { title: Party, text: Saturday }\n"
+            + "  - { title: Old, text: Gone, until: 2026-11-22 }\n"
+            + "  - { title: Today, text: Until midnight, until: 2026-11-23 }\n");
+    web.reload();
+    String notices = json(get("/api/v1/dashboard", "")).getAsJsonArray("notices").toString();
+    assertThat(notices).contains("Party", "Today").doesNotContain("Old");
+    assertThat(WebConfig.until("2026-11-23")).contains(Instant.parse("2026-11-24T00:00:00Z"));
+    assertThat(WebConfig.until("soon")).isEmpty();
   }
 }

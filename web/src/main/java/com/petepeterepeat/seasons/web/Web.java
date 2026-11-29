@@ -42,6 +42,7 @@ final class Web implements AutoCloseable {
   private final RateLimiter wrongCodes;
   private final Audit audit;
   private final EventHub hub;
+  private final History history;
 
   private final Assets assets;
   private final SelfCheck selfCheck = new SelfCheck();
@@ -84,6 +85,7 @@ final class Web implements AutoCloseable {
     this.wrongCodes = new RateLimiter(clock);
     this.audit = new Audit(data.resolve("audit"), writer, clock);
     WebSettings defaults = SettingsFile.defaults();
+    this.history = new History(data.resolve("history"), writer, clock, log, defaults.history());
     this.hub = new EventHub(limits(defaults));
     this.config = ((WebConfig.Ready) WebConfig.check(enabledCopy(defaults))).config();
     this.messages = loadMessages();
@@ -278,6 +280,7 @@ final class Web implements AutoCloseable {
 
   private String listen(WebConfig next) {
     config = next;
+    history.settings(next.settings().history());
     hub.limits(limits(next.settings()));
     String configured = next.settings().name().strip();
     name = configured.isEmpty() ? motd.get() : configured;
@@ -300,6 +303,7 @@ final class Web implements AutoCloseable {
             assets,
             () -> looking == null ? Framing.State.UNKNOWN : looking.state(),
             next.rulesFile().flatMap(this::rules),
+            history,
             new Previews(
                 next,
                 api,
@@ -508,7 +512,9 @@ final class Web implements AutoCloseable {
         d.cache(),
         d.screens(),
         d.help(),
-        d.previews());
+        d.previews(),
+        d.history(),
+        d.notices());
   }
 
   boolean serving() {
@@ -545,6 +551,10 @@ final class Web implements AutoCloseable {
 
   EventHub hub() {
     return hub;
+  }
+
+  History history() {
+    return history;
   }
 
   SelfCheck selfCheck() {

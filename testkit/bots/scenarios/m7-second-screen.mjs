@@ -23,7 +23,8 @@ export default {
       '    widgets: [event-feed, season-clock, online, bogus, leaderboard, links]',
       ''
     ].join('\n'))
-    assert(/web\.yml screens\.second-screen: no widget "bogus"/.test(ctx.serverLog()), 'an unknown widget is a warning at load')
+    // The server's log is written asynchronously, so the warning can reach the file a moment late.
+    await ctx.eventually(async () => assert(/web\.yml screens\.second-screen: no widget "bogus"/.test(ctx.serverLog()), 'an unknown widget is a warning at load'))
     await ctx.command(admin, '/season init 2', /^Recorded Season 2 /)
 
     const page = await openPage(ctx, origin, '/screen', { engine: 'webkit', viewport: IPAD_LANDSCAPE, wakeLock: 'stub' })

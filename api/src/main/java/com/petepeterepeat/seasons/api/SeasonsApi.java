@@ -131,6 +131,41 @@ public interface SeasonsApi {
     return CompletableFuture.completedFuture(Optional.empty());
   }
 
+  /**
+   * The server's advancements, the biomes it has, and the items that count as firsts (since 1.5),
+   * from the latest snapshot; empty until the server has loaded them.
+   */
+  default AdvancementCatalogue catalogue() {
+    return AdvancementCatalogue.EMPTY;
+  }
+
+  /**
+   * A player's progress in this season's advancements (since 1.5); empty if they haven't played
+   * this season, or the game has nothing saved for them.
+   */
+  default CompletableFuture<Optional<PlayerAdvancements>> advancements(UUID player) {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /**
+   * The progress of everyone who has played this season (since 1.5), as {@link #advancements(UUID)}
+   * reads it. Players who hide themselves are included with {@link PlayerAdvancements#hidden()}
+   * set, so a caller can leave them out.
+   */
+  default CompletableFuture<List<PlayerAdvancements>> allAdvancements() {
+    return CompletableFuture.completedFuture(List.of());
+  }
+
+  /** A season's firsts, oldest first (since 1.5); empty for a season with none. */
+  default CompletableFuture<List<FirstClaim>> firsts(int season) {
+    return CompletableFuture.completedFuture(List.of());
+  }
+
+  /** A season's Hall of Fame as a floor plan (since 1.5); empty if it has no galleries. */
+  default CompletableFuture<Optional<HallPlan>> hallPlan(int season) {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
   /** A subscription to events. */
   interface Subscription extends AutoCloseable {
     @Override

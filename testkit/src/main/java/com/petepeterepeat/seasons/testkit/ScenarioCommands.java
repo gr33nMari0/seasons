@@ -354,8 +354,14 @@ final class ScenarioCommands implements BasicCommand, Listener {
             sender.sendMessage("Seasons Web's scenario hooks are off");
           } else if (args.length > 1 && args[1].equals("reload")) {
             sender.sendMessage("Web reloaded: " + web.get().reload());
+          } else if (args.length > 1 && args[1].equals("sample")) {
+            var _ =
+                web.get()
+                    .sample()
+                    .whenComplete((line, failure) ->
+                        sender.sendMessage(failure != null ? "Sample failed: " + failure : line));
           } else {
-            sender.sendMessage("Usage: /scenario web reload");
+            sender.sendMessage("Usage: /scenario web reload|sample");
           }
         }
         case "sync" -> sync(sender, args);
