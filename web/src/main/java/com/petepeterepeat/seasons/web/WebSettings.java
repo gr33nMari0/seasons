@@ -26,6 +26,9 @@ import org.spongepowered.configurate.objectmapping.meta.Setting;
  * @param help the dashboard's Help page: this server's own links and rules beside the bundled
  *     players' guides (M9)
  * @param previews rich link previews: the tags and pictures shared links unfurl with (M9)
+ * @param history Seasons Web's own history of who was online and players' headline stats, for its
+ *     charts (M10)
+ * @param notices the admins' pinned notices on the dashboard (M10)
  */
 @ConfigSerializable
 record WebSettings(
@@ -45,8 +48,11 @@ record WebSettings(
     Cache cache,
     Map<String, Screen> screens,
     Help help,
-    Previews previews) {
+    Previews previews,
+    History history,
+    List<Notice> notices) {
   WebSettings {
+    notices = List.copyOf(notices);
     gameAddresses = List.copyOf(gameAddresses);
     links = List.copyOf(links);
     visibility = Map.copyOf(visibility);
@@ -132,4 +138,32 @@ record WebSettings(
    */
   @ConfigSerializable
   record Previews(boolean enabled, boolean skins) {}
+
+  /**
+   * The history store (M10 plan, R7): small daily files in {@code <world>/seasons-web/history/}.
+   *
+   * @param enabled false samples nothing and hides the charts drawn from it
+   * @param keep how long samples are kept; older days' files are deleted
+   * @param sample how often each kind of sample is taken
+   */
+  @ConfigSerializable
+  record History(boolean enabled, Duration keep, Sample sample) {}
+
+  /**
+   * How often the history samples.
+   *
+   * @param online how many players are online, with server health
+   * @param players each online player's headline stats
+   */
+  @ConfigSerializable
+  record Sample(Duration online, Duration players) {}
+
+  /**
+   * A notice pinned to the dashboard by the admins.
+   *
+   * @param until when it comes down, as {@code 2026-12-06} or {@code 2026-12-06T19:00:00Z}; empty
+   *     to keep it up
+   */
+  @ConfigSerializable
+  record Notice(String title, String text, @Nullable String until) {}
 }

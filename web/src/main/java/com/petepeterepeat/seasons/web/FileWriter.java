@@ -56,6 +56,10 @@ final class FileWriter implements AutoCloseable {
     });
   }
 
+  void delete(Path file) {
+    submit(() -> Files.deleteIfExists(file));
+  }
+
   private interface Io {
     void run() throws IOException;
   }

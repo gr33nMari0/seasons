@@ -48,6 +48,13 @@ final class Visibility {
           "waypoints",
           "converter",
           "links",
+          "biomes",
+          "checklists",
+          "firsts",
+          "goals",
+          "my-season",
+          "server-glance",
+          "notices",
           "server-health",
           "pending-players",
           "audit-log");
@@ -71,6 +78,16 @@ final class Visibility {
     d.put("leaderboards", Level.PLAYERS);
     d.put("profiles.summary", Level.PUBLIC);
     d.put("profiles", Level.PLAYERS);
+    d.put("biomes", Level.PLAYERS);
+    d.put("checklists", Level.PLAYERS);
+    d.put("firsts", Level.PUBLIC);
+    d.put("goals", Level.PLAYERS);
+    d.put("my-season", Level.PLAYERS);
+    d.put("server-glance", Level.PUBLIC);
+    d.put("notices", Level.PUBLIC);
+    // How many biomes and advancements others have, and which: a player always sees their own.
+    d.put("progress.counts", Level.PLAYERS);
+    d.put("progress.criteria", Level.ADMINS);
     d.put("server-health", Level.ADMINS);
     d.put("pending-players", Level.ADMINS);
     d.put("audit-log", Level.ADMINS);

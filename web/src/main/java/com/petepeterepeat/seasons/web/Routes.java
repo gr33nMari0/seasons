@@ -86,6 +86,8 @@ final class Routes {
   private final Assets assets;
   private final Supplier<Framing.State> framing;
   private final Optional<String> rules;
+  private final History history;
+  private final DataRoutes data;
   private final Previews previews;
 
   Routes(
@@ -102,6 +104,7 @@ final class Routes {
       Assets assets,
       Supplier<Framing.State> framing,
       Optional<String> rules,
+      History history,
       Previews previews) {
     this.config = config;
     this.api = api;
@@ -116,6 +119,8 @@ final class Routes {
     this.assets = assets;
     this.framing = framing;
     this.rules = rules;
+    this.history = history;
+    this.data = new DataRoutes(this, api, history, messages, clock);
     this.previews = previews;
   }
 
@@ -167,6 +172,10 @@ final class Routes {
     String path = r.path();
     if (path.equals(WELL_KNOWN)) {
       return method(r, "GET").orElseGet(this::wellKnown);
+    }
+    Optional<Reply> rich = data.route(r);
+    if (rich.isPresent()) {
+      return rich.get();
     }
     if (path.equals("/api/v1/auth/device")) {
       return method(r, "POST").orElseGet(() -> device(r));
@@ -247,7 +256,7 @@ final class Routes {
             : Reply.error(403, "forbidden"));
   }
 
-  private boolean sees(String key, Viewer viewer) {
+  boolean sees(String key, Viewer viewer) {
     return config.visibility().allows(key, viewer);
   }
 
@@ -315,6 +324,20 @@ final class Routes {
     o.addProperty("site", SITE);
     o.addProperty("sessionDays", Math.max(1, config.settings().sessions().lifetime().toDays()));
     o.addProperty("refresh", 30);
+    JsonArray notices = new JsonArray();
+    if (sees("notices", viewer)) {
+      for (WebSettings.Notice n : config.notices(clock.instant())) {
+        JsonObject notice = new JsonObject();
+        notice.addProperty("title", n.title());
+        notice.addProperty("text", n.text() == null ? "" : n.text());
+        if (n.until() != null && !n.until().isBlank()) {
+          WebConfig.until(n.until()).ifPresent(u -> notice.addProperty("until", u.toString()));
+        }
+        notices.add(notice);
+      }
+    }
+    o.add("notices", notices);
+    o.addProperty("history", history.enabled());
     JsonObject texts = new JsonObject();
     messages.get().section("dashboard").forEach(texts::addProperty);
     o.add("texts", texts);
@@ -1026,6 +1049,7 @@ final class Routes {
     memory.addProperty("used", h.usedBytes());
     memory.addProperty("max", h.maxBytes());
     o.add("memory", memory);
+    o.add("history", data.healthHistory());
     o.addProperty("at", Instant.now(clock).toString());
     return Reply.ok(o);
   }
@@ -1039,7 +1063,7 @@ final class Routes {
     return o;
   }
 
-  private static JsonArray strings(List<String> values) {
+  static JsonArray strings(List<String> values) {
     JsonArray list = new JsonArray();
     values.forEach(list::add);
     return list;
@@ -1057,7 +1081,7 @@ final class Routes {
     return list;
   }
 
-  private static Optional<UUID> uuid(String text) {
+  static Optional<UUID> uuid(String text) {
     String t = URLDecoder.decode(text, StandardCharsets.UTF_8);
     if (!t.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
       return Optional.empty();
@@ -1065,12 +1089,12 @@ final class Routes {
     return Optional.of(UUID.fromString(t));
   }
 
-  private static Reply unavailable() {
+  static Reply unavailable() {
     return Reply.error(503, "unavailable").withHeader("Retry-After", "5");
   }
 
   /** Waits for Seasons API on this request's own virtual thread; empty if it fails or is slow. */
-  private static <T> Optional<T> await(CompletableFuture<T> future) {
+  static <T> Optional<T> await(CompletableFuture<T> future) {
     try {
       return Optional.ofNullable(future.get(WAIT_SECONDS, TimeUnit.SECONDS));
     } catch (InterruptedException e) {

@@ -50,14 +50,19 @@ links: []
 #   converter: public       links: public            leaderboards: players
 #   profiles.summary: public                         profiles: players
 #   server-health: admins   pending-players: admins  audit-log: admins
+#   biomes: players         checklists: players      firsts: public
+#   goals: players          my-season: players       server-glance: public
+#   notices: public         progress.counts: players progress.criteria: admins
+# progress.counts is how many biomes and advancements others have; progress.criteria is which, and
+# a player always sees their own.
 # The map is the first link with embed: frame.
 visibility: {}
 
 # Second-screen mode for an iPad on a stand or a spare monitor: /screen shows second-screen, and
 # /screen/<name> any other you add. Large type, a dark theme, kept up to date and awake. Widgets, in
 # order: season-clock, online, leaderboard, event-feed, map, links, hall, museum, history, rules,
-# waypoints, converter, server-health, pending-players, audit-log. Those a screen's viewer may not
-# see are left out.
+# waypoints, converter, firsts, server-glance, notices, server-health, pending-players, audit-log.
+# Those a screen's viewer may not see are left out.
 screens:
   second-screen:
     layout: landscape
@@ -76,6 +81,22 @@ help:
 previews:
   enabled: true
   skins: true
+
+# Notices pinned to the dashboard, newest first: a rollover party, a build contest. until takes the
+# notice down at a date (2026-12-06) or a time (2026-12-06T19:00:00Z); leave it out to keep it up.
+notices: []
+#  - { title: "Rollover party", text: "Saturday at 7 pm in the Hall.", until: "2026-12-06" }
+
+# Seasons Web's own history, for its charts: how many were online, with server health, and each
+# online player's headline stats, sampled as often as sample says. It's kept in small daily files in
+# <world>/seasons-web/history/ for as long as keep says; deleting them loses the charts, nothing
+# more. Counts only, never where anyone was. enabled: false samples nothing and hides the charts.
+history:
+  enabled: true
+  keep: 90d
+  sample:
+    online: 5m
+    players: 1h
 
 # How long a login lasts on a device.
 sessions:

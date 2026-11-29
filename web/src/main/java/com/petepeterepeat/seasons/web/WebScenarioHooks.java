@@ -16,4 +16,10 @@ public interface WebScenarioHooks {
 
   /** Moves Seasons Web's clock forward, with Seasons' own. */
   void advance(Duration by);
+
+  /**
+   * Takes the history's samples now (M10, R7): "Sampled: 2 online, 2 players", or "Sampled: off",
+   * once they're written. Server thread.
+   */
+  java.util.concurrent.CompletableFuture<String> sample();
 }

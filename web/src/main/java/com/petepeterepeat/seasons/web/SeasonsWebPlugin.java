@@ -39,6 +39,9 @@ public final class SeasonsWebPlugin extends JavaPlugin implements Listener {
   /** How often server health is sampled. */
   static final Duration HEALTH_SAMPLE = Duration.ofSeconds(5);
 
+  /** How often the history looks for a sample that's due. */
+  static final Duration HISTORY_TICK = Duration.ofSeconds(30);
+
   private @Nullable Metrics metrics;
   private @Nullable Web web;
   private @Nullable WebCommands commands;
@@ -47,6 +50,7 @@ public final class SeasonsWebPlugin extends JavaPlugin implements Listener {
   private volatile Optional<Routes.Health> health = Optional.empty();
   private @Nullable ScheduledTask adminCheck;
   private @Nullable ScheduledTask sampler;
+  private @Nullable ScheduledTask historian;
 
   @Override
   public void onEnable() {
@@ -109,6 +113,14 @@ public final class SeasonsWebPlugin extends JavaPlugin implements Listener {
         getServer()
             .getGlobalRegionScheduler()
             .runAtFixedRate(this, t -> sample(), 1, HEALTH_SAMPLE.toSeconds() * 20);
+    historian =
+        getServer()
+            .getGlobalRegionScheduler()
+            .runAtFixedRate(
+                this,
+                t -> requireWeb().history().tick(api, health),
+                HISTORY_TICK.toSeconds() * 20,
+                HISTORY_TICK.toSeconds() * 20);
     if (scenario) {
       getSLF4JLogger()
           .warn("Scenario hooks are on (-Dseasons.scenario=true); never on a real server");
@@ -132,6 +144,11 @@ public final class SeasonsWebPlugin extends JavaPlugin implements Listener {
                 @Override
                 public void advance(Duration by) {
                   moved.advance(by);
+                }
+
+                @Override
+                public java.util.concurrent.CompletableFuture<String> sample() {
+                  return requireWeb().history().sampleNow(api, health);
                 }
               },
               this,
@@ -228,6 +245,9 @@ public final class SeasonsWebPlugin extends JavaPlugin implements Listener {
     }
     if (sampler != null) {
       sampler.cancel();
+    }
+    if (historian != null) {
+      historian.cancel();
     }
     Web running = web;
     web = null;
