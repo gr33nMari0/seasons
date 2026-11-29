@@ -1,27 +1,25 @@
 # The public site and its docs (site/, ADR 0008), built and published by GitHub Pages at each
-# release, so the docs describe the version people can download, never one still on main. Run it
-# by hand (workflow_dispatch, from a release tag) to republish a fix to the docs between releases.
-# The site reads CHANGELOG.md, gradle.properties and design/ as well as site/. The repository's Pages
-# source must be "GitHub Actions"; the custom address comes from site/public/CNAME and its DNS record.
+# release, so the docs describe the version people can download, never one still on main.
+# release.yml calls this once the GitHub Release exists, so a tag whose build fails publishes no
+# docs. Run it by hand (workflow_dispatch, from a release tag) to republish a fix to the docs
+# between releases. The site reads CHANGELOG.md, gradle.properties and design/ as well as site/.
+# The repository's Pages source must be "GitHub Actions", and the github-pages environment allows
+# main and v* tags; the custom address comes from site/public/CNAME and its DNS record.
+#
+# Building and deploying are separate jobs, as in GitHub's own Pages workflow. deploy-pages looks
+# the artifact up once, and the run's artifact list can lag its upload by a moment: in one job the
+# lookup came 0.3 s after the upload and sometimes found nothing (v1.5.0). A rerun of a single job
+# also uploaded a second github-pages artifact, which deploy-pages refuses (v1.4.1). The deploy job
+# waits until the artifact is listed, and a failed deploy can be re-run alone.
 name: pages
 on:
-  push:
-    tags: ['v*']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
     defaults:
@@ -46,5 +44,32 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait until the run lists the site's artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 1 30); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '.total_count')
+            echo "github-pages artifacts listed: $n"
+            [ "$n" -ge 1 ] && exit 0
+            sleep 2
+          done
+          echo "::error::The github-pages artifact never appeared in this run's artifact list"
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v5

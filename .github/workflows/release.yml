@@ -83,3 +83,14 @@ jobs:
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: ./gradlew :adapters:paper:modrinth -PreleaseJar="$(ls dist/Seasons-*.jar)"
+
+  # The public site and docs for this version (pages.yml), once the GitHub Release exists. The store
+  # uploads don't hold it up, since a store's rate limit is fixed by re-running that job alone.
+  pages:
+    needs: release
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
