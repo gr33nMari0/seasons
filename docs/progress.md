@@ -21,6 +21,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.4.1 Hall fixes | Done (#47), released as 1.4.1 | A96 to A98; A71 widened; see 1.4.1, below |
 | 1.4.2 Release fixes | Released as 1.4.2 | The Pages workflow on current actions; `m5-wand-zone` waits for the zone sweep before teleporting |
 | M10 Rich dashboard and web operations | Done (#49, #51, #52), released as 1.5.0 (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations; part 2, layout and look; part 3, rich data | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`, `m10-layout`, `m10-biomes`, `m10-firsts`, `m10-history`; see M10, below |
+| 1.5.1 Docs deploy fix | Released as 1.5.1 | `pages.yml` builds and deploys in separate jobs and waits for the artifact; `release.yml` calls it after the GitHub Release |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 

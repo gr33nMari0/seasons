@@ -4,6 +4,12 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-11-29
+
+### Fixed
+
+- The public site and docs publish at every release again. The Pages workflow builds and deploys in separate jobs and waits until the site's artifact is listed, and the release workflow publishes the docs once the GitHub Release exists. The site for 1.5.0 didn't publish from its tag.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
