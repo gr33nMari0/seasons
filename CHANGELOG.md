@@ -17,6 +17,19 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 - New default layouts: the season clock and a large map first for players, and the admin widgets first for admins. The second screen puts the map on the left and fills every row. Layouts saved by 1.4 are kept as they were.
 - Tooltips explain how each leaderboard counts, how each award is won and what each first is. They work with a mouse, a tap and the keyboard.
 - Leaderboards are drawn as bars, and server health shows memory as a ring, in a new chart palette that reads in both themes. Pixel icons for biome groups, mob types and advancement tabs join the design.
+- The biome explorer: a tile for each biome Adventuring Time needs, grouped by climate, ticked once you've been, with a hint on where to find each and how far the leader has got. The list is the server's own, so a new drop's biomes show without an update.
+- Checklists for every advancement with more than one step, closest first, with what's still to go.
+- The season firsts board: every first claimed, up for grabs and yours, with how many are claimed and by whom, lit up live as they're claimed.
+- My goals: pin biomes, checklists and firsts with ☆, kept in your browser, ticked off when done, and carried to another device with a link.
+- My season: play time, distance, deaths and mobs killed with a week's trend and last season's figure, plus your advancements, cell, firsts and awards.
+- Server at a glance: players online over the last day or week, the busiest hours in your time, and the season's progress, Homecoming, the dragon and the first to the Nether and the End.
+- Notices: pin a rollover party or a build contest to the dashboard with `notices` in `web.yml`, each taken down at its `until`.
+- The Hall of Fame shows each wing as a floor plan, its cells as tiles with their owners.
+- History: Seasons Web samples who was online, with server health, and each online player's headline stats into small daily files kept for 90 days (`history.enabled`, `history.keep`, `history.sample`). Counts only, never positions. Server health charts TPS and tick time from it.
+- The audit log filters by kind and by player and searches what's shown, and counts the interactions the Hall and the zones refused lately.
+- New visibility keys: `biomes`, `checklists`, `firsts`, `goals`, `my-season`, `server-glance`, `notices`, and `progress.counts` (others' counts, players by default) and `progress.criteria` (which biomes and steps, admins by default). A player always sees their own, and `/web privacy` now hides their counts and history from other players too.
+- Web API: `GET /api/v1/advancements`, `/advancements/progress`, `/players/{uuid}/advancements`, `/players/{uuid}/history`, `/firsts`, `/history/online`, `/hall/{season}/plan` and `/admin/refused`.
+- Seasons API 1.5: `catalogue()`, `advancements(uuid)`, `allAdvancements()`, `firsts(season)` and `hallPlan(season)`.
 - New docs: [Addresses and hosting](https://seasonsmc.petepeterepeat.com/docs/hosting/records/), the DNS records you need and each way to put the dashboard and map on HTTPS, starting with a reverse proxy on your own machine, then game-server hosts, Cloudflare Tunnel and other tunnels, and how to read `/web check`.
 
 ## [1.4.2] - 2026-11-28

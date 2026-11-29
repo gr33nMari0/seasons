@@ -20,7 +20,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | M9 Dashboard and docs design overhaul | Done (#42, #43, #44), released as 1.4.0 | Site and docs checks in `site/test`; `m9-*`; see M9, below |
 | 1.4.1 Hall fixes | Done (#47), released as 1.4.1 | A96 to A98; A71 widened; see 1.4.1, below |
 | 1.4.2 Release fixes | Released as 1.4.2 | The Pages workflow on current actions; `m5-wand-zone` waits for the zone sweep before teleporting |
-| M10 Rich dashboard and web operations | In progress (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations; part 2, layout and look | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`, `m10-layout`; see M10, below |
+| M10 Rich dashboard and web operations | Done (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations; part 2, layout and look; part 3, rich data | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`, `m10-layout`, `m10-biomes`, `m10-firsts`, `m10-history`; see M10, below |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 
@@ -637,4 +637,28 @@ Different from the plan:
 - Only the leaderboards and server health use charts in this part; the other kinds wait for part 3's data (365).
 - The icons are in `design/icons.svg` with the others, not a `design/icons` folder (366).
 - The demo dashboard (L6) waits for 1.5.x (368).
+
+### Part 3: rich data (branch `m10-data`)
+
+R1 to R9 and the API additions; readings 369 to 386.
+
+| Scenario | Test |
+| --- | --- |
+| The public catalogue is the server's advancements, with Adventuring Time's biomes as its criteria and no recipe unlocks; Alex's biomes, granted, show to Alex with the counts; Sam sees only the counts; a visitor nothing; an admin everything; everyone's counts carry no biome; Alex offline still reads, from the game's file; `/web privacy` hides Sam's counts from Alex but not from Sam; on the page the explorer's summary, a tile per biome, the visited ticked, **To go** hiding them, and the checklists | `m10-biomes.mjs`; unit: `WebTest#aPlayerSeesTheirOwnProgressAndOnlyOthersCounts`, `WebTest#theCatalogueAndTheFirstsBoardArePublic`, `data.test.mjs` (biome groups, names) |
+| The firsts board: Stone Age claimed by Alex with its title, Acquire Hardware, the Nether and the first diamond up for grabs, the total and the claims per player, none for a season never played; on the page as Sam the headline, **Up for grabs**, a pin to My goals kept in the browser with a share code; Sam claims it and the board and the goal update live; the share code carries the goals to Alex's browser | `m10-firsts.mjs`; unit: `data.test.mjs` (goals, share codes, what counts as done) |
+| Three samples an hour apart in daily files; online counts public with no names, 24 busiest hours, a bad range refused; Alex's history to Alex, by profiles to Sam, not to a visitor, hidden from Sam by `/web privacy` but not from Alex or an admin; TPS over time for an admin; the Hall's floor plan in blocks from the wing's corner, none for a season with no Hall; the notices, an expired one gone; the server at a glance's charts, My season's sparklines and the floor plan on the page; `history.enabled: false` samples nothing and hides the charts | `m10-history.mjs`; unit: `WebTest#theHistorySamplesAndChartsWhoWasOnline`, `WebTest#theHeadlineStatsAreSecondsBlocksAndCounts`, `WebTest#noticesComeDownAtTheirUntil`, `PlansTest`, `data.test.mjs` (columns) |
+| The audit log's kind filter asks the API, a player with nothing shows none, the search narrows what's loaded; refused interactions by kind for the audit grant and not for a player | `m10-admin-audit.mjs` |
+
+Built: Seasons API 1.5's `AdvancementCatalogue`, `PlayerAdvancements`, `FirstClaim` and `HallPlan`, with `catalogue()`, `advancements(uuid)`, `allAdvancements()`, `firsts(season)` and `hallPlan(season)`; in the core the `Advancements` port's catalogue, biomes and progress (online, and offline from the game's file), and `Plans`; in Seasons Web `History` (the history store), `DataRoutes` (the rich data endpoints), notices and history in web.yml, nine visibility keys, and the scenario hook `/scenario web sample`; on the dashboard `data.mjs` (the explorer, checklists, firsts board, My goals, My season, server at a glance, notices), `biomes.mjs`, `goals.mjs`, a column chart, the Hall's floor plan, health charts and the audit log's filters.
+
+Different from the plan:
+
+- No spike was needed for names: titles come from the server, criteria are put in words (369).
+- Everyone's counts have their own endpoint, `GET /api/v1/advancements/progress` (371).
+- Bonus biomes are named but not tracked: the game doesn't record them (374).
+- The headline stats are the General tab's; blocks placed and mined and diamonds wait for an API that carries them (376). No separate season summary: the archive is it (377). My season compares stats with last season, not advancements (378).
+- The server at a glance names who reached the Nether and the End first rather than counting everyone who has (381).
+- The admin setup checklist waits for M11's wizard; `/web check` gives it in game (384).
+- Zones on the map and their legend stay as the rules widget has them: locked zones are already BlueMap areas.
+- The scenarios grant criteria with `/advancement` rather than walk a bot through biomes, which a flat test world doesn't have.
 

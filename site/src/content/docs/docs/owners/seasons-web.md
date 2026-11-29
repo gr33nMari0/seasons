@@ -45,13 +45,15 @@ The dashboard shows a one-time code, such as `K7QX-2M`; the player types `/web l
 
 | Level | Who | Sees by default |
 | --- | --- | --- |
-| Public | Anyone with the address, when `public: true` | The season clock, who's online and the area they're in, the event feed, the map, the Hall and museum, history, waypoints, links |
-| Player | Logged in with `/web link` | Everything public, plus leaderboards, full profiles and archived gear as text |
+| Public | Anyone with the address, when `public: true` | The season clock, who's online and the area they're in, the event feed, the map, the Hall and museum, history, waypoints, links, the firsts board, the server at a glance, notices |
+| Player | Logged in with `/web link` | Everything public, plus leaderboards, full profiles and archived gear as text, the biome explorer, checklists, My goals, My season, and others' counts |
 | Admin | Players with `seasons.web.admin` (nobody by default) | Server health, pending players, the audit log |
 
 `seasons.web.admin` grants every admin widget. To give someone only part of it, grant its children instead: `seasons.web.admin.audit` (the audit log), `seasons.web.admin.health` (server health) or `seasons.web.admin.players` (players waiting to be archived). Its other two children are commands, which ops have by default: `seasons.web.admin.reload` runs `/web reload` and `/web upgrade`, and `seasons.web.admin.setup` runs `/web check`. Neither shows anything on the dashboard.
 
-The audit log scrolls inside its card; **Older entries** loads the page before, as far back as the log goes. Long lists such as the event feed scroll inside their cards too, so the page doesn't run on.
+The audit log scrolls inside its card; **Older entries** loads the page before, as far back as the log goes. Pick a kind of entry, or type a player and press Enter, to ask for only those; the search box narrows what's shown. Above the log, the interactions the Hall and the zones refused lately are counted by kind. Long lists such as the event feed scroll inside their cards too, so the page doesn't run on. With history on, server health also charts TPS and tick time over the last day.
+
+Progress has two fields of its own. `progress.counts` (players by default) is how many biomes and advancements others have; `progress.criteria` (admins by default) is which ones. A player always sees their own, and `/web privacy` hides a player's counts from everyone but admins.
 
 Every widget and field has a visibility setting: `public`, `players`, `admins` or `hidden`.
 
@@ -64,6 +66,32 @@ visibility:
 ```
 
 Players can hide themselves from leaderboards with `/web privacy`.
+
+## Notices
+
+Pin notices to the dashboard, such as a rollover party or a build contest:
+
+```yaml
+notices:
+  - { title: "Rollover party", text: "Saturday at 7 pm in the Hall.", until: "2026-12-06" }
+```
+
+`until` takes a notice down after a date, or at a time such as `2026-12-06T19:00:00Z`. Leave it out to keep the notice up. `/web reload` applies a change.
+
+## History
+
+Seasons Web keeps its own history for its charts: how many players were online every 5 minutes, with server health, and each online player's headline stats every hour. It goes in small daily files in `<world>/seasons-web/history/`, kept for 90 days. It's counts only, never where anyone was, and deleting the files loses the charts, nothing more.
+
+```yaml
+history:
+  enabled: true
+  keep: 90d
+  sample:
+    online: 5m
+    players: 1h
+```
+
+`enabled: false` stops the sampling and hides the charts. A player's history follows `profiles`, and a player hidden with `/web privacy` is left out of what others see.
 
 ## Links and the map
 

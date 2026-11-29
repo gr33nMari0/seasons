@@ -1,13 +1,13 @@
 ---
 title: The dashboard
-description: Finding your server's dashboard, logging in with a code, making your own dashboards, sharing, the second screen and your privacy.
+description: Finding your server's dashboard, logging in with a code, the biome explorer, firsts and goals, making your own dashboards, sharing, the second screen and your privacy.
 art: map
 audience: players
 sidebar:
   order: 3
 ---
 
-If your server runs Seasons Web, it has a live dashboard: the season clock, who's online, the event feed, the map, leaderboards, your profile and season cards, and the Hall of Fame.
+If your server runs Seasons Web, it has a live dashboard: the season clock, who's online, the event feed, the map, leaderboards, your profile and season cards, and the Hall of Fame. Logged in, it also shows what to do next: the biomes you haven't visited, the firsts nobody has claimed, and your own season so far.
 
 ## Finding it
 
@@ -20,6 +20,18 @@ Go to the [connect page](/connect/) and type the address you play on, such as `p
 3. The dashboard logs you in. No passwords, ever.
 
 You stay logged in on that device for 30 days. `/web sessions` lists your devices; `/web logout` ends one, and `/web logout all` ends them all.
+
+## What to do next
+
+- **Biome explorer.** A tile for each biome Adventuring Time needs, grouped by climate and ticked when you've been there: "38 of 53 biomes · 15 to go". Choose **To go** to see only the ones left, and the **(i)** on a tile says where to find it. It also says how far the leader has got, without saying which biomes they've seen.
+- **Checklists.** Every advancement with more than one step, such as A Balanced Diet or Monsters Hunted, with how many you have and what's still to go. The closest come first.
+- **Season firsts.** Every first there is this season: claimed (who and when), up for grabs, and yours, with a count of how many are claimed. **Up for grabs** lists the ones nobody has, closest for you first. A first lights up the moment someone claims it.
+- **My goals.** Press **☆** on a biome, a checklist or a first to pin it. My goals lists your pins with how they're going, and ticks off each one once it's done or someone else claims it. Goals are kept in this browser only. **Copy a link with these goals** gives a link that adds them on another device.
+- **My season.** Your play time, distance, deaths and mobs killed, each with a line of how it went over the last week and what it was last season, plus your advancements, cell, firsts and awards so far.
+- **Server at a glance.** How many players were online over the last day or week, the busiest hours in your time, how far into the season you are, Homecoming, the dragon, and who reached the Nether and the End first.
+- **Notices.** What the admins have pinned, such as a rollover party.
+
+Your counts, how many biomes and advancements you have, are seen by other logged-in players, as the leaderboards are. Which biomes and which steps you have are yours alone: nobody else sees them but the admins.
 
 ## Your own dashboards
 
@@ -54,5 +66,5 @@ The **Share** button on any page copies its link, or opens your device's share s
 ## Your privacy
 
 - The dashboard never shows coordinates: only the dimension and the area you're in.
-- `/web privacy` hides you from the leaderboards; run it again to show yourself.
+- `/web privacy` hides you from the leaderboards, and your counts and history from other players; run it again to show yourself.
 - Your login lives on your server's dashboard, never on the public site.

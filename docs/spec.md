@@ -646,6 +646,16 @@ Every widget and field has a visibility setting in `web.yml`. Players can hide t
 | Reference | Hall of Fame and museum browser, season history, current rules and zones, shared waypoints | Galleries, seasons, markers |
 | Tool | Overworld and Nether coordinate converter | Runs in the browser |
 | Links | Server playlist (Spotify's official embed), Discord, Trello, BlueMap, rules | `web.yml` |
+| Progress (M10) | Biome explorer: Adventuring Time's biomes as tiles by climate, ticked when visited, with the leader's count | Advancement progress |
+| Progress (M10) | Checklists: every advancement with more than one step, and what's still to go | Advancement progress |
+| Progress (M10) | Firsts board: every season first, claimed, up for grabs or yours, with counts, live | Season firsts |
+| Progress (M10) | My goals: pins from the explorer, the checklists and the firsts board, kept in the browser only, with a share link | The browser |
+| Profile (M10) | My season: headline stats with a week's trend and last season's figure, advancements, cell, firsts, awards | History, profile |
+| Reference (M10) | Server at a glance: players online over a day or a week, busiest hours, season progress, the dragon, the first to the Nether and the End | History, season state, firsts |
+| Reference (M10) | Hall floor plan: each wing from above, its cells as tiles with their owners, never where it is | Galleries |
+| Links (M10) | Notices pinned by the admins, each until a date | `web.yml` `notices` |
+
+Others' **counts** (biomes, advancements) are seen at the players level (`progress.counts`); **which** biomes and criteria someone has only by that player and admins (`progress.criteria`). `/web privacy` hides a player's counts and history from other players. Seasons Web keeps its own **history** for its charts: online counts with server health every 5 minutes and each online player's headline stats every hour, in daily files in `<world>/seasons-web/history/` kept 90 days (`history.enabled`, `history.keep`, `history.sample`). Counts only, never positions.
 
 **Second-screen mode.** A landscape layout for an iPad on a stand: large type, dark theme, auto-refresh, and the Screen Wake Lock API to stop the display sleeping. Its widgets and their order come from `web.yml`. The map, if listed, is large on the left (M10).
 
@@ -694,8 +704,16 @@ sessions:
 | `GET /api/v1/leaderboards?season=` | By visibility | Rankings |
 | `GET /api/v1/events` | Player | A server-sent event stream |
 | `GET /api/v1/waypoints`, `/api/v1/links` | By visibility | Shared waypoints and links |
-| `GET /api/v1/admin/health` | Admin | Tick time, TPS, memory |
+| `GET /api/v1/advancements` | By visibility | The catalogue: id, title, parent, criteria; the biomes Adventuring Time needs and the bonus ones (M10) |
+| `GET /api/v1/advancements/progress` | `progress.counts` | Everyone's counts this season (M10) |
+| `GET /api/v1/players/{uuid}/advancements` | Own, or `progress.counts` (`progress.criteria` for which) | Counts, and the criteria awarded (M10) |
+| `GET /api/v1/firsts?season=` | By visibility | Firsts claimed and up for grabs, with counters (M10) |
+| `GET /api/v1/history/online?range=` | By visibility | Online counts over time, and by hour (M10) |
+| `GET /api/v1/players/{uuid}/history?range=` | Own, or by visibility | Headline stats over time (M10) |
+| `GET /api/v1/hall/{season}/plan` | By visibility | The floor plan: cells as tiles in blocks from each wing's corner (M10) |
+| `GET /api/v1/admin/health` | Admin | Tick time, TPS, memory, and their history (M10) |
 | `GET /api/v1/admin/audit?limit=&before=&kind=&player=` | Admin (`.audit`) | A page of the audit log, without details, and a cursor to the page before it (M10) |
+| `GET /api/v1/admin/refused` | Admin (`.audit`) | Refused interactions in the Hall and zones, by kind (M10) |
 
 **Security**
 
