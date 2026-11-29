@@ -66,10 +66,7 @@ public final class SeasonsPlugin extends JavaPlugin {
         new PaperAdvancements(
             server,
             players,
-            server
-                .getWorldContainer()
-                .toPath()
-                .resolve(server.getWorlds().getFirst().getName()));
+            server.getWorldContainer().toPath().resolve(server.getWorlds().getFirst().getName()));
     PaperEntities entities = new PaperEntities(this, server, new NamespacedKey(this, "pet"));
     PaperEvents events =
         new PaperEvents(this, text, inventories, players, displays, advancements, entities);

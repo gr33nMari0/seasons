@@ -107,8 +107,8 @@ final class PaperAdvancements implements Advancements, Listener {
   }
 
   /**
-   * The game's own advancements file as last saved: {@code players/advancements} since 26.1,
-   * {@code advancements} before. Each advancement has its awarded criteria and whether it's done.
+   * The game's own advancements file as last saved: {@code players/advancements} since 26.1, {@code
+   * advancements} before. Each advancement has its awarded criteria and whether it's done.
    */
   @Override
   public Optional<Progress> stored(PlayerId id) {

@@ -30,6 +30,5 @@ public record HallPlan(int season, List<Wing> wings) {
    * A cell's tile: {@code x} and {@code z} from the wing's corner, {@code width} and {@code depth}
    * in blocks.
    */
-  public record Tile(
-      String cell, int x, int z, int width, int depth, Optional<PlayerName> owner) {}
+  public record Tile(String cell, int x, int z, int width, int depth, Optional<PlayerName> owner) {}
 }

@@ -148,9 +148,9 @@ public interface SeasonsApi {
   }
 
   /**
-   * The progress of everyone who has played this season (since 1.5), as {@link
-   * #advancements(UUID)} reads it. Players who hide themselves are included with {@link
-   * PlayerAdvancements#hidden()} set, so a caller can leave them out.
+   * The progress of everyone who has played this season (since 1.5), as {@link #advancements(UUID)}
+   * reads it. Players who hide themselves are included with {@link PlayerAdvancements#hidden()}
+   * set, so a caller can leave them out.
    */
   default CompletableFuture<List<PlayerAdvancements>> allAdvancements() {
     return CompletableFuture.completedFuture(List.of());
