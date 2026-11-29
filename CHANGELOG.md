@@ -4,6 +4,8 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
 ### Added
 
 - `/web reload` applies `web.yml` and `messages.yml` without a restart and names what changed. A `web.yml` with a problem isn't applied: the dashboard keeps running as it was and the reply lists what's wrong.
