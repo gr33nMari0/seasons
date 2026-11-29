@@ -10,7 +10,9 @@ import { hallToVisit } from '../lib/visits.mjs'
 
 // c1's plaque anchor is at 21, -60, 27; its text stands 1.2 above it.
 const PLAQUE = { x: 21, y: FLOOR, z: 27 }
-const SELECTOR = `@e[type=text_display,x=${PLAQUE.x},y=${PLAQUE.y},z=${PLAQUE.z},dx=0,dy=2,dz=0,limit=1]`
+// Only the plaque itself, by its display tag: an admin holding the wand also sees the anchor's
+// outline label there, a text display at scale 1, and limit=1 could pick either.
+const SELECTOR = `@e[type=text_display,x=${PLAQUE.x},y=${PLAQUE.y},z=${PLAQUE.z},dx=0,dy=2,dz=0,limit=1,nbt={BukkitValues:{"seasons:display":"season-2/c1/2/plaque"}}]`
 
 async function scale (ctx, admin) {
   const line = await ctx.command(admin, `/data get entity ${SELECTOR} transformation.scale`, /(has the following entity data: |^No entity was found|^Found no elements)/)
