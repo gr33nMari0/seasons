@@ -15,6 +15,7 @@ import com.petepeterepeat.seasons.core.port.Scheduler;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -35,7 +36,7 @@ public final class FirstsTracker implements Milestones {
   public static final Duration SWEEP = Duration.ofSeconds(10);
 
   /** Items that are always a first, besides {@code firsts.rareItems}. */
-  private static final Set<String> ALWAYS = Set.of("minecraft:diamond", "minecraft:elytra");
+  private static final List<String> ALWAYS = List.of("minecraft:diamond", "minecraft:elytra");
 
   public static final String NETHER = "nether";
   public static final String END = "end";
@@ -124,8 +125,13 @@ public final class FirstsTracker implements Milestones {
 
   /** The item ids that count, with their namespace. */
   private Set<String> tracked() {
+    return items(config.get().config());
+  }
+
+  /** The item ids whose first carrier is a season first, with their namespace, in order. */
+  public static Set<String> items(com.petepeterepeat.seasons.core.config.SeasonsConfig config) {
     Set<String> tracked = new LinkedHashSet<>(ALWAYS);
-    for (String id : config.get().config().firsts().rareItems()) {
+    for (String id : config.firsts().rareItems()) {
       tracked.add(id.contains(":") ? id : "minecraft:" + id);
     }
     return tracked;

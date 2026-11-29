@@ -40,12 +40,110 @@ final class PaperAdvancements implements Advancements, Listener {
 
   private final Server server;
   private final PaperPlayers players;
+  private final java.nio.file.Path worldFolder;
   private final Set<UUID> restoring = new HashSet<>();
   private @Nullable Milestones milestones;
 
-  PaperAdvancements(Server server, PaperPlayers players) {
+  /**
+   * @param worldFolder the main world's folder, which holds the game's advancement files
+   */
+  PaperAdvancements(Server server, PaperPlayers players, java.nio.file.Path worldFolder) {
     this.server = server;
     this.players = players;
+    this.worldFolder = worldFolder;
+  }
+
+  @Override
+  public List<Spec> catalogue() {
+    List<Spec> list = new ArrayList<>();
+    for (Advancement advancement : all()) {
+      AdvancementDisplay display = advancement.getDisplay();
+      if (display == null || isRecipe(advancement)) {
+        continue;
+      }
+      Advancement parent = advancement.getParent();
+      list.add(
+          new Spec(
+              advancement.getKey().asString(),
+              PlainTextComponentSerializer.plainText().serialize(display.title()),
+              Optional.ofNullable(parent).map(p -> p.getKey().asString()),
+              List.copyOf(advancement.getCriteria()),
+              display.isHidden()));
+    }
+    return list;
+  }
+
+  @Override
+  public List<String> biomes() {
+    List<String> ids = new ArrayList<>();
+    for (org.bukkit.block.Biome biome :
+        io.papermc.paper.registry.RegistryAccess.registryAccess()
+            .getRegistry(io.papermc.paper.registry.RegistryKey.BIOME)) {
+      ids.add(biome.key().asString());
+    }
+    ids.sort(null);
+    return ids;
+  }
+
+  @Override
+  public Progress progress(PlayerId id) {
+    Player player = online(id);
+    Map<String, Set<String>> awarded = new HashMap<>();
+    Set<String> done = new HashSet<>();
+    for (Advancement advancement : all()) {
+      if (advancement.getDisplay() == null || isRecipe(advancement)) {
+        continue;
+      }
+      AdvancementProgress progress = progress(player, advancement);
+      Set<String> criteria = Set.copyOf(progress.getAwardedCriteria());
+      if (!criteria.isEmpty()) {
+        awarded.put(advancement.getKey().asString(), criteria);
+      }
+      if (progress.isDone()) {
+        done.add(advancement.getKey().asString());
+      }
+    }
+    return new Progress(awarded, done);
+  }
+
+  /**
+   * The game's own advancements file as last saved: {@code players/advancements} since 26.1,
+   * {@code advancements} before. Each advancement has its awarded criteria and whether it's done.
+   */
+  @Override
+  public Optional<Progress> stored(PlayerId id) {
+    for (java.nio.file.Path file :
+        List.of(
+            worldFolder.resolve("players/advancements/" + id.uuid() + ".json"),
+            worldFolder.resolve("advancements/" + id.uuid() + ".json"))) {
+      if (!java.nio.file.Files.isRegularFile(file)) {
+        continue;
+      }
+      try {
+        com.google.gson.JsonObject root =
+            com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file))
+                .getAsJsonObject();
+        Map<String, Set<String>> awarded = new HashMap<>();
+        Set<String> done = new HashSet<>();
+        for (Map.Entry<String, com.google.gson.JsonElement> entry : root.entrySet()) {
+          if (!entry.getValue().isJsonObject() || entry.getKey().contains(":" + RECIPES)) {
+            continue;
+          }
+          com.google.gson.JsonObject one = entry.getValue().getAsJsonObject();
+          com.google.gson.JsonObject criteria = one.getAsJsonObject("criteria");
+          if (criteria != null && !criteria.isEmpty()) {
+            awarded.put(entry.getKey(), Set.copyOf(criteria.keySet()));
+          }
+          if (one.has("done") && one.get("done").getAsBoolean()) {
+            done.add(entry.getKey());
+          }
+        }
+        return Optional.of(new Progress(awarded, done));
+      } catch (java.io.IOException | RuntimeException e) {
+        return Optional.empty();
+      }
+    }
+    return Optional.empty();
   }
 
   @Override
