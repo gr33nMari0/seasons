@@ -3,7 +3,8 @@
 // alone shows the audit log but not server health or the players waiting; the audit API pages back
 // through older entries with a cursor, filters by kind and by player, and still answers its 1.4
 // shape with no query; on the page the log scrolls inside its card, with a labelled region the
-// keyboard can scroll, and a button that loads older entries; seasons.web.admin shows everything.
+// keyboard can scroll, and a button that loads older entries, with filters by kind and player and a
+// search; refused interactions are counted by kind; seasons.web.admin shows everything.
 import { MINUTE, assert } from '../lib/context.mjs'
 import { dashboard, loginOnPage, openPage } from '../lib/browser.mjs'
 import { WebClient, login } from '../lib/web.mjs'
@@ -53,9 +54,14 @@ export default {
       'the player filter')
     assert((await api.get('/api/v1/admin/audit?limit=0')).status === 400, 'a limit out of range is refused')
 
+    // Refused interactions, counted by kind, from the same log.
+    const refused = await api.get('/api/v1/admin/refused')
+    assert(refused.status === 200 && Array.isArray(refused.json.kinds) && refused.json.looked > 0, `refused by kind: ${refused.status} ${refused.text}`)
+
     const player = new WebClient(ctx)
     await login(ctx, alex, player)
     assert((await player.get('/api/v1/admin/audit')).status === 403, 'a player has no audit log')
+    assert((await player.get('/api/v1/admin/refused')).status === 403, 'nor its refusals')
 
     // On the page: the log scrolls inside its card and loads older entries.
     const page = await openPage(ctx, origin, '/')
@@ -77,6 +83,25 @@ export default {
     await ctx.eventually(async () => {
       const now = await page.page.locator('[data-widget="audit-log"] li').count()
       assert(now > before, `older entries loaded: ${before} -> ${now}`)
+    })
+    // Filters: by kind and by player, through the API, and a search of what's loaded.
+    const kinds = page.page.locator('[data-widget="audit-log"] select[name="kind"]')
+    await ctx.eventually(async () => assert((await kinds.locator('option[value="config"]').count()) === 1, 'config is a kind to filter by'))
+    await kinds.selectOption('config')
+    await ctx.eventually(async () => {
+      const actions = await page.page.locator('[data-widget="audit-log"] li .action').allInnerTexts()
+      assert(actions.length > 0 && actions.every((a) => a === 'config'), `only config: ${JSON.stringify(actions.slice(0, 5))}`)
+    })
+    assert(page.apiPaths().filter((p) => p === '/api/v1/admin/audit').length >= 2, 'the filter asks the API')
+    await page.page.locator('[data-widget="audit-log"] input[name="player"]').fill('Alex')
+    await page.page.locator('[data-widget="audit-log"] input[name="player"]').press('Enter')
+    await page.waitForWidget('audit-log', /Nothing in the audit log matches/)
+    await page.page.locator('[data-widget="audit-log"] input[name="player"]').fill('')
+    await page.page.locator('[data-widget="audit-log"] input[name="player"]').press('Enter')
+    await page.page.locator('[data-widget="audit-log"] input[name="search"]').fill('creativeBuilds')
+    await ctx.eventually(async () => {
+      const targets = await page.page.locator('[data-widget="audit-log"] li .target').allInnerTexts()
+      assert(targets.length > 0 && targets.every((t) => /creativeBuilds/.test(t)), `the search: ${JSON.stringify(targets.slice(0, 3))}`)
     })
     page.check('the audit log')
     await page.close()
