@@ -1598,7 +1598,12 @@ public final class HallService {
               List<ArchiveRecord> all = new ArrayList<>();
               archives.read(owner.get(), season).ifPresent(all::add);
               for (PlayerId alt : others) {
-                archives.read(alt, season).ifPresent(all::add);
+                try {
+                  archives.read(alt, season).ifPresent(all::add);
+                } catch (java.io.IOException e) {
+                  // The owner's own still opens.
+                  LOG.error("Can't read an alt's archive for the archive view", e);
+                }
               }
               return all;
             })
