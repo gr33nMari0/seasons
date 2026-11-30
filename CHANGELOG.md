@@ -4,6 +4,8 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-30
+
 ### Added
 
 - A Setup phase for new servers, with a wizard: `/season setup` goes through eleven steps as a dialog or numbered lines, and nothing is archived, ended or launched until `/season setup finish`. Servers that have run Seasons count as set up.
