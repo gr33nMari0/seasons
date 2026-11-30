@@ -20,6 +20,8 @@ Every Seasons file records its format version, so a newer Seasons reads older fi
 
 Nothing changes until you ask for it, with two exceptions: cells of players who haven't logged in since a season ended now show a placeholder figure (`cells.placeholder: false` turns them off), and owners get `/hof kit` and reminders while they decorate.
 
+`/season zone add` now makes a draft, which `/season zone confirm` puts in force. Add `--now` where a script or a command block adds a zone.
+
 An empty list in `config.yml`, such as `firsts.rareItems: []`, now means none. Before 1.6 it was read as the default list.
 
 ## From 1.4 to 1.5

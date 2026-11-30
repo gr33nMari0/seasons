@@ -71,7 +71,7 @@ export default {
 
     // An outside box around the circle: with the circle unlocked on its own, its edge is the one
     // that holds.
-    await ctx.command(admin, `/season zone add edge outside box ${x - 100} -100 ${x + 100} 100`, /^Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in minecraft:overworld, /)
+    await ctx.command(admin, `/season zone add edge outside box ${x - 100} -100 ${x + 100} 100 --now`, /^Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in minecraft:overworld, /)
     await ctx.command(admin, '/season unlock frontier', /^Zone frontier is unlocked: it is off now\.$/)
     await standAt(ctx, admin, 'Pat', EDGE_IN)
     await move(ctx, admin, 'Pat', middle(BEYOND), 'walk')

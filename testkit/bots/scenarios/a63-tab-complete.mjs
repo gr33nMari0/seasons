@@ -15,7 +15,7 @@ export default {
     await standAt(ctx, admin, ctx.adminName, HOME)
     await ctx.command(admin, '/season spawn candidate add north', /^Added spawn candidate north /)
     await ctx.command(admin, '/hof link add home hall 100 -61 100', /^Link home at 100, -61, 100 leads /)
-    await ctx.command(admin, '/season zone add base box 200 -64 200 210 -50 210', /^Added zone base: /)
+    await ctx.command(admin, '/season zone add base box 200 -64 200 210 -50 210 --now', /^Added zone base: /)
 
     // Galleries, cells, players.
     await suggests(admin, '/hof gallery info ', ['season-2'])

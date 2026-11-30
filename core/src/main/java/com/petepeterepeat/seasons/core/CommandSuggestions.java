@@ -88,6 +88,7 @@ final class CommandSuggestions implements CommandHelp.Suggestions, CommandHelp.C
                   ? (source, typed) -> concat(List.of("homecoming"), zones())
                   : (source, typed) -> concat(seasons(), players());
           case "season" -> (source, typed) -> seasons();
+          case "draft" -> (source, typed) -> drafts.get();
           case "museum" ->
               path.contains("create")
                   ? null
@@ -122,6 +123,13 @@ final class CommandSuggestions implements CommandHelp.Suggestions, CommandHelp.C
           case "options" -> options(path);
           default -> null;
         });
+  }
+
+  private Supplier<List<String>> drafts = List::of;
+
+  /** Where zone drafts' ids come from. */
+  public void bindDrafts(Supplier<List<String>> next) {
+    this.drafts = next;
   }
 
   private static List<String> anchorTypes() {
@@ -233,7 +241,8 @@ final class CommandSuggestions implements CommandHelp.Suggestions, CommandHelp.C
     List<String> words = Words.of(typed);
     int done = words.size() - (typed.endsWith(" ") || typed.isEmpty() ? 0 : 1);
     if (done == 0) {
-      return List.of("cylinder", "box", "outside", "y-above", "y-below");
+      return List.of(
+          "cylinder", "box", "polygon", "outside", "y-above", "y-below", "union", "difference");
     }
     return switch (words.getFirst()) {
       case "box" -> done == 1 ? List.of("~", "~ ~ ~", "sel") : List.of("~", "~ ~ ~");

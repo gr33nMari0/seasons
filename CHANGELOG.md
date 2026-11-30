@@ -13,8 +13,17 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 - `/hof kit` (`seasons.hof.kit`): while they decorate, owners place and move their own figure, plaque, archive and entry, with a preview of their figure only they see. `cells.requiredAnchors` lists what they are reminded of before the cell locks.
 - Museums by command: `/hof museum create`, `plinth add`, `plinth egg`, `board` and `tour`, and `/hof gallery kind` turns a gallery into a museum or back. A museum can stand anywhere, and `/hof hall check` no longer warns about one that doesn't touch the hub.
 - `/museum [id]` visits a museum, `/museum list` lists them and `/museum leave` goes back; links can lead to `museum [id]`. Clicking a plinth shows its item with its whole tooltip, and sneaking its card with the story `/museum story` gives it. The dashboard's museum page tells the stories.
+- Zone shapes: `polygon` (up to 64 corners), `union` and `difference` of other zones. Draw a polygon by walking its corners (`/season zone draw`, `corner`, `back`, `done`), with the wand, or between named points and waypoints.
+- `/season zone suggest` drafts a circle or an outline around the land players have explored, or only the land they spent time in.
+- Zone groups (`/season zone group`): they unlock, lock, announce and appear on BlueMap as one.
+- `/season zone code` and `/season zone paste` carry a shape from one zone or server to another.
+- `/season zone info` says how much ground a zone covers and whether a spawn, a candidate or the Hall is in it.
 - Seasons API 1.6: the story of each museum trophy and egg.
 - Admins are told when a player back after the season ended is given a cell.
+
+### Changed
+
+- `/season zone add` makes a draft: on BlueMap, and locking nothing until `/season zone confirm`. `--now` puts it in force at once, as before.
 
 ### Fixed
 

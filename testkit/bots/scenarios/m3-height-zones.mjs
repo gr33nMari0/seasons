@@ -24,8 +24,8 @@ export default {
     await launchFrontier(ctx, admin)
     await forceload(ctx, admin, SPAWN, 40)
     await standAt(ctx, admin, 'SeasonsAdmin', SPAWN)
-    await ctx.command(admin, `/season zone add sky y-above ${SKY}`, new RegExp(`^Added zone sky: everything from y ${SKY} up in minecraft:overworld, `))
-    await ctx.command(admin, `/season zone add deep y-below ${DEEP}`, new RegExp(`^Added zone deep: everything up to y ${DEEP} in minecraft:overworld, `))
+    await ctx.command(admin, `/season zone add sky y-above ${SKY} --now`, new RegExp(`^Added zone sky: everything from y ${SKY} up in minecraft:overworld, `))
+    await ctx.command(admin, `/season zone add deep y-below ${DEEP} --now`, new RegExp(`^Added zone deep: everything up to y ${DEEP} in minecraft:overworld, `))
 
     // Every route up into the sky is refused, and the player stays below it.
     const from = { x: SPAWN.x + 10, y: FLOOR, z: SPAWN.z }
@@ -93,7 +93,7 @@ export default {
     await ctx.command(admin, `/execute in ${NETHER} run forceload add -64 -64 64 64`, /^(Marked|No chunks were marked)/)
     await ctx.command(admin, `/execute in ${NETHER} run tp SeasonsAdmin 0.5 ${ROOF} 0.5`, /^Teleported /)
     await ctx.eventually(async () => assert((await ctx.entityData(admin, 'SeasonsAdmin', 'Dimension')) === `"${NETHER}"`, 'the admin is in the Nether'))
-    await ctx.command(admin, '/season zone add old-nether y-below 127', /^Added zone old-nether: everything up to y 127 in minecraft:the_nether, /)
+    await ctx.command(admin, '/season zone add old-nether y-below 127 --now', /^Added zone old-nether: everything up to y 127 in minecraft:the_nether, /)
     await ctx.command(admin, `/execute in ${NETHER} run tp Pat 10.5 ${ROOF} 10.5`, /^Teleported /)
     await ctx.eventually(async () => assert((await ctx.entityData(admin, 'Pat', 'Dimension')) === `"${NETHER}"`, 'Pat is in the Nether'))
     const open = ctx.quiet(pat, LOCKED('old nether'))

@@ -357,6 +357,23 @@ final class PaperPlayers implements Players {
   }
 
   @Override
+  public void marks(PlayerId id, java.util.List<Position> points) {
+    player(id)
+        .ifPresent(player -> {
+          for (Position point : points) {
+            player.spawnParticle(
+                org.bukkit.Particle.HAPPY_VILLAGER,
+                PaperPositions.toLocation(point),
+                1,
+                0,
+                0,
+                0,
+                0);
+          }
+        });
+  }
+
+  @Override
   public void fireworks(Position at) {
     PaperPositions.world(at.dimension())
         .ifPresent(world -> launchFirework(world, PaperPositions.toLocation(at)));

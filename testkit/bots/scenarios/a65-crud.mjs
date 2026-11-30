@@ -51,10 +51,10 @@ export default {
     await ctx.command(admin, '/season audit', [/ cell-remove season-2:c3 /, / gallery-remove season-9 /, / link-move home /])
 
     // Zones: shown, redrawn, removed.
-    await ctx.command(admin, '/season zone add base box 200 -64 200 210 -50 210', /^Added zone base: /)
+    await ctx.command(admin, '/season zone add base box 200 -64 200 210 -50 210 --now', /^Added zone base: /)
     await ctx.command(admin, '/season zone info base', /^base: a box from 200, -64, 200 to 210, -50, 210 /)
     await ctx.command(admin, '/season zone add base box 200 -64 200 220 -50 220', /^There's already a zone called base\./)
-    await ctx.command(admin, '/season zone add base box 200 -64 200 220 -50 220 --replace', /^Redrew zone base: a box from 200, -64, 200 to 220, -50, 220/)
+    await ctx.command(admin, '/season zone add base box 200 -64 200 220 -50 220 --replace --now', /^Redrew zone base: a box from 200, -64, 200 to 220, -50, 220/)
     await ctx.command(admin, '/season zone remove base', /^Removed zone base\.$/)
 
     // The spawn, candidates and waypoints.

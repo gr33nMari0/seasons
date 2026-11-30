@@ -271,7 +271,11 @@ public final class Zones implements ZoneGuard, Milestones {
     String region = null;
     for (Position block : blocks) {
       String here =
-          map().at(block).filter(live -> live.now().protects()).map(l -> l.zone().id()).orElse("");
+          map()
+              .at(block)
+              .filter(live -> live.now().protects())
+              .map(l -> l.zone().region())
+              .orElse("");
       if (region != null && !region.equals(here)) {
         return false;
       }
@@ -341,7 +345,8 @@ public final class Zones implements ZoneGuard, Milestones {
     Optional<ZoneMap.Live> into = map().at(to);
     Optional<ZoneMap.Live> was = map().at(from);
     boolean entering =
-        into.isPresent() && !into.get().zone().id().equals(was.map(l -> l.zone().id()).orElse(""));
+        into.isPresent()
+            && !into.get().zone().region().equals(was.map(l -> l.zone().region()).orElse(""));
     if (!entering || bypasses(player)) {
       return Optional.empty();
     }
@@ -597,15 +602,15 @@ public final class Zones implements ZoneGuard, Milestones {
 
   /** Entering an announce zone: broadcast once per player per zone per day. */
   private void entered(PlayerId player, Zone zone) {
-    if (zone.id().equals(announcedIn.put(player, zone.id()))) {
+    if (zone.region().equals(announcedIn.put(player, zone.region()))) {
       return;
     }
     LocalDate today = LocalDate.now(clock.withZone(ZoneId.systemDefault()));
     Map<String, LocalDate> seen = announced.computeIfAbsent(player, _ -> new HashMap<>());
-    if (today.equals(seen.get(zone.id()))) {
+    if (today.equals(seen.get(zone.region()))) {
       return;
     }
-    seen.put(zone.id(), today);
+    seen.put(zone.region(), today);
     String who = name(player);
     String when = opens(zone);
     announcer.broadcast("zone.announce", "player", who, "name", zone.displayName(), "when", when);
@@ -697,6 +702,11 @@ public final class Zones implements ZoneGuard, Milestones {
 
   /** Unlocks or locks one zone of the live season on its own, whatever its condition says. */
   public Switch set(String id, boolean open, String actor) {
+    List<ZoneMap.Live> grouped =
+        map().zones().stream().filter(z -> z.zone().group().equals(Optional.of(id))).toList();
+    if (!grouped.isEmpty()) {
+      return setGroup(id, grouped, open, actor);
+    }
     Optional<ZoneMap.Live> live = map().find(id);
     if (live.isEmpty()) {
       return editingZone(id).isPresent() ? Switch.NOT_LIVE : Switch.UNKNOWN;
@@ -711,6 +721,33 @@ public final class Zones implements ZoneGuard, Milestones {
       announceOpened(live.get().zone());
     }
     return Switch.DONE;
+  }
+
+  /** Every zone of a group, as one: one message, however many change (M11 plan, Z1). */
+  private Switch setGroup(String group, List<ZoneMap.Live> zones, boolean open, String actor) {
+    List<ZoneMap.Live> changing = zones.stream().filter(z -> z.locked() == open).toList();
+    if (changing.isEmpty()) {
+      return Switch.ALREADY;
+    }
+    for (ZoneMap.Live zone : changing) {
+      setUnlocked(zone.zone(), open);
+      log.record(
+          actor, open ? "zone-unlock" : "zone-lock", zone.zone().id(), "ok", "group " + group);
+    }
+    LOG.info("Zones of group {} {} by {}", group, open ? "unlocked" : "locked again", actor);
+    if (open) {
+      announceOpened(changing.getFirst().zone());
+    }
+    return Switch.DONE;
+  }
+
+  /** What a zone, or the first of a group, stops now. */
+  public ZoneMode nowIn(String id) {
+    return map().zones().stream()
+        .filter(z -> z.zone().group().equals(Optional.of(id)))
+        .findFirst()
+        .map(ZoneMap.Live::now)
+        .orElseGet(() -> now(id));
   }
 
   /** A zone in the file zone commands edit, if it has one by that id. */

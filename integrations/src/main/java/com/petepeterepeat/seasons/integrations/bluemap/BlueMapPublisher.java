@@ -300,7 +300,11 @@ public final class BlueMapPublisher implements MapPublisher {
           .holes(area.holes().stream().map(BlueMapPublisher::shape).toArray(Shape[]::new))
           .centerPosition();
     }
-    return builder.lineWidth(2).lineColor(line).fillColor(colour(area.style(), 0.15f)).build();
+    return builder
+        .lineWidth(area.style() == MapModel.Style.DRAFT ? 1 : 2)
+        .lineColor(line)
+        .fillColor(colour(area.style(), 0.15f))
+        .build();
   }
 
   private static Color colour(MapModel.Style style, float alpha) {
@@ -308,6 +312,7 @@ public final class BlueMapPublisher implements MapPublisher {
       case LOCKED -> new Color(220, 50, 50, alpha);
       case NO_BUILD -> new Color(235, 150, 30, alpha);
       case ANNOUNCE -> new Color(230, 210, 60, alpha);
+      case DRAFT -> new Color(90, 160, 255, alpha);
     };
   }
 
@@ -316,6 +321,11 @@ public final class BlueMapPublisher implements MapPublisher {
       case Outline.Rectangle r -> Shape.createRect(r.minX(), r.minZ(), r.maxX(), r.maxZ());
       case Outline.Circle c ->
           Shape.createCircle(c.centerX(), c.centerZ(), c.radius(), points(c.radius()));
+      case Outline.Polygon p ->
+          new Shape(
+              p.corners().stream()
+                  .map(c -> new com.flowpowered.math.vector.Vector2d(c.x(), c.z()))
+                  .toList());
       case Outline.Beyond b -> shape(b.outer());
     };
   }
@@ -325,6 +335,11 @@ public final class BlueMapPublisher implements MapPublisher {
       case Outline.Rectangle r ->
           new double[] {(r.minX() + r.maxX()) / 2, (r.minZ() + r.maxZ()) / 2};
       case Outline.Circle c -> new double[] {c.centerX(), c.centerZ()};
+      case Outline.Polygon p ->
+          new double[] {
+            p.corners().stream().mapToDouble(Outline.Corner::x).average().orElse(0),
+            p.corners().stream().mapToDouble(Outline.Corner::z).average().orElse(0)
+          };
       case Outline.Beyond b -> centre(b.inside());
     };
   }

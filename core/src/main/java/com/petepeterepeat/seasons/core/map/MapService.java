@@ -6,8 +6,10 @@ import com.petepeterepeat.seasons.core.config.ConfigSnapshot;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.ScheduledTask;
 import com.petepeterepeat.seasons.core.season.SeasonState;
+import com.petepeterepeat.seasons.core.zone.Zone;
 import com.petepeterepeat.seasons.core.zone.Zones;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -49,6 +51,14 @@ public final class MapService {
     this.publisher = publisher;
   }
 
+  private Supplier<List<Zone>> drafts = List::of;
+  private List<Zone> builtWith = List.of();
+
+  /** Where zones being drawn come from (M11 plan, Z2). */
+  public void bindDrafts(Supplier<List<Zone>> next) {
+    this.drafts = next;
+  }
+
   /** Publishes the map now, and checks for changes once a second from then on. */
   public void start() {
     refresh();
@@ -67,13 +77,15 @@ public final class MapService {
   void refresh() {
     ConfigSnapshot snapshot = config.get();
     Optional<SeasonState> current = state.get();
-    if (snapshot == builtFrom && current.orElse(null) == builtFor) {
+    List<Zone> drawn = drafts.get();
+    if (snapshot == builtFrom && current.orElse(null) == builtFor && drawn.equals(builtWith)) {
       return;
     }
+    builtWith = drawn;
     builtFrom = snapshot;
     builtFor = current.orElse(null);
     MapModel model =
-        MapModels.build(snapshot, current, zones.inForce(), zones::until, platform.world());
+        MapModels.build(snapshot, current, zones.inForce(), drawn, zones::until, platform.world());
     if (!model.equals(published)) {
       published = model;
       publisher.publish(model);

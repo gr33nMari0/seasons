@@ -169,7 +169,8 @@ class ZoneFilesTest {
         .extracting(e -> ((ZoneFiles.Invalid) e).path())
         .isEqualTo("zones.sky.shape.y-below");
     assertThatThrownBy(() -> ZoneFiles.zones(yaml("sky: { shape: { sphere: 5 } }")))
-        .hasMessageContaining("cylinder, box, outside, y-above or y-below, not sphere");
+        .hasMessageContaining(
+            "cylinder, box, polygon, outside, y-above, y-below, union or difference, not sphere");
     assertThatThrownBy(() ->
             ZoneFiles.zones(yaml("base: { shape: { cylinder: { center: [0, 0], radius: -3 } } }")))
         .isInstanceOf(ZoneFiles.Invalid.class)

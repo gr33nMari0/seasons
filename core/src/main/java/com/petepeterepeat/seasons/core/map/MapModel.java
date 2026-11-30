@@ -38,7 +38,9 @@ public record MapModel(
     /** No building. */
     NO_BUILD,
     /** Entering is announced. */
-    ANNOUNCE
+    ANNOUNCE,
+    /** A zone being drawn, not in force yet (M11 plan, Z2). */
+    DRAFT
   }
 
   /** An outline across x and z, in block coordinates. */
@@ -48,6 +50,16 @@ public record MapModel(
 
     /** A circle around a centre. */
     record Circle(double centerX, double centerZ, double radius) implements Outline {}
+
+    /** A corner of a polygon. */
+    record Corner(double x, double z) {}
+
+    /** An outline of corners, in order. */
+    record Polygon(List<Corner> corners) implements Outline {
+      public Polygon {
+        corners = List.copyOf(corners);
+      }
+    }
 
     /**
      * A ring beyond a rectangle or circle: an {@code outside} zone, drawn out to {@code outer}
@@ -74,7 +86,8 @@ public record MapModel(
                 new Rectangle(
                     r.minX() - reach, r.minZ() - reach, r.maxX() + reach, r.maxZ() + reach));
           }
-          case Beyond _ -> throw new IllegalArgumentException("A ring is beyond a circle or box");
+          case Polygon _, Beyond _ ->
+              throw new IllegalArgumentException("A ring is beyond a circle or box");
         };
       }
 

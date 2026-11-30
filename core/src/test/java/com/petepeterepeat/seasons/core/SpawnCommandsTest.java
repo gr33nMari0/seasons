@@ -166,7 +166,7 @@ class SpawnCommandsTest {
   void neitherTheSpawnNorACandidateGoesInsideAZone() throws IOException {
     run("/season init 2");
     Position pen = Position.of(OVERWORLD, 3000.5, 64, 0.5);
-    runAt(pen, "/season zone add pen cylinder 20");
+    runAt(pen, "/season zone add pen cylinder 20 --now");
     Position inPen = Position.of(OVERWORLD, 3005.5, 64, 0.5);
     assertThat(runAt(inPen, "/season spawn candidate add stray"))
         .containsExactly(
@@ -178,7 +178,7 @@ class SpawnCommandsTest {
 
     Position mesa = Position.of(OVERWORLD, 3200.5, 64, 0.5);
     runAt(mesa, "/season spawn candidate add mesa");
-    assertThat(runAt(mesa, "/season zone add ring cylinder 20"))
+    assertThat(runAt(mesa, "/season zone add ring cylinder 20 --now"))
         .containsExactly(
             "That zone would hold Season 3's spawn candidate mesa at 3200, 64, 0; every candidate"
                 + " must stay outside every zone.");

@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
  * @param afterUnlock what it stops once unlocked: {@link ZoneMode#OFF} or {@link ZoneMode#NO_BUILD}
  * @param exempt boxes inside it that are never enforced, besides the Hall, which always is
  * @param message what a player is shown instead of the default, if set
+ * @param group zones of one group lock, unlock and announce together (M11 plan, Z1)
  */
 public record Zone(
     String id,
@@ -25,7 +26,8 @@ public record Zone(
     UnlockCondition lockedUntil,
     ZoneMode afterUnlock,
     List<ZoneShape.Box> exempt,
-    Optional<String> message) {
+    Optional<String> message,
+    Optional<String> group) {
   /** Lower-case letters, digits and dashes, starting with a letter or digit. */
   public static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,31}");
 
@@ -34,6 +36,18 @@ public record Zone(
 
   public Zone {
     exempt = List.copyOf(exempt);
+  }
+
+  public Zone(
+      String id,
+      String dimension,
+      ZoneShape shape,
+      ZoneMode mode,
+      UnlockCondition lockedUntil,
+      ZoneMode afterUnlock,
+      List<ZoneShape.Box> exempt,
+      Optional<String> message) {
+    this(id, dimension, shape, mode, lockedUntil, afterUnlock, exempt, message, Optional.empty());
   }
 
   /** A new zone as {@code /season zone add} makes it: blocked until Homecoming, then off. */
@@ -73,16 +87,27 @@ public record Zone(
     return true;
   }
 
-  /** As players read it: {@code old-world} is {@code old world}. */
+  /**
+   * As players read it: {@code old-world} is {@code old world}; its group's name, if it has one.
+   */
   public String displayName() {
-    return id.replace('-', ' ');
+    return region().replace('-', ' ');
+  }
+
+  /** What it is one of: its group, or itself. */
+  public String region() {
+    return group.orElse(id);
+  }
+
+  public Zone withGroup(Optional<String> next) {
+    return new Zone(id, dimension, shape, mode, lockedUntil, afterUnlock, exempt, message, next);
   }
 
   public Zone withMode(ZoneMode next) {
-    return new Zone(id, dimension, shape, next, lockedUntil, afterUnlock, exempt, message);
+    return new Zone(id, dimension, shape, next, lockedUntil, afterUnlock, exempt, message, group);
   }
 
   public Zone withAfterUnlock(ZoneMode next) {
-    return new Zone(id, dimension, shape, mode, lockedUntil, next, exempt, message);
+    return new Zone(id, dimension, shape, mode, lockedUntil, next, exempt, message, group);
   }
 }

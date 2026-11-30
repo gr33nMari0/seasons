@@ -25,10 +25,10 @@ export default {
 
     // Each shape, drawn.
     await standAt(ctx, admin, 'SeasonsAdmin', SPAWN)
-    await ctx.command(admin, '/season zone add frontier outside circle 50', /^Added zone frontier: everywhere beyond a circle of radius 50 around 3000, 0 in minecraft:overworld, block until Homecoming and off after\.$/)
-    await ctx.command(admin, '/season zone add edge outside box 2900 -100 3100 100', /^Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in minecraft:overworld, block until Homecoming and off after\.$/)
-    await ctx.command(admin, '/season zone add sky y-above 200', /^Added zone sky: everything from y 200 up in minecraft:overworld, block until Homecoming and off after\.$/)
-    await ctx.command(admin, '/season zone add deep y-below -63', /^Added zone deep: everything up to y -63 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add frontier outside circle 50 --now', /^Added zone frontier: everywhere beyond a circle of radius 50 around 3000, 0 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add edge outside box 2900 -100 3100 100 --now', /^Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add sky y-above 200 --now', /^Added zone sky: everything from y 200 up in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add deep y-below -63 --now', /^Added zone deep: everything up to y -63 in minecraft:overworld, block until Homecoming and off after\.$/)
 
     // Malformed shapes.
     for (const shape of ['outside 5', 'outside circle 0', 'outside circle', 'outside box 1 2 3', 'y-above high', 'y-below', 'outside square 5']) {
@@ -38,18 +38,18 @@ export default {
 
     // A zone of a new shape that would hold the spawn.
     const aroundSpawn = /^That zone would hold Season 3's spawn at 3000, -60, 0; the spawn must stay outside every zone\.$/
-    await ctx.command(admin, '/season zone add pen outside box 3010 -10 3030 10', aroundSpawn)
-    await ctx.command(admin, '/season zone add pen y-above -60', aroundSpawn)
-    await ctx.command(admin, '/season zone add pen y-below -60', aroundSpawn)
+    await ctx.command(admin, '/season zone add pen outside box 3010 -10 3030 10 --now', aroundSpawn)
+    await ctx.command(admin, '/season zone add pen y-above -60 --now', aroundSpawn)
+    await ctx.command(admin, '/season zone add pen y-below -60 --now', aroundSpawn)
     await standAt(ctx, admin, 'SeasonsAdmin', FAR)
-    await ctx.command(admin, '/season zone add pen outside circle 20', aroundSpawn)
+    await ctx.command(admin, '/season zone add pen outside circle 20 --now', aroundSpawn)
 
     // Neither the spawn nor a candidate goes beyond a frontier.
     await ctx.command(admin, '/season spawn set', /^Season 3's spawn can't be inside zone (edge|frontier); the spawn must stay outside every zone\.$/)
     await ctx.command(admin, '/season spawn candidate add stray', /^Season 3's spawn candidates can't be inside zone (edge|frontier); every candidate must stay outside every zone\.$/)
     await standAt(ctx, admin, 'SeasonsAdmin', NEAR)
     await ctx.command(admin, '/season spawn candidate add mesa', /^Added spawn candidate mesa for Season 3 at 3010, -60, 0 in minecraft:overworld\.$/)
-    await ctx.command(admin, '/season zone add pen outside box 2990 -10 3005 10', /^That zone would hold Season 3's spawn candidate mesa at 3010, -60, 0; every candidate must stay outside every zone\.$/)
+    await ctx.command(admin, '/season zone add pen outside box 2990 -10 3005 10 --now', /^That zone would hold Season 3's spawn candidate mesa at 3010, -60, 0; every candidate must stay outside every zone\.$/)
 
     // Listed, and written to the season file.
     const zones = await zoneList(ctx, admin, ['deep', 'edge', 'frontier', 'sky'])

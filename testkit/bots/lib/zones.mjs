@@ -52,7 +52,7 @@ export async function endSeason2 (ctx, admin) {
 export async function cylinder (ctx, admin, id, centre, radius, options = '') {
   await forceload(ctx, admin, centre, radius + 16)
   await standAt(ctx, admin, admin.username, centre)
-  await ctx.command(admin, `/season zone add ${id} cylinder ${radius}${options ? ' ' + options : ''}`, new RegExp(`^Added zone ${id}: `))
+  await ctx.command(admin, `/season zone add ${id} cylinder ${radius}${options ? ' ' + options : ''} --now`, new RegExp(`^Added zone ${id}: `))
   const { [id]: line } = await zoneList(ctx, admin, [id])
   if (line.endsWith('now block.')) {
     await ctx.eventually(async () => {
@@ -70,7 +70,7 @@ export function drawBase (ctx, admin) {
 /** Draws a box zone from two corners, in the admin's dimension, and keeps its chunks loaded. */
 export async function box (ctx, admin, id, from, to) {
   await forceload(ctx, admin, { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 }, Math.max(Math.abs(to.x - from.x), Math.abs(to.z - from.z)) + 16)
-  await ctx.command(admin, `/season zone add ${id} box ${from.x} ${from.y} ${from.z} ${to.x} ${to.y} ${to.z}`, new RegExp(`^Added zone ${id}: `))
+  await ctx.command(admin, `/season zone add ${id} box ${from.x} ${from.y} ${from.z} ${to.x} ${to.y} ${to.z} --now`, new RegExp(`^Added zone ${id}: `))
 }
 
 /** Keeps the chunks within `reach` of a point loaded. */
@@ -236,7 +236,7 @@ export function inCircle (centre, radius, at) {
 export async function outsideCircle (ctx, admin, id, centre, radius) {
   await forceload(ctx, admin, centre, radius + 24)
   await standAt(ctx, admin, admin.username, centre)
-  await ctx.command(admin, `/season zone add ${id} outside circle ${radius}`, new RegExp(`^Added zone ${id}: everywhere beyond a circle of radius ${radius} around ${centre.x}, ${centre.z} in `))
+  await ctx.command(admin, `/season zone add ${id} outside circle ${radius} --now`, new RegExp(`^Added zone ${id}: everywhere beyond a circle of radius ${radius} around ${centre.x}, ${centre.z} in `))
 }
 
 /**

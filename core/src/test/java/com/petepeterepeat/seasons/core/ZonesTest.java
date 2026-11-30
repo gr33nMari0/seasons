@@ -134,6 +134,11 @@ class ZonesTest {
     return fake.handler.decide(intent);
   }
 
+  /** Season 3 launched, with an admin standing outside every zone. */
+  private TestSource launched() {
+    return new TestSource(Optional.of(pat.id()));
+  }
+
   private ZoneGuard guard() {
     return java.util.Objects.requireNonNull(fake.zoneGuard);
   }
@@ -301,7 +306,7 @@ class ZonesTest {
                   + " Homecoming and off after."
             })) {
       admin.replies.clear();
-      TestCommands.run(fake.commands.getFirst(), admin, "/season zone add " + added[0]);
+      TestCommands.run(fake.commands.getFirst(), admin, "/season zone add " + added[0] + " --now");
       assertThat(admin.text()).containsExactly(added[1]);
     }
     assertThat(Files.readString(dir.resolve("world/seasons/seasons/3.yml")))
@@ -317,7 +322,7 @@ class ZonesTest {
     for (String shape :
         List.of("outside circle 20", "outside box 3050 -10 3070 10", "y-above 64", "y-below 64")) {
       admin.replies.clear();
-      TestCommands.run(fake.commands.getFirst(), admin, "/season zone add pen " + shape);
+      TestCommands.run(fake.commands.getFirst(), admin, "/season zone add pen " + shape + " --now");
       assertThat(admin.text()).as(shape).containsExactly(aroundSpawn);
     }
     for (String shape :
@@ -352,7 +357,7 @@ class ZonesTest {
         .startsWith("Give both corners: /season zone add far box");
     corner("minecraft:the_nether", 90, 30, 90, true);
     corner("minecraft:the_nether", 110, 100, 110, false);
-    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add far box");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add far box --now");
     assertThat(admin.text())
         .containsExactly(
             "Added zone far: a box from 90, 30, 90 to 110, 100, 110 in minecraft:the_nether, block"
@@ -360,7 +365,7 @@ class ZonesTest {
     // Corners typed in win over the selection.
     admin.replies.clear();
     TestCommands.run(
-        fake.commands.getFirst(), admin, "/season zone add typed box 600 0 600 610 9 610");
+        fake.commands.getFirst(), admin, "/season zone add typed box 600 0 600 610 9 610 --now");
     assertThat(admin.text())
         .singleElement()
         .asString()
@@ -369,7 +374,7 @@ class ZonesTest {
     corner(OVERWORLD, 2900, 0, -100, true);
     corner(OVERWORLD, 3100, 80, 100, false);
     admin.replies.clear();
-    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add edge outside box");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add edge outside box --now");
     assertThat(admin.text())
         .containsExactly(
             "Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in"
@@ -378,7 +383,7 @@ class ZonesTest {
     corner(OVERWORLD, 2990, 0, -10, true);
     corner(OVERWORLD, 3010, 80, 10, false);
     admin.replies.clear();
-    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add around box");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add around box --now");
     assertThat(admin.text())
         .singleElement()
         .asString()
@@ -746,7 +751,7 @@ class ZonesTest {
     TestSource admin = new TestSource(Optional.of(pat.id()));
     fake.player(pat).position = Position.of(OVERWORLD, 200.5, 64, 200.5);
     TestCommands.run(
-        fake.commands.getFirst(), admin, "/season zone add tower cylinder 12 --max-y 80");
+        fake.commands.getFirst(), admin, "/season zone add tower cylinder 12 --max-y 80 --now");
     assertThat(admin.text())
         .containsExactly(
             "Added zone tower: a cylinder of radius 12 around 200, 200 up to y 80 in"
@@ -757,7 +762,7 @@ class ZonesTest {
 
     fake.player(pat).position = SPAWN;
     admin.replies.clear();
-    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add pen cylinder 5");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add pen cylinder 5 --now");
     assertThat(admin.text())
         .containsExactly(
             "That zone would hold Season 3's spawn at 3000, 64, 0; the spawn must stay outside"
@@ -783,7 +788,7 @@ class ZonesTest {
 
     TestSource admin = new TestSource(Optional.of(pat.id()));
     fake.player(pat).position = Position.of(OVERWORLD, 200.5, 64, 200.5);
-    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add tower cylinder 12");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone add tower cylinder 12 --now");
     assertThat(admin.text())
         .singleElement()
         .asString()
@@ -918,5 +923,65 @@ class ZonesTest {
     fake.player(pat).gameMode = com.petepeterepeat.seasons.core.port.GameMode.CREATIVE;
     assertThat(decide(new Intent.BreakBlock(pat.id(), block))).isInstanceOf(Decision.Deny.class);
     assertThat(triggers("guard")).hasSize(1);
+  }
+
+  @Test
+  void aZoneIsADraftUntilItIsConfirmed() {
+    TestSource admin = launched();
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone draw shore --max-y 127");
+    for (String corner : List.of("6000 0", "6100 0", "6100 100")) {
+      TestCommands.run(fake.commands.getFirst(), admin, "/season zone corner " + corner);
+    }
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone corner 1 1");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone back");
+    TestCommands.run(fake.commands.getFirst(), admin, "/season zone done");
+    assertThat(admin.text())
+        .anyMatch(l -> l.startsWith("Draft shore: a polygon of 3 corners up to y 127"));
+    assertThat(run("/season zone list").text()).anyMatch(l -> l.startsWith("Draft shore:"));
+    assertThat(run("/season zone info shore").text())
+        .anyMatch(l -> l.startsWith("It covers about"));
+    // Not in force, and not in the file.
+    assertThat(run("/season zone mode shore announce").text())
+        .containsExactly("There's no zone called shore.");
+    assertThat(run("/season zone confirm shore").text())
+        .anyMatch(l -> l.startsWith("Added zone shore: a polygon of 3 corners up to y 127"));
+    assertThat(run("/season zone confirm").text())
+        .anyMatch(l -> l.startsWith("There is no draft."));
+
+    // A ring from two zones, dropped; a code carried into another id.
+    run("/season zone add yard box 6000 0 6000 6100 100 6100 --now");
+    run("/season zone add hole box 6040 0 6040 6060 100 6060");
+    assertThat(run("/season zone add ring difference yard minus hole").text())
+        .anyMatch(l -> l.contains(" without a box from 6040, 0, 6040"));
+    assertThat(run("/season zone discard ring").text()).containsExactly("Dropped draft ring.");
+    String code =
+        run("/season zone code yard").text().getFirst().replaceAll(".*(SZ1\\.[^ <]+).*", "$1");
+    assertThat(run("/season zone paste copy " + code).text())
+        .anyMatch(l -> l.startsWith("Draft copy: a box from 6000, 0, 6000"));
+    assertThat(run("/season zone paste cut " + code.substring(0, 20)).text())
+        .anyMatch(l -> l.startsWith("That isn't a whole zone code."));
+  }
+
+  @Test
+  void aGroupUnlocksAndLocksAsOne() {
+    launched();
+    run("/season zone add east box 6000 0 6000 6100 100 6100 --now");
+    run("/season zone add west box 7000 0 6000 7100 100 6100 --now");
+    run("/season zone group east old-town");
+    run("/season zone group west old-town");
+    assertThat(run("/season zone add old-town box 0 0 0 1 1 1 --now").text())
+        .containsExactly("old-town is a group's name already.");
+    assertThat(run("/season zone group east west").text())
+        .anyMatch(l -> l.startsWith("west can't be a group"));
+    int before = fake.broadcasts.size();
+    run("/season unlock old-town");
+    assertThat(fake.broadcasts.subList(before, fake.broadcasts.size())).hasSize(1);
+    assertThat(run("/season unlock old-town").text())
+        .containsExactly("Zone old-town is already unlocked.");
+    assertThat(run("/season zone info east").text()).anyMatch(l -> l.contains("In group old-town"));
+    run("/season lock west");
+    run("/season lock old-town");
+    assertThat(run("/season zone group west none").text())
+        .containsExactly("Zone west is in no group now.");
   }
 }

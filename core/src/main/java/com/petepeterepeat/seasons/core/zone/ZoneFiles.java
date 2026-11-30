@@ -27,6 +27,9 @@ import org.spongepowered.configurate.serialize.SerializationException;
  *   edge:       { shape: { outside: { box: { min: [-30000, -30000], max: [30000, 30000] } } } }
  *   sky:        { shape: { y-above: 200 } }
  *   roof:       { dimension: minecraft:the_nether, shape: { y-below: 127 } }
+ *   shore:      { shape: { polygon: { points: [[0, 0], [400, 0], [300, 250]], maxY: 127 } } }
+ *   ring:       { group: old-world, shape: { difference: { of: [ { box: ... } ], minus: [ { cylinder: ... } ] } } }
+ *   both:       { group: old-world, shape: { union: [ { box: ... }, { polygon: ... } ] } }
  * homecoming:
  *   unlock: { manual: true }
  * </pre>
@@ -37,7 +40,8 @@ import org.spongepowered.configurate.serialize.SerializationException;
  */
 public final class ZoneFiles {
   private static final Pattern DIMENSION = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-  private static final String SHAPES = "cylinder, box, outside, y-above or y-below";
+  private static final String SHAPES =
+      "cylinder, box, polygon, outside, y-above, y-below, union or difference";
 
   private ZoneFiles() {}
 
@@ -62,6 +66,13 @@ public final class ZoneFiles {
     for (Map.Entry<Object, ? extends ConfigurationNode> entry : node.childrenMap().entrySet()) {
       String id = String.valueOf(entry.getKey());
       zones.put(id, zone(id, entry.getValue(), "zones." + id));
+    }
+    for (Zone zone : zones.values()) {
+      if (zone.group().filter(g -> zones.containsKey(g) && !g.equals(zone.id())).isPresent()) {
+        // /season unlock names either, so one name can't be both.
+        throw new Invalid(
+            "zones." + zone.id() + ".group", "a zone has that name: " + zone.group().get());
+      }
     }
     return zones;
   }
@@ -116,7 +127,19 @@ public final class ZoneFiles {
         lockedUntil,
         after,
         exempt,
-        message == null || message.isBlank() ? Optional.empty() : Optional.of(message));
+        message == null || message.isBlank() ? Optional.empty() : Optional.of(message),
+        group(node.node("group"), path + ".group"));
+  }
+
+  private static Optional<String> group(ConfigurationNode node, String path) throws Invalid {
+    if (node.virtual() || node.isNull()) {
+      return Optional.empty();
+    }
+    String group = node.getString("");
+    if (!Zone.validId(group)) {
+      throw new Invalid(path, "a group is named as a zone is, and not " + Zone.HOMECOMING);
+    }
+    return Optional.of(group);
   }
 
   private static ZoneShape shape(ConfigurationNode node, String path) throws Invalid {
@@ -129,6 +152,23 @@ public final class ZoneFiles {
       case "cylinder" -> cylinder(shape, path + ".cylinder");
       case "box" -> box(shape, path + ".box");
       case "outside" -> outside(shape, path + ".outside");
+      case "polygon" -> polygon(shape, path + ".polygon");
+      case "union" -> {
+        try {
+          yield new ZoneShape.Union(shapes(shape, path + ".union"));
+        } catch (IllegalArgumentException e) {
+          throw new Invalid(path + ".union", String.valueOf(e.getMessage()));
+        }
+      }
+      case "difference" -> {
+        try {
+          yield new ZoneShape.Difference(
+              shapes(shape.node("of"), path + ".difference.of"),
+              shapes(shape.node("minus"), path + ".difference.minus"));
+        } catch (IllegalArgumentException e) {
+          throw new Invalid(path + ".difference", String.valueOf(e.getMessage()));
+        }
+      }
       case "y-above" -> new ZoneShape.YAbove(height(shape, path + ".y-above"));
       case "y-below" -> new ZoneShape.YBelow(height(shape, path + ".y-below"));
       default -> throw new Invalid(path, "a shape is one of " + SHAPES + ", not " + kind);
@@ -190,6 +230,42 @@ public final class ZoneFiles {
     } catch (IllegalArgumentException e) {
       throw new Invalid(path, String.valueOf(e.getMessage()));
     }
+  }
+
+  /** {@code points: [[x, z], …]}, with {@code minY} and {@code maxY} if it has them. */
+  private static ZoneShape.Polygon polygon(ConfigurationNode node, String path) throws Invalid {
+    List<ZoneShape.Corner> corners = new ArrayList<>();
+    List<? extends ConfigurationNode> points = node.node("points").childrenList();
+    for (int i = 0; i < points.size(); i++) {
+      double[] xz = numbers(points.get(i), 2, path + ".points." + i, "[x, z]");
+      corners.add(new ZoneShape.Corner(xz[0], xz[1]));
+    }
+    try {
+      return new ZoneShape.Polygon(
+          corners,
+          whole(node.node("minY"), path + ".minY"),
+          whole(node.node("maxY"), path + ".maxY"));
+    } catch (IllegalArgumentException e) {
+      throw new Invalid(path, String.valueOf(e.getMessage()));
+    }
+  }
+
+  /** A list of shapes, each written as a zone's is. */
+  private static List<ZoneShape> shapes(ConfigurationNode node, String path) throws Invalid {
+    List<? extends ConfigurationNode> list = node.childrenList();
+    if (list.isEmpty()) {
+      throw new Invalid(path, "needs a list of shapes");
+    }
+    // Deeper than shapes nest, so a file can't recurse for ever.
+    if (path.split("(union|difference)", -1).length > ZoneShape.MAX_DEPTH + 1) {
+      throw new Invalid(
+          path, "unions and differences nest at most " + ZoneShape.MAX_DEPTH + " deep");
+    }
+    List<ZoneShape> shapes = new ArrayList<>();
+    for (int i = 0; i < list.size(); i++) {
+      shapes.add(shape(list.get(i), path + "." + i));
+    }
+    return shapes;
   }
 
   private static ZoneShape.Box box(ConfigurationNode node, String path) throws Invalid {
@@ -310,33 +386,9 @@ public final class ZoneFiles {
     ConfigurationNode node = zones.node(zone.id());
     node.raw(null);
     node.node("dimension").set(zone.dimension());
-    switch (zone.shape()) {
-      case ZoneShape.Cylinder cylinder -> {
-        ConfigurationNode at = node.node("shape", "cylinder");
-        at.node("center").appendListNode().set(number(cylinder.centerX()));
-        at.node("center").appendListNode().set(number(cylinder.centerZ()));
-        at.node("radius").set(number(cylinder.radius()));
-        if (cylinder.minY().isPresent()) {
-          at.node("minY").set(cylinder.minY().getAsInt());
-        }
-        if (cylinder.maxY().isPresent()) {
-          at.node("maxY").set(cylinder.maxY().getAsInt());
-        }
-      }
-      case ZoneShape.Box box -> writeBox(node.node("shape", "box"), box);
-      case ZoneShape.OutsideCircle circle -> {
-        ConfigurationNode at = node.node("shape", "outside", "circle");
-        at.node("center").appendListNode().set(number(circle.centerX()));
-        at.node("center").appendListNode().set(number(circle.centerZ()));
-        at.node("radius").set(number(circle.radius()));
-      }
-      case ZoneShape.OutsideBox box -> {
-        ConfigurationNode at = node.node("shape", "outside", "box");
-        at.node("min").setList(Integer.class, List.of(box.minX(), box.minZ()));
-        at.node("max").setList(Integer.class, List.of(box.maxX(), box.maxZ()));
-      }
-      case ZoneShape.YAbove above -> node.node("shape", "y-above").set(above.y());
-      case ZoneShape.YBelow below -> node.node("shape", "y-below").set(below.y());
+    writeShape(node.node("shape"), zone.shape());
+    if (zone.group().isPresent()) {
+      node.node("group").set(zone.group().get());
     }
     node.node("mode").set(zone.mode().id());
     writeCondition(node.node("lockedUntil"), zone.lockedUntil());
@@ -347,6 +399,70 @@ public final class ZoneFiles {
     if (zone.message().isPresent()) {
       node.node("message").set(zone.message().get());
     }
+  }
+
+  /** A shape's node, as {@link #shape} reads it. */
+  static void writeShape(ConfigurationNode node, ZoneShape shape) throws SerializationException {
+    switch (shape) {
+      case ZoneShape.Cylinder cylinder -> {
+        ConfigurationNode at = node.node("cylinder");
+        at.node("center").appendListNode().set(number(cylinder.centerX()));
+        at.node("center").appendListNode().set(number(cylinder.centerZ()));
+        at.node("radius").set(number(cylinder.radius()));
+        if (cylinder.minY().isPresent()) {
+          at.node("minY").set(cylinder.minY().getAsInt());
+        }
+        if (cylinder.maxY().isPresent()) {
+          at.node("maxY").set(cylinder.maxY().getAsInt());
+        }
+      }
+      case ZoneShape.Box box -> writeBox(node.node("box"), box);
+      case ZoneShape.OutsideCircle circle -> {
+        ConfigurationNode at = node.node("outside", "circle");
+        at.node("center").appendListNode().set(number(circle.centerX()));
+        at.node("center").appendListNode().set(number(circle.centerZ()));
+        at.node("radius").set(number(circle.radius()));
+      }
+      case ZoneShape.OutsideBox box -> {
+        ConfigurationNode at = node.node("outside", "box");
+        at.node("min").setList(Integer.class, List.of(box.minX(), box.minZ()));
+        at.node("max").setList(Integer.class, List.of(box.maxX(), box.maxZ()));
+      }
+      case ZoneShape.YAbove above -> node.node("y-above").set(above.y());
+      case ZoneShape.YBelow below -> node.node("y-below").set(below.y());
+      case ZoneShape.Polygon polygon -> {
+        ConfigurationNode at = node.node("polygon");
+        for (ZoneShape.Corner corner : polygon.corners()) {
+          ConfigurationNode point = at.node("points").appendListNode();
+          point.appendListNode().set(number(corner.x()));
+          point.appendListNode().set(number(corner.z()));
+        }
+        if (polygon.minY().isPresent()) {
+          at.node("minY").set(polygon.minY().getAsInt());
+        }
+        if (polygon.maxY().isPresent()) {
+          at.node("maxY").set(polygon.maxY().getAsInt());
+        }
+      }
+      case ZoneShape.Union union -> {
+        for (ZoneShape part : union.of()) {
+          writeShape(node.node("union").appendListNode(), part);
+        }
+      }
+      case ZoneShape.Difference difference -> {
+        for (ZoneShape part : difference.of()) {
+          writeShape(node.node("difference", "of").appendListNode(), part);
+        }
+        for (ZoneShape part : difference.minus()) {
+          writeShape(node.node("difference", "minus").appendListNode(), part);
+        }
+      }
+    }
+  }
+
+  /** A shape from its node alone, such as one a zone code holds. */
+  static ZoneShape readShape(ConfigurationNode node) throws Invalid {
+    return shape(node, "shape");
   }
 
   /** A whole number as one, so files read {@code 500} rather than {@code 500.0}. */
