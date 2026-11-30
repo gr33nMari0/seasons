@@ -139,6 +139,9 @@ public record SeasonsConfig(
               "true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one.")
           boolean placeholder,
       @Comment(
+              "Who sees the ender chest sealed with an archive, view-only and as it was when it was archived, as an extra page of its cell's archive view: never, owner (and curators) or everyone. The items stay in the owner's vault.")
+          ShowVault showVault,
+      @Comment(
               "What every cell should have before it locks: figure, archive, plaque or entry. Owners are reminded of what's missing (/hof kit places it), and a trophy anchor too once they have an award or a first. Anything in the cell already, from a template or placed by an admin, counts.")
           List<AnchorType> requiredAnchors,
       @Comment(
@@ -596,6 +599,16 @@ public record SeasonsConfig(
     OPEN,
     /** Shut whenever its cell is locked, open while its owner may decorate it. */
     AUTO
+  }
+
+  /** Who sees the ender chest sealed with an archive, in its cell (questions 410). */
+  public enum ShowVault {
+    /** Nobody; its owner has {@code /vault}. */
+    NEVER,
+    /** Its owner, from any of their linked accounts, and curators. */
+    OWNER,
+    /** Every visitor. */
+    EVERYONE
   }
 
   /** What leaving the Hall's bounds does (questions 245). */

@@ -14,6 +14,7 @@ import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.player.PlayerRecord;
 import com.petepeterepeat.seasons.core.player.PlayerStore;
+import com.petepeterepeat.seasons.core.player.Roster;
 import com.petepeterepeat.seasons.core.port.GameMode;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
@@ -797,8 +798,47 @@ public final class HallService {
         .orElse(player.toString());
   }
 
-  /** Whether a player has played enough of a season to earn a cell. */
+  private @Nullable Roster roster;
+
+  /** Which accounts are whose alts (questions 407). */
+  public void bindRoster(Roster next) {
+    this.roster = next;
+  }
+
+  /** Whether an account is linked as someone's alt. */
+  boolean isAlt(PlayerId player) {
+    return roster != null && roster.isAlt(player);
+  }
+
+  /** Whose alt an account is, if it is one. */
+  Optional<PlayerId> mainOf(PlayerId player) {
+    return roster == null ? Optional.empty() : roster.main(player);
+  }
+
+  /** Whether an archive of a player's exists for a season. */
+  CompletableFuture<Boolean> hasArchive(PlayerId player, int season) {
+    return writer.submit(() -> archives.exists(player, season));
+  }
+
+  /**
+   * Whether the only reason a season has no free cell is that its unowned cells have no figure
+   * anchor, so none can be handed out.
+   */
+  boolean lacksFigures(int season) {
+    return freeCells(season).isEmpty()
+        && seasonGalleries(season).stream()
+            .flatMap(g -> g.cells().stream())
+            .anyMatch(c -> c.owner(season).isEmpty() && c.anchor(AnchorType.FIGURE).isEmpty());
+  }
+
+  /**
+   * Whether a player has played enough of a season to earn a cell. An alt never earns one: its
+   * archive opens from its main account's.
+   */
   boolean earnsCell(PlayerRecord record, int season) {
+    if (isAlt(record.id())) {
+      return false;
+    }
     Duration needed = config.get().config().cells().minPlaytime();
     return Optional.ofNullable(record.seasons().get(season))
         .map(play -> play.playTime().compareTo(needed) >= 0)
@@ -838,6 +878,7 @@ public final class HallService {
     }
     Optional<PlayerRecord> record = players.find(player);
     if (record.isEmpty()
+        || isAlt(player)
         || !(earnsCell(record.get(), season) || (archived && !record.get().played(season)))) {
       return Optional.empty();
     }
@@ -892,6 +933,7 @@ public final class HallService {
   private Optional<CellRef> unclaimed(PlayerId player, int season, boolean archived) {
     List<CellRef> free = claimable(season);
     if (free.isEmpty()
+        || isAlt(player)
         || !players
             .find(player)
             .map(r -> earnsCell(r, season) || (archived && !r.played(season)))
@@ -1549,16 +1591,44 @@ public final class HallService {
       platform.players().sendMessage(viewer, messages().get("hof.nothing-archived"));
       return;
     }
+    List<PlayerId> others = roster == null ? List.of() : roster.alts(owner.get());
     var _ =
         writer
-            .submit(() -> archives.read(owner.get(), season))
+            .submit(() -> {
+              List<ArchiveRecord> all = new ArrayList<>();
+              archives.read(owner.get(), season).ifPresent(all::add);
+              for (PlayerId alt : others) {
+                try {
+                  archives.read(alt, season).ifPresent(all::add);
+                } catch (java.io.IOException e) {
+                  // The owner's own still opens.
+                  LOG.error("Can't read an alt's archive for the archive view", e);
+                }
+              }
+              return all;
+            })
             .whenComplete((found, failure) -> {
               if (failure != null) {
                 LOG.error("Can't read an archive for the archive view", failure);
               }
-              Optional<ArchiveRecord> read = failure == null ? found : Optional.empty();
+              List<ArchiveRecord> read = failure == null ? found : List.of();
               platform.scheduler().runGlobal(() -> show(viewer, read, page));
             });
+  }
+
+  /**
+   * Whether a player sees the ender chest sealed with an archive, as it was when it was archived
+   * ({@code cells.showVault}, questions 410).
+   */
+  private boolean seesVault(PlayerId viewer, PlayerId owner) {
+    return switch (config.get().config().cells().showVault()) {
+      case EVERYONE -> true;
+      case OWNER ->
+          viewer.equals(owner)
+              || (roster != null && roster.samePerson(viewer, owner))
+              || (curator != null && curator.mayView(viewer));
+      case NEVER -> false;
+    };
   }
 
   /** Opens the season card of a cell's owner for its gallery's season, as a book. */
@@ -1628,7 +1698,7 @@ public final class HallService {
             platform.scheduler()::runGlobal);
   }
 
-  private void show(PlayerId viewer, Optional<ArchiveRecord> found, int page) {
+  private void show(PlayerId viewer, List<ArchiveRecord> found, int page) {
     if (platform.players().find(viewer).isEmpty()) {
       return;
     }
@@ -1636,7 +1706,7 @@ public final class HallService {
       platform.players().sendMessage(viewer, messages().get("hof.nothing-archived"));
       return;
     }
-    var view = ArchivePages.view(found.get(), messages());
+    var view = ArchivePages.view(found, archive -> seesVault(viewer, archive.player()), messages());
     platform.menus().openPaged(viewer, view, Math.min(page, view.pages().size() - 1));
   }
 
@@ -1645,7 +1715,9 @@ public final class HallService {
       @Override
       public Optional<Position> cell(PlayerId player, int season) {
         Optional<CellRef> cell =
-            ensureArchivedCell(player, season).or(() -> unclaimed(player, season, true));
+            ensureArchivedCell(player, season)
+                .or(() -> unclaimed(player, season, true))
+                .or(() -> mainOf(player).flatMap(main -> cellOf(main, season)));
         Optional<Position> arrival = cell.flatMap(HallService.this::arrival);
         if (arrival.isEmpty()) {
           return arrival;

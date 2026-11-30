@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 
@@ -74,6 +75,7 @@ public final class Awards {
   /** Seasons whose awards are being settled; one at a time per season. */
   private final Set<Integer> settling = new HashSet<>();
 
+  private Predicate<PlayerId> excluded = player -> false;
   private BiConsumer<Integer, Set<PlayerId>> draw = (season, players) -> {};
 
   public Awards(
@@ -91,6 +93,11 @@ public final class Awards {
     this.announcer = announcer;
     this.clock = clock;
     this.serverThread = serverThread;
+  }
+
+  /** Accounts that win nothing: alts (questions 407). Set before awards are worked out. */
+  public void exclude(Predicate<PlayerId> accounts) {
+    this.excluded = accounts;
   }
 
   /** Draws a season's awards in these players' cells, and on the museum's plaque. */
@@ -212,8 +219,10 @@ public final class Awards {
     Optional<SeasonFirst> slayer =
         current.get().firsts(season).stream()
             .filter(f -> f.key().equals(FirstsTracker.DRAGON))
+            .filter(f -> !excluded.test(f.player()))
             .findFirst();
-    List<SeasonAwards.Award> computed = compute(list, found, slayer);
+    List<SeasonAwards.Award> computed =
+        compute(list, found.stream().filter(a -> !excluded.test(a.player())).toList(), slayer);
     Set<PlayerId> counted = new HashSet<>();
     found.forEach(archive -> counted.add(archive.player()));
     if (before.isPresent() && before.get().awards().equals(computed)) {

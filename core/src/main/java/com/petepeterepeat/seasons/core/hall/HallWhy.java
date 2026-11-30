@@ -9,13 +9,13 @@ import com.petepeterepeat.seasons.core.command.CommandSource;
 import com.petepeterepeat.seasons.core.config.ConfigHolder;
 import com.petepeterepeat.seasons.core.message.Message;
 import com.petepeterepeat.seasons.core.message.Messages;
+import com.petepeterepeat.seasons.core.player.PlayerLookup;
 import com.petepeterepeat.seasons.core.player.PlayerRecord;
 import com.petepeterepeat.seasons.core.player.PlayerStore;
 import com.petepeterepeat.seasons.core.port.BlockInfo;
 import com.petepeterepeat.seasons.core.port.Displays;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
-import com.petepeterepeat.seasons.core.port.PlayerRef;
 import com.petepeterepeat.seasons.core.port.Position;
 import com.petepeterepeat.seasons.core.store.SerialWriter;
 import java.util.ArrayList;
@@ -309,8 +309,12 @@ public final class HallWhy {
       String key;
       if (hall.seasonGalleries(season).isEmpty()) {
         key = "hof.why.no-gallery";
+      } else if (hall.isAlt(player)) {
+        key = "hof.why.alt";
       } else if (!hall.earnsCell(record.get(), season)) {
         key = "hof.why.short";
+      } else if (hall.lacksFigures(season)) {
+        key = "hof.why.no-figures";
       } else if (hall.freeCells(season).isEmpty()) {
         key = "hof.why.none-free";
       } else if (hall.ended(season) && record.get().archivedThrough() < season) {
@@ -318,7 +322,16 @@ public final class HallWhy {
       } else {
         key = "hof.why.not-assigned";
       }
-      out.add(messages().get(key, "name", hall.nameOf(player), "season", Integer.toString(season)));
+      out.add(
+          messages()
+              .get(
+                  key,
+                  "name",
+                  hall.nameOf(player),
+                  "season",
+                  Integer.toString(season),
+                  "main",
+                  hall.mainOf(player).map(hall::nameOf).orElse("")));
     }
     return out;
   }
@@ -359,13 +372,7 @@ public final class HallWhy {
   }
 
   private Optional<PlayerId> find(String name) {
-    Optional<PlayerRef> online = platform.players().findByName(name);
-    return online.isPresent()
-        ? Optional.of(online.get().id())
-        : players.all().stream()
-            .filter(r -> r.lastName().equalsIgnoreCase(name))
-            .findFirst()
-            .map(PlayerRecord::id);
+    return new PlayerLookup(platform, players).find(name);
   }
 
   private Messages messages() {

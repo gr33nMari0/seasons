@@ -252,9 +252,35 @@ reprocess:
   restart-empty: "<red><name> carries nothing, so their stuck archive can't be restarted: what it copied would be lost. Check the server log and the archive files first.</red>"
   unknown-flag: "<red>Unknown option <flag>. /season reprocess takes --restart.</red>"
 
+roster:
+  unreadable: "<red>data/roster.json can't be read, so nothing in it is changed. See the server log.</red>"
+  not-saved: "<red>That wasn't saved: <error></red>"
+
+alt:
+  added: "<green><name> is now an alt of <main>: it gets no cell, awards, firsts or place on leaderboards of its own, and its archives open from <main>'s cells.</green>"
+  has-cell: "<yellow><name> still owns <cell>. /hof cell unassign <cell> frees it.</yellow>"
+  itself: "<red><name> can't be its own alt.</red>"
+  main-is-alt: "<red><name> is an alt of <main>: link to <main> instead.</red>"
+  has-alts: "<red><name> has alts of its own: remove those links first.</red>"
+  not-alt: "<red><name> isn't anyone's alt.</red>"
+  removed: "<green><name> is a player of their own again.</green>"
+  none: "<gray>No alts are linked.</gray>"
+  line: "<gray><name>: alt of <main></gray>"
+
+returning:
+  set: "<green>When <name> next logs in, what they carry is archived into Season <season>.</green>"
+  not-over: "<red>Season <season> isn't over.</red>"
+  known: "<red>Seasons already has a record of <name>: what they carry is of the season they last played.</red>"
+  not-set: "<red>No season is set for <name>.</red>"
+  cleared: "<green><name>'s season is no longer set: what they carry is archived into the season /season init recorded.</green>"
+  none: "<gray>No returning player's season is set.</gray>"
+  line: "<gray><name>: Season <season></gray>"
+
 view:
   title: "<name> · Season <season>"
   page: "<gray>Page <page> of <pages></gray>"
+  alt: "<gray><name>, the same player's other account</gray>"
+  ender: "<light_purple><name>'s ender chest, as it was at the season's end</light_purple>"
   previous: "<yellow>Previous page</yellow>"
   next: "<yellow>Next page</yellow>"
 
@@ -358,6 +384,8 @@ hof:
     no-gallery: "<gray>Season <season>: no gallery for that season yet, so <name> has no cell. Run /hof gallery create.</gray>"
     short: "<gray>Season <season>: <name> played less than cells.minPlaytime, so they have no cell.</gray>"
     none-free: "<red>Season <season>: no cell is free for <name>. Make one with /hof cell new.</red>"
+    no-figures: "<red>Season <season>: no cell can be given to <name>: the unowned cells have no figure anchor. Place them with the wand or /hof cell anchor; /hof hall check lists the cells.</red>"
+    alt: "<gray>Season <season>: <name> is an alt of <main>, so they have no cell of their own. Their archive opens from <main>'s.</gray>"
     at-login: "<gray>Season <season>: <name> gets a cell when they next log in and are archived.</gray>"
     not-assigned: "<yellow>Season <season>: <name> has no cell yet. The decorating window deals them, or run /hof cell assign.</yellow>"
   player:
@@ -1701,6 +1729,8 @@ help:
     hof.cell.shrink.options: "[1 to 4] [--all]"
     hof.gallery.shrink.options: "[1 to 4] [--all]"
     subject: "gallery:cell or player"
+    alt: "alt's name or UUID"
+    main: "main account's name or UUID"
     museum: "museum id"
     draft: "draft id"
     choice: "number or name"
@@ -1739,6 +1769,12 @@ help:
     "on": "Put zones in force while setting up, to try them."
     "off": "Only draw zones while setting up."
   season.setup.past: "Say who played a season before Seasons."
+  season.alt.add: "Link an alt to a player's main account."
+  season.alt.remove: "Make an alt a player of their own again."
+  season.alt.list: "List the linked alts."
+  season.returning.set: "Say which season a player away since before Seasons played last."
+  season.returning.clear: "Forget a returning player's season."
+  season.returning.list: "List the returning players whose season is set."
   season.setup.finish: "Finish setting up, once nothing must be fixed."
   season.setup.finish.confirm: "Finish setting up despite warnings."
   season.setup.reopen: "Set up again, while no season has ended. Operators only."

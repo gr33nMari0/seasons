@@ -62,6 +62,7 @@ class UsageChartsTest {
             cells.moveOut(),
             cells.protectShell(),
             cells.placeholder(),
+            cells.showVault(),
             cells.requiredAnchors(),
             cells.kitItem());
     return new SeasonsConfig(

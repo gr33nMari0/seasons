@@ -83,6 +83,7 @@ final class CommandSuggestions implements CommandHelp.Suggestions, CommandHelp.C
           case "cell", "anchor" -> (source, typed) -> cells();
           case "player" ->
               path.contains("swap") ? (source, typed) -> online() : (source, typed) -> players();
+          case "alt", "main" -> (source, typed) -> players();
           case "target" ->
               root.equals("season")
                   ? (source, typed) -> concat(List.of("homecoming"), zones())

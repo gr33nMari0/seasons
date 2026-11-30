@@ -34,6 +34,7 @@ import com.petepeterepeat.seasons.core.player.LoginPlan;
 import com.petepeterepeat.seasons.core.player.LoginService;
 import com.petepeterepeat.seasons.core.player.PlayerRecord;
 import com.petepeterepeat.seasons.core.player.PlayerStore;
+import com.petepeterepeat.seasons.core.player.Roster;
 import com.petepeterepeat.seasons.core.port.Capability;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
@@ -107,7 +108,8 @@ final class SeasonCommands {
       HallService hall,
       java.util.function.LongSupplier petsWaiting,
       java.util.function.Supplier<MapPublisher.Status> map,
-      AuditLog audit) {}
+      AuditLog audit,
+      Roster roster) {}
 
   SeasonCommands(
       Platform platform,
@@ -348,7 +350,8 @@ final class SeasonCommands {
    */
   private Optional<Message> archiveStatus(PlayerId player, SeasonState current) {
     Optional<PlayerRecord> record = services.players().find(player);
-    if (LoginPlan.decide(record, true, current) instanceof LoginPlan.Plan.Archive waiting) {
+    if (LoginPlan.decide(record, true, current, services.roster().returning(player))
+        instanceof LoginPlan.Plan.Archive waiting) {
       return Optional.of(
           messages().get("info.archive-waiting", "season", Integer.toString(waiting.season())));
     }
@@ -757,7 +760,11 @@ final class SeasonCommands {
     }
     PlayerRef online = player.get();
     LoginPlan.Plan plan =
-        LoginPlan.decide(services.players().find(online.id()), true, seasons.state().get());
+        LoginPlan.decide(
+            services.players().find(online.id()),
+            true,
+            seasons.state().get(),
+            services.roster().returning(online.id()));
     if (!(plan instanceof LoginPlan.Plan.Archive target)) {
       source.reply(messages.get("archive.nothing", "name", online.name()));
       return;

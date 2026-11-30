@@ -61,6 +61,7 @@ Hall of Fame cells: who gets one, and how visitors get in.
 | `cells.moveOut` | `false` | false: nobody is ever moved out of a cell; a shutting gate waits until the cell is empty, and a bounds cell only refuses entry at its edge. true: they are moved to the gallery's entry. |
 | `cells.protectShell` | `true` | true: where a cell's bounds take in its walls, floor or roof (selected from outside rather than inside), its owner can't break them while decorating; only builders can. |
 | `cells.placeholder` | `true` | true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one. |
+| `cells.showVault` | `never` | Who sees the ender chest sealed with an archive, view-only and as it was when it was archived, as an extra page of its cell's archive view: never, owner (and curators) or everyone. The items stay in the owner's vault. One of `never`, `owner`, `everyone`. |
 | `cells.requiredAnchors` | `[figure, archive, plaque, entry]` | What every cell should have before it locks: figure, archive, plaque or entry. Owners are reminded of what's missing (/hof kit places it), and a trophy anchor too once they have an award or a first. Anything in the cell already, from a template or placed by an admin, counts. |
 | `cells.kitItem` | `brush` | The item /hof kit gives owners while they decorate, taken back when they leave their cell. |
 

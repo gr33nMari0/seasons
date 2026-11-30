@@ -47,6 +47,7 @@ public final class LoginService implements Sessions {
   private final java.util.Set<PlayerId> retrying = ConcurrentHashMap.newKeySet();
   private final java.util.Set<PlayerId> waiting = ConcurrentHashMap.newKeySet();
   private @org.jspecify.annotations.Nullable ScheduledTask sweep;
+  private @org.jspecify.annotations.Nullable Roster roster;
 
   /** How long a pending player waits before their archive is tried again (security review H2). */
   public static final Duration RETRY = Duration.ofSeconds(10);
@@ -82,6 +83,11 @@ public final class LoginService implements Sessions {
    */
   private void retryLater(PlayerId player) {
     waiting.add(player);
+  }
+
+  /** Where the seasons of players without a record come from (questions 408). */
+  public void bind(Roster next) {
+    this.roster = next;
   }
 
   /** Every {@link #RETRY}: runs again the login plan of each pending player not already running. */
@@ -196,7 +202,29 @@ public final class LoginService implements Sessions {
     }
     SeasonState current = found.get();
     PlayerId id = player.id();
-    LoginPlan.Plan plan = LoginPlan.decide(store.find(id), playedBefore, current);
+    LoginPlan.Plan plan =
+        LoginPlan.decide(
+            store.find(id),
+            playedBefore,
+            current,
+            roster == null ? java.util.OptionalInt.empty() : roster.returning(id));
+    if (plan instanceof LoginPlan.Plan.Archive archive
+        && store.find(id).isEmpty()
+        && roster != null
+        && roster.returning(id).isEmpty()) {
+      // Kept until it goes through: their record, made below, doesn't say they played it.
+      var _ =
+          roster
+              .setReturning(id, archive.season())
+              .exceptionally(e -> {
+                LOG.error(
+                    "Can't note that {} is archived into Season {}",
+                    player.name(),
+                    archive.season(),
+                    e);
+                return null;
+              });
+    }
     SeasonsLog.debug(DebugArea.ARCHIVE, "{} logged in: {}", player.name(), plan);
     PlayerRecord record = store.getOrCreate(id, player.name()).withName(player.name());
     if (isPlaying(current.phase()) && !(plan instanceof LoginPlan.Plan.Archive)) {
@@ -247,6 +275,15 @@ public final class LoginService implements Sessions {
                       || outcome instanceof Archiver.Outcome.AlreadyArchived;
               if (!archived) {
                 return CompletableFuture.completedFuture(outcome);
+              }
+              if (roster != null && roster.returning(id).isPresent()) {
+                var _ =
+                    roster
+                        .clearReturning(id)
+                        .exceptionally(e -> {
+                          LOG.error("Can't clear {}'s season in the roster", id, e);
+                          return null;
+                        });
               }
               CompletableFuture<?> moved =
                   archive.thenEnter()

@@ -85,6 +85,8 @@ import com.petepeterepeat.seasons.core.player.FurthestTracker;
 import com.petepeterepeat.seasons.core.player.LoginService;
 import com.petepeterepeat.seasons.core.player.PlayerRecord;
 import com.petepeterepeat.seasons.core.player.PlayerStore;
+import com.petepeterepeat.seasons.core.player.Roster;
+import com.petepeterepeat.seasons.core.player.RosterCommands;
 import com.petepeterepeat.seasons.core.player.SeasonEntry;
 import com.petepeterepeat.seasons.core.port.Milestones;
 import com.petepeterepeat.seasons.core.port.Platform;
@@ -291,6 +293,8 @@ public final class Seasons implements SeasonsApi {
     } catch (RuntimeException e) {
       LOG.error("Can't read the player records", e);
     }
+    Roster roster = new Roster(world.resolve("data/roster.json"), writer);
+    roster.load();
     ArchiveFiles archives = new ArchiveFiles(world.resolve("data/archives"));
     VaultFiles vaults = new VaultFiles(world.resolve("data/vaults"));
     AuditLog audit = new AuditLog(world.resolve("audit"), writer, clock);
@@ -327,6 +331,7 @@ public final class Seasons implements SeasonsApi {
             audit,
             RandomGenerator.getDefault());
     hallService = halls;
+    halls.bindRoster(roster);
     halls.hallFile(loader.hallFile());
     HallAudit hallAudit = new HallAudit(audit, clock);
     HallVisits visiting =
@@ -543,6 +548,7 @@ public final class Seasons implements SeasonsApi {
     seasons.onEnding(museum::seasonEnded);
     archiver.ifPresent(a -> a.bind(seasons::state));
     Awards awarding = new Awards(config, archives, writer, seasons, announcer, clock, serverThread);
+    awarding.exclude(roster::isAlt);
     awarding.bind((season, winners) -> {
       for (PlayerId player : winners) {
         var _ = renderer.render(player, season);
@@ -563,6 +569,7 @@ public final class Seasons implements SeasonsApi {
             museumFiles,
             audit,
             writer);
+    apiService.exclude(roster::isAlt);
     api = apiService;
     zoning.onEntered(apiService::zoneEntered);
     archiver.ifPresent(a ->
@@ -673,6 +680,7 @@ public final class Seasons implements SeasonsApi {
                 platform.scheduler(),
                 clock,
                 pets::loggedIn));
+    login.ifPresent(l -> l.bind(roster));
     login.ifPresent(LoginService::start);
     loginService = login.orElse(null);
     Tripwire wire =
@@ -690,7 +698,7 @@ public final class Seasons implements SeasonsApi {
               seasons.addFirst(first);
               museum.redrawBoards(first.season());
             },
-            hold::isHeld,
+            player -> hold.isHeld(player) || roster.isAlt(player),
             config,
             announcer,
             clock);
@@ -727,7 +735,8 @@ public final class Seasons implements SeasonsApi {
                 halls,
                 pets::waiting,
                 maps::status,
-                audit));
+                audit,
+                roster));
     commands = built;
     halls.bindLaunch(player ->
         built.launch(
@@ -1021,6 +1030,17 @@ public final class Seasons implements SeasonsApi {
               }
             });
     nodes.add(setupCommands.node());
+    nodes.addAll(
+        new RosterCommands(
+                platform,
+                config,
+                roster,
+                players,
+                halls,
+                seasons::state,
+                audit,
+                SeasonService.ADMIN_PERMISSION)
+            .nodes());
     setupLeft = setupCommands::left;
     built.bindHelp(help);
     platform.commands().register(help.decorate(built.root(nodes), suggestions), List.of("seasons"));

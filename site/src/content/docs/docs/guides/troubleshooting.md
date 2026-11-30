@@ -39,6 +39,8 @@ A mount that is already gone is in a backup taken after its rider left and befor
 
 `/season end --dry-run` reports a shortfall. Add cells (`/hof cell row`, `/hof stamp`), or set `cells.minPlaytime` so people who barely played don't take one. A player archived without a free cell keeps their archive; give them a cell and run `/hof restore <player> <season>` to draw it.
 
+If it says the unowned cells have no figure anchor, the cells exist but none can be given out: place a figure anchor in each with the wand or `/hof cell anchor`. `/hof hall check` lists them.
+
 ## A player who came back late has no cell or figure
 
 Players who played before you installed Seasons and ran `/season init`, and who were away from then until the season ended, are archived when they next log in. Since 1.4.1 they also get a free cell in that season's gallery, and their figure is drawn there, whether they come back during the Intermission or after the next launch. On 1.4.0 they were archived without a cell: give them one with `/hof cell assign <cell> <player>`, then `/hof restore <player> <season>`.

@@ -236,6 +236,13 @@ final class PaperPlayers implements Players {
   }
 
   @Override
+  public Optional<PlayerId> knownByName(String name) {
+    return Optional.ofNullable(server.getOfflinePlayerIfCached(name))
+        .filter(p -> p.hasPlayedBefore() || p.isOnline())
+        .map(p -> new PlayerId(p.getUniqueId()));
+  }
+
+  @Override
   public CompletableFuture<Boolean> teleportSafely(PlayerId id, Position destination) {
     Optional<Player> found = player(id);
     Optional<World> world = PaperPositions.world(destination.dimension());

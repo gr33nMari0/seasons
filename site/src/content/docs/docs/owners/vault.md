@@ -17,6 +17,22 @@ Ender chests count as old-world storage. At the end of a season each player's en
 
 Each withdrawal is a transaction: the item comes off the record, the record is saved, then the item is given. If the give fails (a full inventory), the removal is rolled back. The menu never moves items itself, and nothing can be put in. A player with vaults from several seasons sees one page per season.
 
+## Showing it in the Hall
+
+`cells.showVault` adds the ender chest sealed with each archive to its cell's archive view, as an extra page:
+
+| Value | Who sees it |
+| --- | --- |
+| `never` (default) | Nobody |
+| `owner` | The owner, from any of their linked accounts, and curators |
+| `everyone` | Every visitor |
+
+```
+/season config set cells.showVault owner
+```
+
+The page is view-only and shows the ender chest as it was when the season ended, even after its owner takes items out. It works for seasons already archived under the `vault` policy. Ask your players before choosing `everyone`.
+
 ## Policies
 
 `resets.enderChest` decides what happens to ender chests at archiving:

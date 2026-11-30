@@ -38,6 +38,20 @@ public final class LoginPlan {
 
   public static Plan decide(
       Optional<PlayerRecord> record, boolean playedBefore, SeasonState state) {
+    return decide(record, playedBefore, state, OptionalInt.empty());
+  }
+
+  /**
+   * The same, for a player whose last season may be known though Seasons never saw them play it.
+   *
+   * @param returning the season a player Seasons had no record of played last, if an admin said or
+   *     an earlier login settled on it (questions 408)
+   */
+  public static Plan decide(
+      Optional<PlayerRecord> record,
+      boolean playedBefore,
+      SeasonState state,
+      OptionalInt returning) {
     int current = state.season();
     boolean launched = state.launchedAt().isPresent();
     boolean between = isBetweenSeasons(state.phase());
@@ -54,9 +68,17 @@ public final class LoginPlan {
               .filter(season -> finished(season, state))
               .mapToInt(Integer::intValue)
               .max();
+      if (target.isEmpty()
+          && r.seasonEntered() == 0
+          && returning.isPresent()
+          && r.archivedThrough() < returning.getAsInt()
+          && finished(returning.getAsInt(), state)) {
+        // Their first archive didn't go through: their record was made before it.
+        target = returning;
+      }
     } else if (playedBefore && state.initSeason().isPresent()) {
       // Played before Seasons recorded anything: they played the season /season init recorded.
-      int init = state.initSeason().get();
+      int init = returning.orElse(state.initSeason().get());
       if (finished(init, state)) {
         target = OptionalInt.of(init);
       }

@@ -78,6 +78,14 @@ public interface Players {
   Optional<String> knownName(PlayerId id);
 
   /**
+   * A player the server remembers by name, ignoring case, even before Seasons was installed. Never
+   * asks anyone else, so one it has forgotten is found by their UUID alone.
+   */
+  default Optional<PlayerId> knownByName(String name) {
+    return Optional.empty();
+  }
+
+  /**
    * Teleports an online player safely: dismounts them, stops elytra flight, resets velocity, fall
    * distance and fire, closes menus and loads the destination chunk first, crossing dimensions if
    * needed. Completes with false if they couldn't be moved.

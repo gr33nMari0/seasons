@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.petepeterepeat.seasons.core.FakeItems;
 import com.petepeterepeat.seasons.core.config.SeasonsConfig.EnderChestPolicy;
+import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.AdvancementSnapshot;
 import com.petepeterepeat.seasons.core.port.Experience;
 import com.petepeterepeat.seasons.core.port.NeutralItem;
@@ -61,6 +62,36 @@ class ArchivePagesTest {
         .hasSize(3)
         .element(1)
         .isEqualTo(List.of(stone));
+  }
+
+  @Test
+  void aSealedEnderChestAndAnAltsArchiveFollowForThoseWhoMaySeeThem() {
+    ArchiveRecord mine = archive(EnderChestPolicy.VAULT, List.of());
+    ArchiveRecord alt = archive(EnderChestPolicy.VAULT, List.of());
+    Messages messages = Messages.defaults();
+
+    assertThat(ArchivePages.view(List.of(mine), one -> false, messages).pages()).hasSize(1);
+    PagedView both =
+        ArchivePages.view(List.of(mine, alt), one -> one.player().equals(mine.player()), messages);
+
+    assertThat(both.pages()).hasSize(3);
+    assertThat(both.pages().get(1)).isEqualTo(mine.inventory().enderChest());
+    assertThat(both.pageLabels().stream().map(Messages::plain).toList())
+        .satisfiesExactly(
+            first -> assertThat(first).isEqualTo("Page 1 of 3"),
+            ender -> assertThat(ender).contains("Page 2 of 3", "Viewer's ender chest"),
+            other -> assertThat(other).contains("Page 3 of 3", "other account"));
+    // Kept, it is in the owner's own ender chest; archived, it has its page already.
+    assertThat(
+            ArchivePages.view(
+                    List.of(archive(EnderChestPolicy.KEEP, List.of())), one -> true, messages)
+                .pages())
+        .hasSize(1);
+    assertThat(
+            ArchivePages.view(
+                    List.of(archive(EnderChestPolicy.ARCHIVE, List.of())), one -> true, messages)
+                .pages())
+        .hasSize(2);
   }
 
   @Test
