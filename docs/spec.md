@@ -490,6 +490,9 @@ Ender chests count as old-world storage, so they are sealed at rollover and open
 - A gallery of kind `museum`: trophy anchors, no owners, display-only forever.
 - `/museum add <anchor> [label]` takes the op's held item into the store and renders it as an item display with a plaque line (label, season, credit).
 - `/museum remove <anchor>` returns the item to the op, with an audit entry.
+- Museums are set up by command (M11) and belong to no season: `/hof museum create`, `plinth add`, `plinth egg`, `board` and `tour`, and `/hof gallery kind` converts a gallery none of whose cells is owned. A museum can stand anywhere: it counts as Hall for protection, no zone applies in it, and `/hof hall check` only notes that it doesn't touch the hub.
+- `/museum [id]` visits a museum's entry with `/hof`'s entry checks, `list` lists them and `leave` is `/hof leave`; a link can lead to `museum [id]` (M11).
+- Clicking a plinth shows its item view-only with its whole tooltip; sneak-clicking it, or its plaque, its card: label, season, who it came from and its story (`/museum story`). A tour is numbered floating links from plinth to plinth. A board lists a season's firsts and awards as text and holds no items (M11).
 - **Dragon egg wall.** One trophy anchor per season, tagged `egg`. At season end Seasons shows a display egg there with the plaque "Season 3 · slain by Taran". The real egg stays with its winner, in their archive if they carried it.
 - First use at TheRanch: move the original dragon egg from Harryz101's ender chest onto the first egg plinth before the rollover. Otherwise it gets sealed in his vault.
 
@@ -768,6 +771,7 @@ Players get a handful of commands, plus four web commands with the Seasons Web a
 | `/hof leave` | `seasons.hof.visit` | Return to the saved position, with return safety |
 | `/hof swap <player>` | `seasons.hof.swap` | Swap cells during the decorating window; both players run it within 60 s |
 | `/hof claim [cell]` | `seasons.hof.claim` | Claim a free cell, only when the gallery uses `claim` assignment |
+| `/museum [id]` / `list` / `leave` | `seasons.hof.visit` | Visit a museum, list them, or go back (M11) |
 | `/hof kit` | `seasons.hof.kit` | Place your figure, plaque, archive and entry in your own cell while you decorate (M11) |
 | `/hof gate open\|shut` | `seasons.hof.gate` | Open or shut the gate of your own cell (access mode `gate`) |
 | `/vault` | `seasons.vault` | View, or after Homecoming withdraw from, your ender vault |
@@ -874,7 +878,9 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/hof cell render <cell>` / `placeholder <cell> <player\|none>` / `card <cell> [edit\|clear]` | Draw one cell now; a placeholder by hand; an imported or placeholder cell's card (M11) |
 | `/hof reconcile [gallery]` | Check and repair displays now |
 | `/hof restore <player> <season>` | Re-render one player's displays |
-| `/museum add <anchor> [label]` / `remove <anchor>` | Manage museum trophies and egg plinths |
+| `/museum add <anchor> [label]` / `remove <anchor>` / `story <anchor> [text]` | Manage museum trophies, egg plinths and their stories |
+| `/hof museum create <id>` / `plinth add <museum> [position]` / `plinth egg <museum> <season> [position]` / `board <museum> <season> [position\|none]` / `tour <museum> [plinths\|off]` | Set up a museum (M11) |
+| `/hof gallery kind <gallery> season\|museum\|legacy [season]` | Convert a gallery; refused while it has owned cells (M11) |
 
 **Curation** (`seasons.curate.*`: never granted to players; ops by default)
 

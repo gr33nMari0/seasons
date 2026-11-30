@@ -4,6 +4,8 @@ package com.petepeterepeat.seasons.core;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.petepeterepeat.seasons.core.announce.Webhooks;
+import com.petepeterepeat.seasons.core.event.Decision;
+import com.petepeterepeat.seasons.core.event.Intent;
 import com.petepeterepeat.seasons.core.map.MapPublisher;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.Capabilities;
@@ -311,7 +313,8 @@ class MuseumTest {
     run("/season end --now");
 
     assertThat(shown("egg-s3"))
-        .isEqualTo(new Shown(Optional.of(EGG), Optional.of("Season 3 · slain by Pat")));
+        .isEqualTo(
+            new Shown(Optional.of(EGG), Optional.of("Season 3 · slain by PatDragon slayer: Pat")));
     // Season 2 had no slayer.
     assertThat(shown("egg-s2")).isEqualTo(new Shown(Optional.empty(), Optional.empty()));
   }
@@ -406,7 +409,7 @@ class MuseumTest {
               .isEqualTo(Position.of("minecraft:overworld", 207.5, -58.5, 305.5));
           assertThat(fake.items.get(e.getKey())).isEqualTo(EGG);
         });
-    assertThat(shown("wall").plaque()).contains("Season 3 · slain by Pat");
+    assertThat(shown("wall").plaque()).contains("Season 3 · slain by PatDragon slayer: Pat");
     assertThat(fake.displays.values())
         .filteredOn(d -> d.tag().equals("museum/wall/0/plaque"))
         .singleElement()
@@ -422,5 +425,104 @@ class MuseumTest {
       // As the server stopping dead.
     }
     assertThat(halted).as("the crash point was reached").isTrue();
+  }
+
+  private List<String> hofAs(PlayerRef player, String command) {
+    TestSource source = new TestSource(Optional.of(player.id()));
+    TestCommands.run(
+        fake.commands.stream().filter(c -> c.name().equals("hof")).findFirst().orElseThrow(),
+        source,
+        command);
+    return source.text();
+  }
+
+  @Test
+  void aMuseumIsMadeByCommandWithPlinthsEggsBoardsAndATour() {
+    start();
+    run("/season init 2");
+    PlayerRef peter = fake.join("Peter");
+    fake.player(peter).position = Position.of("minecraft:overworld", 500, 64, 500);
+    assertThat(hofAs(peter, "/hof museum create trophies"))
+        .anyMatch(l -> l.startsWith("Created museum trophies."));
+    assertThat(hofAs(peter, "/hof museum plinth add trophies 505 65 505"))
+        .containsExactly("Give museum trophies bounds first: /hof gallery bounds trophies.");
+    hofAs(peter, "/hof gallery bounds trophies 490 60 490 530 80 530");
+    hofAs(peter, "/hof gallery entry trophies 491 64 491");
+    assertThat(hofAs(peter, "/hof museum plinth add trophies 505 65 505"))
+        .anyMatch(l -> l.startsWith("Added plinth trophies:p1 at 505, 65, 505."));
+    assertThat(hofAs(peter, "/hof museum plinth add trophies 505 66 505"))
+        .containsExactly("Cell trophies:p2 would overlap trophies:p1.");
+    assertThat(hofAs(peter, "/hof museum plinth egg trophies 2 510 65 505"))
+        .anyMatch(l -> l.startsWith("Added Season 2's egg plinth trophies:egg-s2"));
+    assertThat(hofAs(peter, "/hof museum plinth egg trophies 2 515 65 505"))
+        .containsExactly("Season 2 has an egg plinth already.");
+    assertThat(hofAs(peter, "/hof museum board trophies 2 520 66 520"))
+        .anyMatch(l -> l.startsWith("Added a board of Season 2's firsts and awards"));
+    assertThat(fake.displays.values()).anyMatch(d -> d.tag().equals("trophies/board-s2/0/plaque"));
+
+    assertThat(hofAs(peter, "/hof museum tour trophies"))
+        .containsExactly("Museum trophies's tour has 2 stops.");
+    assertThat(hofAs(peter, "/hof link list")).anyMatch(l -> l.contains("tour-trophies-1-on"));
+    assertThat(hofAs(peter, "/hof museum tour trophies off"))
+        .containsExactly("Museum trophies has no tour now.");
+    assertThat(hofAs(peter, "/hof link list")).noneMatch(l -> l.contains("tour-trophies"));
+    assertThat(hofAs(peter, "/hof museum board trophies 2 none"))
+        .containsExactly("Removed Season 2's board from trophies.");
+    assertThat(fake.displays.values()).noneMatch(d -> d.tag().contains("board-s2"));
+
+    // With an egg plinth it can't be anything else; without one it can.
+    assertThat(hofAs(peter, "/hof gallery kind trophies season 4"))
+        .containsExactly("trophies has egg plinths or boards: remove them first.");
+    hofAs(peter, "/hof cell remove trophies:egg-s2");
+    assertThat(hofAs(peter, "/hof gallery kind trophies season"))
+        .anyMatch(l -> l.startsWith("Say which season"));
+    assertThat(hofAs(peter, "/hof gallery kind trophies season 4"))
+        .containsExactly("Gallery trophies is a season gallery for Season 4 now.");
+    hofAs(peter, "/hof cell assign trophies:p1 Peter");
+    assertThat(hofAs(peter, "/hof gallery kind trophies museum"))
+        .containsExactly("Cell trophies:p1 has an owner, so trophies's kind stays.");
+  }
+
+  @Test
+  void aPlinthShowsItsItemAndSneakingItsStory() throws IOException {
+    PlayerRef peter = withMuseum();
+    as(peter, "/museum add museum:core Heavy core");
+    assertThat(as(peter, "/museum story museum:core Found under the first trial chamber."))
+        .containsExactly("Plinth museum:core tells its story.");
+    Position under = Position.of("minecraft:overworld", 211, -60, 305);
+    assertThat(fake.handler.decide(new Intent.UseBlock(peter.id(), under, true)))
+        .isInstanceOf(Decision.Deny.class);
+    assertThat(fake.copies.getLast().items()).contains(Optional.of(CORE));
+    fake.handler.decide(new Intent.UseBlock(peter.id(), under, true, true, true, false));
+    assertThat(
+            fake.player(peter).books.getLast().stream()
+                .flatMap(List::stream)
+                .map(Messages::plain)
+                .toList())
+        .contains("Heavy core", "Season 2 · from Peter", "Found under the first trial chamber.");
+    assertThat(as(peter, "/museum story museum:core"))
+        .containsExactly("Plinth museum:core tells no story now.");
+    // An egg plinth with nothing to show yet says so.
+    int opened = fake.copies.size();
+    fake.handler.decide(
+        new Intent.UseBlock(peter.id(), Position.of("minecraft:overworld", 203, -60, 305), true));
+    assertThat(fake.copies).hasSize(opened);
+  }
+
+  @Test
+  void museumVisitsListAndChooseOne() throws IOException {
+    PlayerRef peter = withMuseum();
+    assertThat(as(peter, "/museum list")).contains("• museum: 3 plinths");
+    assertThat(as(peter, "/museum nowhere"))
+        .containsExactly("There is no museum nowhere. /museum list shows them.");
+    fake.player(peter).position = Position.of("minecraft:overworld", 201, -60, 303);
+    assertThat(as(peter, "/museum")).anyMatch(l -> l.contains("has no entry yet"));
+    hofAs(peter, "/hof gallery entry museum 201 -60 301");
+    assertThat(as(peter, "/museum")).isEmpty();
+    assertThat(fake.sent.stream().map(sent -> Messages.plain(sent.message())).toList())
+        .last()
+        .isEqualTo("Welcome to the Hall of Fame. /hof leave takes you back.");
+    assertThat(fake.player(peter).position.blockX()).isEqualTo(201);
+    assertThat(fake.player(peter).position.blockZ()).isEqualTo(301);
   }
 }

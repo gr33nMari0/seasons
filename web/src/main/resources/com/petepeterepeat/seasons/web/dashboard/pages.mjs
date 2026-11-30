@@ -114,12 +114,14 @@ export function museum (app) {
             el('strong', {}, t.label ?? text?.title ?? t.anchor),
             text ? el('span', { class: 'kind' }, text.kind ?? (t.label ? text.title : null)) : null,
             text && text.details.length ? el('span', { class: 'details' }, text.details.join(', ')) : null,
-            el('span', { class: 'quiet' }, app.t('museum.trophy-line', { season: t.season, credit: t.credit }))))
+            el('span', { class: 'quiet' }, app.t('museum.trophy-line', { season: t.season, credit: t.credit })),
+            t.story ? el('p', { class: 'story' }, t.story) : null))
       })),
       eggs.length
         ? [el('h3', {}, app.t('museum.eggs')),
             el('ul', { class: 'eggs' }, eggs.map((e) => el('li', {}, icon('egg'),
-              app.t('museum.egg', { season: e.season, name: e.slayer.name }))))]
+              el('div', {}, app.t('museum.egg', { season: e.season, name: e.slayer.name }),
+                e.story ? el('p', { class: 'story' }, e.story) : null))))]
         : null)
   }
   return { node, refresh }

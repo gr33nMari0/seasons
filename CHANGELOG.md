@@ -11,10 +11,14 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 - Placeholder figures: a player not archived yet has a figure in their skin and an "Arriving soon" plaque in their cell until they log in (`cells.placeholder`). `/hof cell placeholder` shows one for someone who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
 - `/hof why <cell|player>` says which step drawing a cell lacks and what to run, `/hof player <name>` lists a player's cells across seasons, and `/hof cell render <cell>` draws one cell now.
 - `/hof kit` (`seasons.hof.kit`): while they decorate, owners place and move their own figure, plaque, archive and entry, with a preview of their figure only they see. `cells.requiredAnchors` lists what they are reminded of before the cell locks.
+- Museums by command: `/hof museum create`, `plinth add`, `plinth egg`, `board` and `tour`, and `/hof gallery kind` turns a gallery into a museum or back. A museum can stand anywhere, and `/hof hall check` no longer warns about one that doesn't touch the hub.
+- `/museum [id]` visits a museum, `/museum list` lists them and `/museum leave` goes back; links can lead to `museum [id]`. Clicking a plinth shows its item with its whole tooltip, and sneaking its card with the story `/museum story` gives it. The dashboard's museum page tells the stories.
+- Seasons API 1.6: the story of each museum trophy and egg.
 - Admins are told when a player back after the season ended is given a cell.
 
 ### Fixed
 
+- An egg plinth's plaque lists the season's awards once they are worked out, instead of keeping the text it had when the season ended.
 - An empty list in config.yml is kept as empty instead of being read as the default.
 - A crafting grid or a similar menu closing in the Hall into a full inventory no longer loses what doesn't fit: it goes on the player's Returned page.
 

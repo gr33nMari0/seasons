@@ -123,7 +123,13 @@ class ApiReferenceTest {
             .withFirst(new SeasonFirst(2, FirstsTracker.DRAGON, "", alex, "Alex", T))
             .withFirst(new SeasonFirst(3, FirstsTracker.DRAGON, "", sam, "Sam", T));
     MuseumView museum =
-        ApiReference.museum(Map.of(core.anchor(), core), a -> Optional.empty(), Optional.of(now));
+        ApiReference.museum(
+            Map.of(core.anchor(), core),
+            a -> Optional.empty(),
+            Map.of(core.anchor(), "Found in a trial chamber."),
+            List.of(),
+            Optional.of(now));
+    assertThat(museum.trophies().getFirst().story()).contains("Found in a trial chamber.");
     assertThat(museum.trophies())
         .singleElement()
         .satisfies(t -> {

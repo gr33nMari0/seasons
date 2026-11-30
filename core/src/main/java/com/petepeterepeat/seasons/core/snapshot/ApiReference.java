@@ -125,6 +125,8 @@ public final class ApiReference {
   public static MuseumView museum(
       Map<String, MuseumFiles.Trophy> trophies,
       Function<String, Optional<NeutralItem>> items,
+      Map<String, String> stories,
+      Collection<com.petepeterepeat.seasons.core.hall.Gallery> galleries,
       Optional<SeasonState> state) {
     List<MuseumView.Trophy> shown = new ArrayList<>();
     trophies.values().stream()
@@ -133,18 +135,47 @@ public final class ApiReference {
           Optional<ArchiveView.ItemView> item =
               items.apply(t.anchor()).flatMap(i -> ItemText.describe("museum", i));
           shown.add(
-              new MuseumView.Trophy(t.anchor(), t.label(), t.season(), t.credit(), t.at(), item));
+              new MuseumView.Trophy(
+                  t.anchor(),
+                  t.label(),
+                  t.season(),
+                  t.credit(),
+                  t.at(),
+                  item,
+                  Optional.ofNullable(stories.get(t.anchor()))));
         });
     List<MuseumView.Egg> eggs = new ArrayList<>();
     for (SeasonFirst first : state.map(SeasonState::firsts).orElse(List.of())) {
       if (first.key().equals(FirstsTracker.DRAGON) && ended(first.season(), state)) {
         eggs.add(
             new MuseumView.Egg(
-                first.season(), new PlayerName(first.player().uuid(), first.name()), first.at()));
+                first.season(),
+                new PlayerName(first.player().uuid(), first.name()),
+                first.at(),
+                eggStory(galleries, stories, first.season())));
       }
     }
     eggs.sort(Comparator.comparingInt(MuseumView.Egg::season));
     return new MuseumView(shown, eggs);
+  }
+
+  /** The story told at the plinth of a season's egg, if it has one. */
+  private static Optional<String> eggStory(
+      Collection<com.petepeterepeat.seasons.core.hall.Gallery> galleries,
+      Map<String, String> stories,
+      int season) {
+    for (com.petepeterepeat.seasons.core.hall.Gallery gallery : galleries) {
+      for (com.petepeterepeat.seasons.core.hall.Cell cell : gallery.cells()) {
+        boolean egg =
+            cell.anchors().stream()
+                .anyMatch(a -> a.egg().isPresent() && a.egg().getAsInt() == season);
+        String story = stories.get(gallery.id() + ":" + cell.id());
+        if (egg && story != null) {
+          return Optional.of(story);
+        }
+      }
+    }
+    return Optional.empty();
   }
 
   /** An audit entry without its details. */

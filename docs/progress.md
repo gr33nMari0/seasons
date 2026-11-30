@@ -678,3 +678,13 @@ H2's placeholders, cell CRUD and `/hof why`, H3 and H5; readings 387 to 391.
 | No dropping as installed or in a wing; with trading on, dropped in the hub and picked up by another; left at the countdown, given back, and nothing dropped after | `m11-exchange.mjs`; unit: `HallPolicyTest` (Homecoming, rolled off, restarts, quitting, the Returned page) |
 | A placeholder for an owner away at the end, bare; `/hof why` and `/hof player`; its card; the login swaps it for one real figure in their gear | `m11-placeholder.mjs`; unit: `HallPolicyTest` (off, by hand, cards, each missing step) |
 | `/hof kit` only in the owner's own cell while decorating; the reminders; the preview; moving the figure and placing a missing archive; refused in another cell; taken back on leaving | `m11-cell-kit.mjs`; unit: `HallPolicyTest` |
+
+### Part 2: the museum (branch `m11-museum`)
+
+M1 to M3; readings 392 and 393.
+
+| Scenario | Test |
+| --- | --- |
+| A museum made by command away from the hub, with a plinth, an egg plinth, a board and a tour; `/museum` with the bed check, its list and `/museum leave`; a plinth's view with nothing to take and its card; `/hof gallery kind` both ways; a link to the museum | `m11-museum.mjs`; unit: `MuseumTest` (refusals, stories, the tour's links, boards, kinds, visits), `ApiReferenceTest` (stories) |
+
+Also fixed: an egg plinth's plaque kept the text it had at the season's end and never gained the awards.

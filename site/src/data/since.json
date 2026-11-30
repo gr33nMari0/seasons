@@ -186,7 +186,17 @@
     "/hof cell placeholder": "1.6.0",
     "/hof cell card": "1.6.0",
     "/hof cell card edit": "1.6.0",
-    "/hof cell card clear": "1.6.0"
+    "/hof cell card clear": "1.6.0",
+    "/museum": "1.6.0",
+    "/museum list": "1.6.0",
+    "/museum leave": "1.6.0",
+    "/museum story": "1.6.0",
+    "/hof gallery kind": "1.6.0",
+    "/hof museum create": "1.6.0",
+    "/hof museum plinth add": "1.6.0",
+    "/hof museum plinth egg": "1.6.0",
+    "/hof museum board": "1.6.0",
+    "/hof museum tour": "1.6.0"
   },
   "permissions": {
     "seasons.info": "1.0.0",

@@ -107,7 +107,9 @@ public final class HallCheck {
       String id = gallery.id();
       if (gallery.bounds().isEmpty()) {
         found.add(messages.get("hof.check.no-bounds", "gallery", id));
-      } else if (hall.hub().isPresent() && !joined.contains(id)) {
+      } else if (hall.hub().isPresent()
+          && !joined.contains(id)
+          && gallery.kind() != Gallery.Kind.MUSEUM) {
         found.add(messages.get("hof.check.apart", "gallery", id));
       }
       if (gallery.kind() == Gallery.Kind.LEGACY) {
@@ -241,6 +243,15 @@ public final class HallCheck {
       }
     }
     List<Message> counts = new ArrayList<>();
+    // A museum can be anywhere (M11 plan, M1): noted, not found wanting.
+    for (Gallery gallery : sorted) {
+      if (gallery.kind() == Gallery.Kind.MUSEUM
+          && gallery.bounds().isPresent()
+          && hall.hub().isPresent()
+          && !joined.contains(gallery.id())) {
+        counts.add(messages.get("hof.check.museum-apart", "gallery", gallery.id()));
+      }
+    }
     for (Gallery gallery : sorted) {
       int season = gallery.season();
       long free = gallery.cells().stream().filter(c -> c.owner(season).isEmpty()).count();

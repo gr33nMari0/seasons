@@ -210,6 +210,18 @@ public final class HallVisits {
     enter(player, destination.get(), true, true);
   }
 
+  /** {@code /museum}: to a museum's entry, as {@code /hof <season>} goes to a gallery's (M11). */
+  public void visitGallery(PlayerId player, Gallery gallery) {
+    if (state.get().isEmpty()) {
+      tell(player, "hof.visit.not-yet");
+      return;
+    }
+    if (!attempt(player) || moving.contains(player)) {
+      return;
+    }
+    halls.galleryEntry(gallery).ifPresent(at -> enter(player, at, true, true));
+  }
+
   /** Counts an attempt at /hof or a link; false, telling them, within the rate limit. */
   private boolean attempt(PlayerId player) {
     Duration limit = config.get().config().hof().entry().rateLimit();

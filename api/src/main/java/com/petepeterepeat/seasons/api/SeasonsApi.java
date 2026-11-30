@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 public interface SeasonsApi {
   /** This API's version, which Seasons Web checks against the range it supports. */
-  String API_VERSION = "1.5.0";
+  String API_VERSION = "1.6.0";
 
   /**
    * The Seasons plugin version.

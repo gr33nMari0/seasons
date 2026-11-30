@@ -671,6 +671,7 @@ public final class ApiService {
 
   public CompletableFuture<MuseumView> museum() {
     Optional<SeasonState> now = state;
+    List<Gallery> galleries = List.copyOf(config.get().allGalleries());
     return writer.submit(() -> {
       Map<String, MuseumFiles.Trophy> trophies = museum.trophies();
       Map<String, Optional<com.petepeterepeat.seasons.core.port.NeutralItem>> items =
@@ -678,7 +679,8 @@ public final class ApiService {
       for (String anchor : trophies.keySet()) {
         items.put(anchor, museum.item(anchor));
       }
-      return ApiReference.museum(trophies, a -> items.getOrDefault(a, Optional.empty()), now);
+      return ApiReference.museum(
+          trophies, a -> items.getOrDefault(a, Optional.empty()), museum.stories(), galleries, now);
     });
   }
 

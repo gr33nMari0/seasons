@@ -23,6 +23,7 @@ public record MuseumView(List<Trophy> trophies, List<Egg> eggs) {
    * @param season the season it was put there in
    * @param credit who put it there
    * @param item the item, as text; empty if it can't be read
+   * @param story the story told at the plinth, if there is one (since 1.6)
    */
   public record Trophy(
       String anchor,
@@ -30,8 +31,27 @@ public record MuseumView(List<Trophy> trophies, List<Egg> eggs) {
       int season,
       String credit,
       Instant at,
-      Optional<ArchiveView.ItemView> item) {}
+      Optional<ArchiveView.ItemView> item,
+      Optional<String> story) {
+    public Trophy(
+        String anchor,
+        Optional<String> label,
+        int season,
+        String credit,
+        Instant at,
+        Optional<ArchiveView.ItemView> item) {
+      this(anchor, label, season, credit, at, item, Optional.empty());
+    }
+  }
 
-  /** A season's dragon egg, once the season has ended: who slew the dragon, and when. */
-  public record Egg(int season, PlayerName slayer, Instant at) {}
+  /**
+   * A season's dragon egg, once the season has ended: who slew the dragon, and when.
+   *
+   * @param story the story told at its egg plinth, if there is one (since 1.6)
+   */
+  public record Egg(int season, PlayerName slayer, Instant at, Optional<String> story) {
+    public Egg(int season, PlayerName slayer, Instant at) {
+      this(season, slayer, at, Optional.empty());
+    }
+  }
 }

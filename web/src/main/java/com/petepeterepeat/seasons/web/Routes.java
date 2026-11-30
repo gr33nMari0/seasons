@@ -792,6 +792,7 @@ final class Routes {
       o.addProperty("credit", t.credit());
       o.addProperty("at", t.at().toString());
       t.item().ifPresent(i -> o.add("item", item(i)));
+      t.story().ifPresent(s -> o.addProperty("story", s));
       trophies.add(o);
     }
     JsonArray eggs = new JsonArray();
@@ -800,6 +801,7 @@ final class Routes {
       o.addProperty("season", e.season());
       o.add("slayer", player(e.slayer()));
       o.addProperty("at", e.at().toString());
+      e.story().ifPresent(s -> o.addProperty("story", s));
       eggs.add(o);
     }
     JsonObject o = new JsonObject();

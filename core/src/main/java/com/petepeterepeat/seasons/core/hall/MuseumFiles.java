@@ -65,6 +65,27 @@ public final class MuseumFiles {
     return section(load().node("trophies"));
   }
 
+  /** The story told at each plinth, by anchor (M11 plan, M3). */
+  public Map<String, String> stories() throws IOException {
+    Map<String, String> found = new LinkedHashMap<>();
+    load()
+        .node("stories")
+        .childrenMap()
+        .forEach((key, node) -> found.put(String.valueOf(key), node.getString("")));
+    return found;
+  }
+
+  /** Sets a plinth's story, or takes it away. */
+  public void story(String anchor, Optional<String> text) throws IOException {
+    ConfigurationNode root = load();
+    if (text.isPresent()) {
+      root.node("stories", anchor).set(text.get());
+    } else {
+      root.node("stories").removeChild(anchor);
+    }
+    save(root);
+  }
+
   public Optional<Trophy> trophy(String anchor) throws IOException {
     return Optional.ofNullable(trophies().get(anchor));
   }
