@@ -32,7 +32,7 @@ public final class LinkCommands implements Wand.LinkActions {
   private static final int NEAR = 32;
   private static final String OVERWORLD = "minecraft:overworld";
   private static final Set<String> DESTINATIONS =
-      Set.of("hall", "return", "season", "point", "link", "gallery");
+      Set.of("hall", "return", "season", "point", "link", "gallery", "museum");
 
   private final Platform platform;
   private final ConfigHolder config;
@@ -1890,6 +1890,18 @@ public final class LinkCommands implements Wand.LinkActions {
           return Optional.empty();
         }
         return Optional.of(new HallLayout.Target.ToLink(second));
+      }
+      case "museum" -> {
+        Optional<Gallery> museum =
+            hall.galleries().stream()
+                .filter(g -> g.kind() == Gallery.Kind.MUSEUM)
+                .filter(g -> second.isEmpty() || g.id().equals(second))
+                .min(java.util.Comparator.comparing(Gallery::id));
+        if (museum.isEmpty()) {
+          source.reply(messages().get("museum.no-museum", "museum", second));
+          return Optional.empty();
+        }
+        return Optional.of(new HallLayout.Target.ToGallery(museum.get().id()));
       }
       case "gallery" -> {
         if (hall.gallery(second).isEmpty()) {

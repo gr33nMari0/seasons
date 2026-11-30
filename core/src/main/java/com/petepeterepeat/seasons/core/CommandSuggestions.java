@@ -88,6 +88,15 @@ final class CommandSuggestions implements CommandHelp.Suggestions, CommandHelp.C
                   ? (source, typed) -> concat(List.of("homecoming"), zones())
                   : (source, typed) -> concat(seasons(), players());
           case "season" -> (source, typed) -> seasons();
+          case "museum" ->
+              path.contains("create")
+                  ? null
+                  : (source, typed) ->
+                      config.get().allGalleries().stream()
+                          .filter(g -> g.kind() == Gallery.Kind.MUSEUM)
+                          .map(Gallery::id)
+                          .sorted()
+                          .toList();
           case "subject" -> (source, typed) -> concat(cells(), players());
           case "template" -> (source, typed) -> templates.get();
           case "candidate" -> (source, typed) -> candidates();

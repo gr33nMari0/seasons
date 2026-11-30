@@ -7,25 +7,42 @@ sidebar:
   order: 7
 ---
 
-The museum is a gallery of kind `museum`. It has no owners, and each of its cells is a **plinth** that shows one item, display-only, forever. It's the home of one-off trophies, and of each season's dragon egg.
+A museum has no owners and no season, and each of its cells is a **plinth** that shows one item, display-only, forever. It's the home of one-off trophies, and of each season's dragon egg. Nothing becomes a museum on its own: you make each one.
 
 ## Making a museum
 
-1. **Build it**, anywhere. A museum that doesn't touch the hub is allowed; `/hof hall check` warns, because walking across the gap means leaving the Hall. Connect it, or give players a [link](/docs/owners/links/) there.
-2. **Create the gallery and set its bounds:**
+1. **Build it**, anywhere. A museum counts as Hall wherever it stands: it's protected, and no zone applies in it. It needn't touch the hub.
+2. **Create it, mark its box and its entry:**
 
    ```text
-   /hof gallery create museum 1
+   /hof museum create museum
    /hof gallery bounds museum
    /hof gallery entry museum
    ```
 
-3. **Make it a museum.** There's no command for the kind: open `<world>/seasons/galleries/museum.yml`, change `kind: season` to `kind: museum`, then run `/season reload`.
-4. **Add plinths.** For each one, `/hof cell new museum <id>` and two wand corners, then right-click a block with the wand and pick **trophy**: that's where the item floats. Add a **plaque** anchor for its label if you like.
+3. **Add plinths.** Look at the block an item should float over and run:
+
+   ```text
+   /hof museum plinth add museum
+   ```
+
+   That makes a plinth `museum:p1`. A typed position (`/hof museum plinth add museum 120 65 -40`) is where the item itself floats. The wand works too: `/hof cell new museum <id>`, two corners, then right-click a block and pick **trophy**, and **plaque** if you want the label somewhere else.
+
+A gallery you made as a season's can be turned into a museum with `/hof gallery kind <gallery> museum`, and back with `/hof gallery kind <gallery> season <n>` (or `legacy <n>`), while nobody owns a cell in it.
+
+## Visiting
+
+`/museum` goes to the museum's entry, with the same checks as `/hof`; with several, `/museum <id>` picks one and `/museum list` lists them. `/museum leave` goes back, as `/hof leave` does. To put it on a button, make a [link](/docs/owners/links/) to it:
+
+```text
+/hof link add trophies to museum museum
+```
+
+Players click a plinth to see its item with its whole tooltip, and sneak and click for its card: the label, the season, who it came from and its story. Nothing can be taken from either.
 
 ## The egg wall
 
-In a museum, the wand's anchor menu also offers **Egg plinth for Season N**: a trophy anchor tagged with that season. When a season ends, its plinth shows a dragon egg labelled "Season 3 · slain by Alex", with the season's awards listed below. A season with no dragon slayer shows the awards with no egg.
+`/hof museum plinth egg museum <season>` puts a season's egg plinth on the block you look at. The wand's anchor menu in a museum offers **Egg plinth for Season N** too: a trophy anchor tagged with that season. When a season ends, its plinth shows a dragon egg labelled "Season 3 · slain by Alex", with the season's awards listed below. A season with no dragon slayer shows the awards with no egg.
 
 `/season end --dry-run` warns when no museum has an egg plinth for the season ending.
 
@@ -44,3 +61,9 @@ The item goes into Seasons' store, journalled, and a display copy appears on the
 - A hand-placed item on an egg plinth is shown instead of the season's worked-out egg, such as the server's original dragon egg.
 - Archived items can't go in with `/museum add`. A curator moves one from an archive with [curation](/docs/owners/curation/) instead, straight onto a plinth.
 - Each add and removal is in the audit log.
+
+## Stories, tours and boards
+
+- **Stories.** `/museum story museum:p1 Found under the first trial chamber.` gives a plinth a story, which its card and the dashboard's museum page tell. With no text it takes the story away.
+- **Tour.** `/hof museum tour museum` numbers the plinths with floating **Next** and **Back** links, in the order you made them; `/hof museum tour museum p2 p1 egg-s3` sets the order, and `/hof museum tour museum off` removes it. Run it again after adding plinths. They are ordinary links, so you can edit or move each one.
+- **Board.** `/hof museum board museum 3` lists Season 3's firsts and awards on the block you look at, kept up to date as they're claimed. `/hof museum board museum 3 none` removes it. A board is text only: it holds no items.

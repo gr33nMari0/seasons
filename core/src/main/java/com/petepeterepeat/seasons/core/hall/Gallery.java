@@ -243,6 +243,12 @@ public record Gallery(
         id, next, season, dimension, bounds, entry, exits, cells, settings, launch, areas);
   }
 
+  /** The same gallery for another season, or 0 for a museum. */
+  public Gallery withSeason(int next) {
+    return new Gallery(
+        id, kind, next, dimension, bounds, entry, exits, cells, settings, launch, areas);
+  }
+
   public Gallery withExit(Position exit) {
     List<Position> next = new ArrayList<>(exits);
     next.add(exit);

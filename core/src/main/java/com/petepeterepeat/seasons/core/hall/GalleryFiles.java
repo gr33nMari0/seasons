@@ -381,7 +381,10 @@ public final class GalleryFiles {
         pose,
         shut,
         node.node("placeholder").getBoolean(false),
-        card);
+        card,
+        node.node("board").virtual()
+            ? OptionalInt.empty()
+            : OptionalInt.of(node.node("board").getInt()));
   }
 
   static Optional<Bounds> bounds(ConfigurationNode node, String dimension, String path)
@@ -477,6 +480,9 @@ public final class GalleryFiles {
       }
       if (cell.placeholder()) {
         at.node("placeholder").set(true);
+      }
+      if (cell.board().isPresent()) {
+        at.node("board").set(cell.board().getAsInt());
       }
       if (!cell.card().isEmpty()) {
         at.node("card").setList(String.class, cell.card());

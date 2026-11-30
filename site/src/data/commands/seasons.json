@@ -97,6 +97,7 @@
     {"words": ["hof", "gallery", "info"], "usages": ["/hof gallery info <gallery: gallery id>"], "description": "Show a gallery's cells and who owns them.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "gallery", "list"], "usages": ["/hof gallery list"], "description": "List every gallery with its cells.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "gallery", "remove"], "usages": ["/hof gallery remove <gallery: gallery id>"], "description": "Remove a gallery no cell of which is owned.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["hof", "gallery", "kind"], "usages": ["/hof gallery kind <gallery: gallery id> <kind: season, museum or legacy> [<season: season number>]"], "description": "Make a gallery a season's, a museum or legacy; refused while its cells are owned.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "gallery", "shrink", "confirm"], "usages": ["/hof gallery shrink confirm"], "description": "Write the shrink shown.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "gallery", "shrink", "cancel"], "usages": ["/hof gallery shrink cancel"], "description": "Drop the shrink shown.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "gallery", "shrink"], "usages": ["/hof gallery shrink <gallery: gallery id> [<options: [1 to 4] [--all]>]"], "description": "Shrink every cell of a gallery whose bounds take in its walls, previewed first.", "permissions": ["seasons.admin.hof"]},
@@ -169,6 +170,11 @@
     {"words": ["hof", "point", "info"], "usages": ["/hof point info <point: point name>"], "description": "Show where a point is.", "permissions": ["seasons.admin.links"]},
     {"words": ["hof", "point", "tp"], "usages": ["/hof point tp <point: point name>"], "description": "Go to a point.", "permissions": ["seasons.admin.links"]},
     {"words": ["hof", "kit"], "usages": ["/hof kit"], "description": "Get the kit that places your figure, plaque, archive and entry in your cell.", "permissions": ["seasons.hof.kit"]},
+    {"words": ["hof", "museum", "create"], "usages": ["/hof museum create <museum: museum id>"], "description": "Make a museum, with no season number.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["hof", "museum", "plinth", "add"], "usages": ["/hof museum plinth add <museum: museum id> [<at: x y z [yaw], ~ relative, or here>]"], "description": "Put a plinth on the block you look at, or at a typed position.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["hof", "museum", "plinth", "egg"], "usages": ["/hof museum plinth egg <museum: museum id> <season: season number> [<at: x y z [yaw], ~ relative, or here>]"], "description": "Put a season's egg plinth on the block you look at.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["hof", "museum", "board"], "usages": ["/hof museum board <museum: museum id> <season: season number> [<at: x y z [yaw], ~ relative, or here>]"], "description": "List a season's firsts and awards on the block you look at, or none to remove it.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["hof", "museum", "tour"], "usages": ["/hof museum tour <museum: museum id> [<plinths: plinth ids in order, or off>]"], "description": "Number the plinths with floating links to the next and back, or off.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "why"], "usages": ["/hof why <subject: gallery:cell or player>"], "description": "Why a cell, or a player's cells, look as they do, and what to run.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "player"], "usages": ["/hof player <player: player name>"], "description": "A player's cells, archives and figures across seasons.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "curate", "undo"], "usages": ["/hof curate undo <id: id>"], "description": "Restore a destroyed item from the recycle bin.", "permissions": ["seasons.curate.view", "seasons.curate.destroy"]},
@@ -177,7 +183,11 @@
     {"words": ["pet", "add"], "usages": ["/pet add"], "description": "Register the tamed pet you look at to travel with you.", "permissions": ["seasons.pet"]},
     {"words": ["pet", "list"], "usages": ["/pet list"], "description": "List your registered pets.", "permissions": ["seasons.pet"]},
     {"words": ["pet", "remove"], "usages": ["/pet remove <name: pet name>"], "description": "Stop a pet travelling with you.", "permissions": ["seasons.pet"]},
+    {"words": ["museum"], "usages": ["/museum [<museum: museum id>]"], "description": "Visit the museum, or list them when there are several.", "permissions": ["seasons.hof.visit"]},
+    {"words": ["museum", "list"], "usages": ["/museum list"], "description": "List the museums.", "permissions": ["seasons.hof.visit"]},
+    {"words": ["museum", "leave"], "usages": ["/museum leave"], "description": "Go back to where you left from.", "permissions": ["seasons.hof.visit"]},
     {"words": ["museum", "add"], "usages": ["/museum add <anchor: museum gallery:cell> [<label: plaque label>]"], "description": "Put the item you hold on a museum plinth.", "permissions": ["seasons.admin.hof"]},
-    {"words": ["museum", "remove"], "usages": ["/museum remove <anchor: museum gallery:cell>"], "description": "Take an item off a museum plinth.", "permissions": ["seasons.admin.hof"]}
+    {"words": ["museum", "remove"], "usages": ["/museum remove <anchor: museum gallery:cell>"], "description": "Take an item off a museum plinth.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["museum", "story"], "usages": ["/museum story <anchor: museum gallery:cell> [<text: text, MiniMessage colours and decorations>]"], "description": "Set the story a plinth's card tells, or take it away.", "permissions": ["seasons.admin.hof"]}
   ]
 }

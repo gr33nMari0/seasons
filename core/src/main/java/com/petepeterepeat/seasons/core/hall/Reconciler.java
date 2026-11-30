@@ -245,6 +245,37 @@ public final class Reconciler {
         .thenApplyAsync(expected -> reconcile(ref, expected), serverThread);
   }
 
+  /**
+   * Draws a loaded cell afresh, for a change of text that comparing can't see: what it shows goes
+   * and what it should show is drawn in one step, so it never stands empty. No repair to tell of.
+   */
+  void redraw(HallService.CellRef ref) {
+    Optional<Bounds> bounds = ref.cell().bounds();
+    if (bounds.isEmpty() || !loaded(bounds.get())) {
+      return;
+    }
+    var _ =
+        planned(ref)
+            .whenCompleteAsync(
+                (expected, failure) -> {
+                  if (failure != null) {
+                    LOG.warn("Can't read what cell {} shows; not drawn again", ref.key(), failure);
+                    return;
+                  }
+                  if (!loaded(bounds.get())) {
+                    return;
+                  }
+                  platform
+                      .displays()
+                      .removeTagged(
+                          bounds.get().min(),
+                          bounds.get().max(),
+                          ref.gallery().id() + "/" + ref.cell().id() + "/");
+                  expected.forEach(renderer::spawn);
+                },
+                serverThread);
+  }
+
   /** What a cell should show: from its record, or a museum plinth's from the museum. */
   private CompletableFuture<List<HallRenderer.Planned>> planned(HallService.CellRef ref) {
     if (ref.gallery().kind() == Gallery.Kind.MUSEUM) {

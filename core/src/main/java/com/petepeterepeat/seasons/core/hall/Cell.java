@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * One player's slot in a gallery.
@@ -20,6 +21,7 @@ import java.util.Optional;
  * @param placeholder whether an admin asked for a placeholder figure for its owner, who may never
  *     return to be archived (M11 plan, H2)
  * @param card lines an admin wrote for the plaque and card of an imported or placeholder cell
+ * @param board in a museum, the season whose firsts and awards its plaque lists (M11 plan, M3)
  */
 public record Cell(
     String id,
@@ -30,7 +32,8 @@ public record Cell(
     Optional<String> pose,
     boolean gateShut,
     boolean placeholder,
-    List<String> card) {
+    List<String> card,
+    OptionalInt board) {
   /** The poses a mannequin keeps. */
   public static final List<String> POSES =
       List.of("standing", "crouching", "swimming", "fall-flying", "sleeping");
@@ -49,7 +52,17 @@ public record Cell(
       boolean imported,
       Optional<String> pose,
       boolean gateShut) {
-    this(id, bounds, anchors, owners, imported, pose, gateShut, false, List.of());
+    this(
+        id,
+        bounds,
+        anchors,
+        owners,
+        imported,
+        pose,
+        gateShut,
+        false,
+        List.of(),
+        OptionalInt.empty());
   }
 
   public static Cell create(String id) {
@@ -91,7 +104,7 @@ public record Cell(
 
   public Cell withBounds(Bounds next) {
     return new Cell(
-        id, Optional.of(next), anchors, owners, imported, pose, gateShut, placeholder, card);
+        id, Optional.of(next), anchors, owners, imported, pose, gateShut, placeholder, card, board);
   }
 
   /**
@@ -106,42 +119,49 @@ public record Cell(
       next.remove(same.getFirst());
     }
     next.add(anchor);
-    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card);
+    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card, board);
   }
 
   public Cell withoutAnchors(AnchorType type) {
     List<Anchor> next = new ArrayList<>(anchors);
     next.removeIf(a -> a.type() == type);
-    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card);
+    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card, board);
   }
 
   public Cell withAnchors(List<Anchor> next) {
-    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card);
+    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card, board);
   }
 
   public Cell withOwner(int season, Optional<PlayerId> owner) {
     Map<Integer, PlayerId> next = new HashMap<>(owners);
     owner.ifPresentOrElse(o -> next.put(season, o), () -> next.remove(season));
-    return new Cell(id, bounds, anchors, next, imported, pose, gateShut, placeholder, card);
+    return new Cell(id, bounds, anchors, next, imported, pose, gateShut, placeholder, card, board);
   }
 
   public Cell withPose(Optional<String> next) {
-    return new Cell(id, bounds, anchors, owners, imported, next, gateShut, placeholder, card);
+    return new Cell(
+        id, bounds, anchors, owners, imported, next, gateShut, placeholder, card, board);
   }
 
   public Cell withGateShut(boolean shut) {
-    return new Cell(id, bounds, anchors, owners, imported, pose, shut, placeholder, card);
+    return new Cell(id, bounds, anchors, owners, imported, pose, shut, placeholder, card, board);
   }
 
   public Cell withImported(boolean value) {
-    return new Cell(id, bounds, anchors, owners, value, pose, gateShut, placeholder, card);
+    return new Cell(id, bounds, anchors, owners, value, pose, gateShut, placeholder, card, board);
   }
 
   public Cell withPlaceholder(boolean value) {
-    return new Cell(id, bounds, anchors, owners, imported, pose, gateShut, value, card);
+    return new Cell(id, bounds, anchors, owners, imported, pose, gateShut, value, card, board);
   }
 
   public Cell withCard(List<String> lines) {
-    return new Cell(id, bounds, anchors, owners, imported, pose, gateShut, placeholder, lines);
+    return new Cell(
+        id, bounds, anchors, owners, imported, pose, gateShut, placeholder, lines, board);
+  }
+
+  public Cell withBoard(OptionalInt season) {
+    return new Cell(
+        id, bounds, anchors, owners, imported, pose, gateShut, placeholder, card, season);
   }
 }

@@ -296,7 +296,8 @@ public final class CellEdits {
             cell.pose(),
             cell.gateShut(),
             cell.placeholder(),
-            cell.card());
+            cell.card(),
+            cell.board());
     Gallery after = gallery.withCell(next);
     saved(
         source,
@@ -357,7 +358,7 @@ public final class CellEdits {
     };
   }
 
-  private static String[] with(String[] placeholders, String key, String value) {
+  static String[] with(String[] placeholders, String key, String value) {
     String[] all = new String[placeholders.length + 2];
     System.arraycopy(placeholders, 0, all, 0, placeholders.length);
     all[placeholders.length] = key;

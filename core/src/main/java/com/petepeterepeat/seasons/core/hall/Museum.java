@@ -8,6 +8,8 @@ import com.petepeterepeat.seasons.core.command.Arguments;
 import com.petepeterepeat.seasons.core.command.CommandNode;
 import com.petepeterepeat.seasons.core.command.CommandSource;
 import com.petepeterepeat.seasons.core.config.ConfigSnapshot;
+import com.petepeterepeat.seasons.core.event.Decision;
+import com.petepeterepeat.seasons.core.event.Intent;
 import com.petepeterepeat.seasons.core.guard.ArchiveHold;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.message.Message;
@@ -127,12 +129,38 @@ public final class Museum {
     this.reconciler = drawing;
   }
 
-  /** {@code /museum add <anchor> [label]} and {@code /museum remove <anchor>}. */
+  /** Takes a visitor to a museum, or back out of the Hall. */
+  public interface Visits {
+    void visit(PlayerId player, Gallery museum);
+
+    void leave(PlayerId player);
+  }
+
+  private @Nullable Visits visits;
+
+  /** Connects {@code /museum}'s visits (M11 plan, M2). */
+  public void bindVisits(Visits next) {
+    this.visits = next;
+  }
+
+  /**
+   * {@code /museum [id]}, {@code list} and {@code leave} for everyone; {@code add}, {@code remove}
+   * and {@code story} for admins.
+   */
   public CommandNode command() {
     return CommandNode.literal("museum")
-        .permission(HallCommands.PERMISSION_ADMIN)
+        .executes(this::visit)
+        .then(
+            CommandNode.literal("list")
+                .permission(HallVisits.PERMISSION_VISIT)
+                .executes(this::list))
+        .then(
+            CommandNode.literal("leave")
+                .permission(HallVisits.PERMISSION_VISIT)
+                .executes(this::leave))
         .then(
             CommandNode.literal("add")
+                .permission(HallCommands.PERMISSION_ADMIN)
                 .then(
                     CommandNode.argument("anchor", ArgumentType.id())
                         .executes(this::add)
@@ -141,8 +169,336 @@ public final class Museum {
                                 .executes(this::add))))
         .then(
             CommandNode.literal("remove")
+                .permission(HallCommands.PERMISSION_ADMIN)
                 .then(CommandNode.argument("anchor", ArgumentType.id()).executes(this::remove)))
+        .then(
+            CommandNode.literal("story")
+                .permission(HallCommands.PERMISSION_ADMIN)
+                .then(
+                    CommandNode.argument("anchor", ArgumentType.id())
+                        .executes(this::story)
+                        .then(
+                            CommandNode.argument("text", ArgumentType.greedy())
+                                .executes(this::story))))
+        .then(
+            CommandNode.argument("museum", ArgumentType.word())
+                .permission(HallVisits.PERMISSION_VISIT)
+                .executes(this::visit))
         .build();
+  }
+
+  private List<Gallery> museums() {
+    return hall.galleries().stream()
+        .filter(g -> g.kind() == Gallery.Kind.MUSEUM)
+        .sorted(java.util.Comparator.comparing(Gallery::id))
+        .toList();
+  }
+
+  /** {@code /museum [id]}: to the museum's entry, with {@code /hof}'s checks. */
+  void visit(CommandSource source, Arguments arguments) {
+    Visits to = visits;
+    if (source.player().isEmpty() || to == null) {
+      source.reply(messages().get("hof.player-only"));
+      return;
+    }
+    PlayerId player = source.player().get();
+    if (!platform.permissions().has(player, HallVisits.PERMISSION_VISIT)) {
+      source.reply(messages().get("hof.no-permission"));
+      return;
+    }
+    List<Gallery> museums = museums();
+    Optional<String> id = arguments.optionalString("museum");
+    if (museums.isEmpty()) {
+      source.reply(messages().get("museum.none"));
+      return;
+    }
+    if (id.isEmpty() && museums.size() > 1) {
+      list(source, arguments);
+      return;
+    }
+    Optional<Gallery> found =
+        id.isEmpty()
+            ? Optional.of(museums.getFirst())
+            : museums.stream().filter(g -> g.id().equals(id.get())).findFirst();
+    if (found.isEmpty()) {
+      source.reply(messages().get("museum.no-museum", "museum", id.orElse("")));
+      return;
+    }
+    if (found.get().entry().isEmpty()) {
+      source.reply(messages().get("museum.no-entry", "museum", found.get().id()));
+      return;
+    }
+    to.visit(player, found.get());
+  }
+
+  void list(CommandSource source, Arguments arguments) {
+    List<Gallery> museums = museums();
+    if (museums.isEmpty()) {
+      source.reply(messages().get("museum.none"));
+      return;
+    }
+    source.reply(messages().get("museum.list"));
+    for (Gallery museum : museums) {
+      long plinths =
+          museum.cells().stream().filter(c -> c.anchor(AnchorType.TROPHY).isPresent()).count();
+      source.reply(
+          messages()
+              .get(
+                  plinths == 1 ? "museum.list-line-one" : "museum.list-line",
+                  "museum",
+                  museum.id(),
+                  "count",
+                  Long.toString(plinths)));
+    }
+  }
+
+  void leave(CommandSource source, Arguments arguments) {
+    Visits from = visits;
+    if (source.player().isEmpty() || from == null) {
+      source.reply(messages().get("hof.player-only"));
+      return;
+    }
+    from.leave(source.player().get());
+  }
+
+  /** {@code /museum story <anchor> [text]}: what its card tells; with no text, takes it away. */
+  void story(CommandSource source, Arguments arguments) {
+    String name = arguments.string("anchor");
+    Optional<HallService.CellRef> found = plinth(name);
+    if (found.isEmpty()) {
+      source.reply(messages().get("museum.unknown", "anchor", name));
+      return;
+    }
+    String key = found.get().key();
+    Optional<String> text =
+        arguments.optionalString("text").map(String::strip).filter(t -> !t.isEmpty());
+    if (text.filter(t -> t.length() > MAX_STORY).isPresent()) {
+      source.reply(messages().get("museum.story-long", "length", Integer.toString(MAX_STORY)));
+      return;
+    }
+    var _ =
+        writer
+            .submit(() -> {
+              files.story(key, text);
+              return Boolean.TRUE;
+            })
+            .whenCompleteAsync(
+                (done, failure) -> {
+                  if (failure != null) {
+                    failed(source, "The story of " + key, failure);
+                    return;
+                  }
+                  audit.record(
+                      source.player().map(this::name).orElse("console"),
+                      "museum story",
+                      key,
+                      "ok",
+                      text.orElse("removed"));
+                  source.reply(
+                      messages()
+                          .get(
+                              text.isPresent() ? "museum.story-set" : "museum.story-removed",
+                              "anchor",
+                              key));
+                },
+                serverThread);
+  }
+
+  /** The longest a plinth's story may be. */
+  static final int MAX_STORY = 800;
+
+  /** How much of a story fits a book's page. */
+  private static final int STORY_PAGE = 180;
+
+  /** The slot in the middle of the three rows a plinth's item is shown in. */
+  private static final int MIDDLE = 13;
+
+  private static final int ROWS = 27;
+
+  /**
+   * A click on a plinth (M11 plan, M3): on its block, the block under its trophy or its plaque, it
+   * shows the item with its whole tooltip, view-only, or, sneaking, its card. Nothing can be taken
+   * from either.
+   */
+  public Optional<Decision> decide(Intent intent) {
+    if (!(intent instanceof Intent.UseBlock use)) {
+      return Optional.empty();
+    }
+    for (Gallery gallery : hall.galleries()) {
+      if (gallery.kind() != Gallery.Kind.MUSEUM || !gallery.contains(use.block())) {
+        continue;
+      }
+      for (Cell cell : gallery.cells()) {
+        Optional<Anchor> clicked =
+            cell.anchors().stream()
+                .filter(a ->
+                    a.type() == AnchorType.TROPHY
+                        && (a.isAt(use.block()) || a.isAt(up(use.block()))))
+                .findFirst();
+        boolean plaque =
+            cell.anchor(AnchorType.PLAQUE).filter(a -> a.isAt(use.block())).isPresent()
+                && cell.anchor(AnchorType.TROPHY).isPresent();
+        if (clicked.isEmpty() && !plaque) {
+          continue;
+        }
+        if (use.mainHand()) {
+          show(
+              use.player(),
+              new HallService.CellRef(gallery, cell),
+              clicked.or(() -> cell.anchor(AnchorType.TROPHY)).orElseThrow(),
+              plaque || use.sneaking());
+        }
+        return Optional.of(new Decision.Deny(Optional.empty()));
+      }
+    }
+    return Optional.empty();
+  }
+
+  private static Position up(Position block) {
+    return Position.of(block.dimension(), block.blockX(), block.blockY() + 1, block.blockZ());
+  }
+
+  private void show(PlayerId viewer, HallService.CellRef ref, Anchor trophy, boolean card) {
+    String key = ref.key();
+    boolean first = ref.cell().anchors(AnchorType.TROPHY).getFirst().equals(trophy);
+    var _ =
+        writer
+            .submit(() ->
+                new Held(
+                    first ? files.trophy(key) : Optional.empty(),
+                    first ? files.item(key) : Optional.empty(),
+                    Optional.ofNullable(files.stories().get(key))))
+            .whenCompleteAsync(
+                (held, failure) -> {
+                  if (failure != null) {
+                    LOG.error("Can't read what is on plinth {}", key, failure);
+                    return;
+                  }
+                  if (platform.players().find(viewer).isPresent()) {
+                    show(viewer, trophy, held, card);
+                  }
+                },
+                serverThread);
+  }
+
+  /** What a plinth holds and tells. */
+  private record Held(
+      Optional<MuseumFiles.Trophy> trophy, Optional<NeutralItem> item, Optional<String> story) {}
+
+  private void show(PlayerId viewer, Anchor trophy, Held held, boolean card) {
+    Optional<NeutralItem> item = held.item();
+    Message title;
+    List<Message> lines = new ArrayList<>();
+    if (item.isPresent() && held.trophy().isPresent()) {
+      MuseumFiles.Trophy t = held.trophy().get();
+      title =
+          messages().get("museum.view", "label", t.label().orElseGet(() -> itemName(item.get())));
+      lines.add(title);
+      lines.add(
+          messages()
+              .get(
+                  "museum.card-from",
+                  "season",
+                  Integer.toString(t.season()),
+                  "credit",
+                  t.credit()));
+    } else {
+      Optional<SeasonFirst> slain =
+          trophy.egg().isPresent() ? slayer(trophy.egg().getAsInt()) : Optional.empty();
+      if (slain.isEmpty()) {
+        platform.players().sendMessage(viewer, messages().get("museum.bare"));
+        return;
+      }
+      String season = Integer.toString(slain.get().season());
+      title = messages().get("museum.egg-plaque", "season", season, "name", slain.get().name());
+      lines.add(title);
+      lines.addAll(awardLines(messages(), slain.get().season()));
+    }
+    if (card) {
+      List<List<Message>> pages = new ArrayList<>();
+      pages.add(lines);
+      held.story()
+          .ifPresent(text ->
+              paragraphs(text)
+                  .forEach(part ->
+                      pages.add(List.of(messages().get("museum.card-story", "text", part)))));
+      platform.players().openBook(viewer, title, messages().get("card.author"), pages);
+      return;
+    }
+    List<Optional<NeutralItem>> slots =
+        new ArrayList<>(java.util.Collections.nCopies(ROWS, Optional.<NeutralItem>empty()));
+    slots.set(MIDDLE, Optional.of(item.orElseGet(() -> platform.dragonFight().eggItem())));
+    platform.menus().openViewOnly(viewer, title, slots);
+    if (held.story().isPresent()) {
+      platform.players().actionBar(viewer, messages().get("museum.has-story"));
+    }
+  }
+
+  private static String itemName(NeutralItem item) {
+    String id = itemId(item);
+    String path = id.substring(id.indexOf(':') + 1).replace('_', ' ');
+    return path.isEmpty() ? id : Character.toUpperCase(path.charAt(0)) + path.substring(1);
+  }
+
+  /** A story in parts a book's page holds, broken between words. */
+  static List<String> paragraphs(String text) {
+    List<String> parts = new ArrayList<>();
+    StringBuilder part = new StringBuilder();
+    for (String word : com.petepeterepeat.seasons.core.command.Words.of(text)) {
+      if (!part.isEmpty() && part.length() + 1 + word.length() > STORY_PAGE) {
+        parts.add(part.toString());
+        part.setLength(0);
+      }
+      if (!part.isEmpty()) {
+        part.append(' ');
+      }
+      part.append(word);
+    }
+    if (!part.isEmpty()) {
+      parts.add(part.toString());
+    }
+    return parts;
+  }
+
+  /** A season's boards drawn again: a first was claimed, or its awards worked out. */
+  public void redrawBoards(int season) {
+    for (Gallery gallery : museums()) {
+      for (Cell cell : gallery.cells()) {
+        if (cell.board().equals(OptionalInt.of(season))) {
+          redrawFresh(new HallService.CellRef(gallery, cell));
+        }
+      }
+    }
+  }
+
+  /** Draws a cell whose text may have changed: what stands there now goes first. */
+  private void redrawFresh(HallService.CellRef ref) {
+    if (reconciler != null) {
+      reconciler.redraw(ref);
+    }
+  }
+
+  /** A board's text: its season, then its firsts and awards. */
+  private Message boardText(int season) {
+    Messages messages = messages();
+    List<Message> lines = new ArrayList<>();
+    lines.add(messages.get("museum.board-title", "season", Integer.toString(season)));
+    List<SeasonFirst> firsts = state.get().map(s -> s.firsts(season)).orElse(List.of());
+    for (SeasonFirst first : firsts) {
+      lines.add(
+          messages.get(
+              "museum.board-first",
+              "what",
+              Messages.plain(FirstsTracker.what(messages, first)),
+              "name",
+              first.name()));
+    }
+    List<Message> awards = awardLines(messages, season);
+    lines.addAll(awards);
+    if (firsts.isEmpty() && awards.isEmpty()) {
+      lines.add(messages.get("museum.board-empty"));
+    }
+    return Message.lines(lines);
   }
 
   /**
@@ -241,10 +597,11 @@ public final class Museum {
       for (Cell cell : gallery.cells()) {
         if (cell.anchors(AnchorType.TROPHY).stream()
             .anyMatch(a -> a.egg().equals(OptionalInt.of(season)))) {
-          redraw(new HallService.CellRef(gallery, cell));
+          redrawFresh(new HallService.CellRef(gallery, cell));
         }
       }
     }
+    redrawBoards(season);
   }
 
   void add(CommandSource source, Arguments arguments) {
@@ -577,6 +934,17 @@ public final class Museum {
    * unless the hand-placed item stands there. Completes on the server thread.
    */
   CompletableFuture<List<HallRenderer.Planned>> plan(HallService.CellRef ref) {
+    if (ref.cell().board().isPresent() && ref.cell().anchor(AnchorType.PLAQUE).isPresent()) {
+      Anchor plaque = ref.cell().anchor(AnchorType.PLAQUE).get();
+      return CompletableFuture.completedFuture(
+          List.of(
+              new HallRenderer.Planned.Text(
+                  above(plaque.at(), 0.1),
+                  boardText(ref.cell().board().getAsInt()),
+                  new DisplayTag(ref.gallery().id(), ref.cell().id(), 0, DisplayTag.PLAQUE)
+                      .toString(),
+                  ref.gallery().plaqueScale(plaque))));
+    }
     if (ref.cell().anchors(AnchorType.TROPHY).isEmpty()) {
       return CompletableFuture.completedFuture(List.of());
     }

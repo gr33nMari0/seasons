@@ -66,6 +66,7 @@ import com.petepeterepeat.seasons.core.hall.LinkEditor;
 import com.petepeterepeat.seasons.core.hall.LinkService;
 import com.petepeterepeat.seasons.core.hall.LinkWorld;
 import com.petepeterepeat.seasons.core.hall.Museum;
+import com.petepeterepeat.seasons.core.hall.MuseumCommands;
 import com.petepeterepeat.seasons.core.hall.MuseumFiles;
 import com.petepeterepeat.seasons.core.hall.PlaqueScale;
 import com.petepeterepeat.seasons.core.hall.Reconciler;
@@ -597,6 +598,18 @@ public final class Seasons implements SeasonsApi {
                         counts[0],
                         counts[1])));
     visiting.bindZones(zoning::lockedFor);
+    museum.bindVisits(
+        new Museum.Visits() {
+          @Override
+          public void visit(PlayerId player, Gallery gallery) {
+            visiting.visitGallery(player, gallery);
+          }
+
+          @Override
+          public void leave(PlayerId player) {
+            visiting.leave(player);
+          }
+        });
     visiting.bindPolicy(policy, trading);
     visiting.bindHold(hold::isHeld);
     visiting.start();
@@ -639,7 +652,10 @@ public final class Seasons implements SeasonsApi {
             platform.inventories(),
             platform.scheduler(),
             seasons::state,
-            seasons::addFirst,
+            first -> {
+              seasons.addFirst(first);
+              museum.redrawBoards(first.season());
+            },
             hold::isHeld,
             config,
             announcer,
@@ -722,6 +738,7 @@ public final class Seasons implements SeasonsApi {
                             plaqueScale == null ? Optional.empty() : plaqueScale.decide(intent))
                         .or(() -> linkWorld.decide(intent))
                         .or(() -> visiting.decide(intent))
+                        .or(() -> museum.decide(intent))
                         .or(() -> halls.decide(intent))
                         .or(() -> hallRules.decide(intent))
                         .or(() -> zoning.decide(intent)),
@@ -843,6 +860,7 @@ public final class Seasons implements SeasonsApi {
             .merge(boxEdits.root())
             .merge(anchorDrag.root())
             .merge(cellKit.root())
+            .merge(new MuseumCommands(platform, config, halls, cellEdits, reconciling).root())
             .merge(
                 new CellCards(platform, config, halls, renderer, reconciling, players, cellEdits)
                     .root())
