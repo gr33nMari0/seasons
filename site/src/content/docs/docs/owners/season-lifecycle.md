@@ -9,6 +9,8 @@ sidebar:
 
 A season runs **Frontier**, **Open**, **Ending**, **Intermission**, then **Launch** starts the next one. The server moves between them only on an admin's command. Players who were offline catch up on their next login, so nobody is skipped or archived twice.
 
+Before its first season a server is in **Setup**, where nothing is archived, ended or launched; see [Set up Seasons](/docs/start/setup/).
+
 ## The phases
 
 | Phase | What happens | Ends when |

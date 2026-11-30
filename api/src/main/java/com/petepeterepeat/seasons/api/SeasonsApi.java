@@ -93,6 +93,11 @@ public interface SeasonsApi {
     return CompletableFuture.completedFuture(List.of());
   }
 
+  /** The setup checklist and checks (since 1.6). */
+  default CompletableFuture<SetupView> setup() {
+    return CompletableFuture.completedFuture(SetupView.NONE);
+  }
+
   /** The museum's trophies and its egg wall (since 1.3). */
   default CompletableFuture<MuseumView> museum() {
     return CompletableFuture.completedFuture(new MuseumView(List.of(), List.of()));

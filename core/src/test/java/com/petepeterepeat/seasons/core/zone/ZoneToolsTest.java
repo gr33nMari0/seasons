@@ -158,4 +158,16 @@ class ZoneToolsTest {
     assertThat(marks).allMatch(p -> Math.abs(p.x() - 5000) <= 48);
     assertThat(Optional.of(marks.getFirst().z())).contains(0.0);
   }
+
+  @Test
+  void theAreaOfAShapeBetweenHeightsIsItsGround() {
+    assertThat(new ZoneShape.Box(0, 65, 0, 99, 90, 99).area()).hasValue(10_000);
+    assertThat(
+            new ZoneShape.Difference(
+                    List.of(new ZoneShape.Box(0, 65, 0, 99, 90, 99)),
+                    List.of(new ZoneShape.Box(0, 0, 0, 49, 89, 99)))
+                .area())
+        .as("a layer of it is left over the part taken away")
+        .hasValue(10_000);
+  }
 }

@@ -853,13 +853,25 @@ public final class ZoneCommands {
   private boolean suggesting;
 
   /** {@code zone suggest <id> [--polygon] [--margin n] [--inhabited]}: a draft of the old world. */
-  void suggest(CommandSource source, Arguments arguments) {
+  public void suggest(CommandSource source, Arguments arguments) {
     String id = arguments.string("id");
     List<String> words =
         new java.util.ArrayList<>(Words.of(arguments.optionalString("options").orElse("")));
     boolean replace = words.remove(REPLACE);
     boolean polygon = words.remove("--polygon");
     boolean inhabited = words.remove("--inhabited");
+    Optional<ZoneMode> mode = Optional.empty();
+    int modeAt = words.indexOf("--mode");
+    if (modeAt >= 0 && modeAt + 1 < words.size()) {
+      mode = ZoneMode.of(words.get(modeAt + 1));
+      if (mode.isEmpty()) {
+        source.reply(messages().get("zone.bad-mode"));
+        return;
+      }
+      words.remove(modeAt + 1);
+      words.remove(modeAt);
+    }
+    Optional<ZoneMode> wanted = mode;
     int margin = MARGIN;
     int at = words.indexOf("--margin");
     if (at >= 0 && at + 1 < words.size()) {
@@ -913,10 +925,10 @@ public final class ZoneCommands {
                   if (inhabited && found.size() > MAX_SAMPLED) {
                     source.reply(messages().get("zone.suggest.too-many"));
                   }
-                  suggested(source, id, dimension, found, polygon, reach);
+                  suggested(source, id, dimension, found, polygon, reach, wanted);
                   return;
                 }
-                sample(source, id, dimension, List.copyOf(found), polygon, reach);
+                sample(source, id, dimension, List.copyOf(found), polygon, reach, wanted);
               });
         });
   }
@@ -928,7 +940,8 @@ public final class ZoneCommands {
       String dimension,
       List<ExploredArea.Region> regions,
       boolean polygon,
-      int margin) {
+      int margin,
+      Optional<ZoneMode> mode) {
     java.util.Set<ExploredArea.Region> kept = new java.util.HashSet<>();
     new Object() {
       int next;
@@ -941,7 +954,8 @@ public final class ZoneCommands {
               dimension,
               kept.isEmpty() ? new java.util.HashSet<>(regions) : ExploredArea.joined(kept),
               polygon,
-              margin);
+              margin,
+              mode);
           return;
         }
         List<java.util.concurrent.CompletableFuture<Void>> asked = new java.util.ArrayList<>();
@@ -993,7 +1007,8 @@ public final class ZoneCommands {
       String dimension,
       java.util.Set<ExploredArea.Region> regions,
       boolean polygon,
-      int margin) {
+      int margin,
+      Optional<ZoneMode> mode) {
     suggesting = false;
     Optional<ZoneShape> shape =
         polygon ? ExploredArea.outline(regions, margin) : ExploredArea.circle(regions, margin);
@@ -1003,6 +1018,8 @@ public final class ZoneCommands {
     }
     source.reply(messages().get("zone.suggest.found", "count", Integer.toString(regions.size())));
     offer(source, id, dimension, shape.get(), false);
+    mode.flatMap(m -> drafts.find(id).map(z -> z.withMode(m)))
+        .ifPresent(z -> drafts.put(source.player(), z));
   }
 
   /** {@code cylinder <radius> [--max-y <y>] [--min-y <y>]}, centred on the block at {@code at}. */

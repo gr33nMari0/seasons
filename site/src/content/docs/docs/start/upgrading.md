@@ -4,7 +4,7 @@ description: How to update Seasons safely, and what to do after each release tha
 art: chest
 audience: owners
 sidebar:
-  order: 4
+  order: 5
 ---
 
 ## Every update
@@ -19,6 +19,10 @@ Every Seasons file records its format version, so a newer Seasons reads older fi
 ## From 1.5 to 1.6
 
 Nothing changes until you ask for it, with two exceptions: cells of players who haven't logged in since a season ended now show a placeholder figure (`cells.placeholder: false` turns them off), and owners get `/hof kit` and reminders while they decorate.
+
+Your server counts as set up already, and keeps the settings it has. `/season setup check` checks it, `/season config check` lists the settings and messages your files lack or don't know, `/season config upgrade` adds the missing ones with their explanations (a backup is kept, and `--dry-run` shows them first), and `/season config preset friendly --dry-run` shows what the Friendly preset would change.
+
+`/hof import` now asks you to back the world up first: run it with `--backed-up`.
 
 `/season zone add` now makes a draft, which `/season zone confirm` puts in force. Add `--now` where a script or a command block adds a zone.
 

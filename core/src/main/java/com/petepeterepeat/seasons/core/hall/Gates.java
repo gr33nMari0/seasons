@@ -89,6 +89,14 @@ public final class Gates {
 
   private @Nullable ScheduledTask passes;
 
+  private com.petepeterepeat.seasons.core.setup.BlockLog blockLog =
+      com.petepeterepeat.seasons.core.setup.BlockLog.NONE;
+
+  /** Where the blocks this changes are recorded while the server is set up (M11 plan, S2). */
+  public void bindBlocks(com.petepeterepeat.seasons.core.setup.BlockLog next) {
+    this.blockLog = next;
+  }
+
   public Gates(
       Platform platform,
       ConfigHolder config,
@@ -298,7 +306,9 @@ public final class Gates {
                     return;
                   }
                   try {
+                    var before = blockLog.before(own);
                     platform.world().setBlocks(own, type);
+                    blockLog.after(before);
                   } catch (RuntimeException e) {
                     LOG.error("Can't set the gate of {}", key, e);
                     return;

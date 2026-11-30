@@ -984,4 +984,20 @@ class ZonesTest {
     assertThat(run("/season zone group west none").text())
         .containsExactly("Zone west is in no group now.");
   }
+
+  @Test
+  void aBlockedZoneOfAGroupIsStillRefusedFromAnotherZoneOfIt() {
+    run("/season zone add outskirts box 6000 0 6000 6100 100 6100 --now");
+    run("/season zone add core box 6101 0 6000 6200 100 6100 --now");
+    run("/season zone mode outskirts announce");
+    run("/season zone group outskirts old-town");
+    run("/season zone group core old-town");
+    assertThat(
+            decide(
+                new Intent.Move(
+                    pat.id(),
+                    Position.of(OVERWORLD, 6100, 64, 6050),
+                    Position.of(OVERWORLD, 6101, 64, 6050))))
+        .isInstanceOf(Decision.Deny.class);
+  }
 }

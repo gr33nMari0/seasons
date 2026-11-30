@@ -459,6 +459,28 @@ export function serverHealth (app) {
   return { node, refresh, every: 10 }
 }
 
+export function setupChecklist (app) {
+  const body = scrolling(app.t('setup.title'))
+  const node = card('setup-checklist', app.t('setup.title'), body)
+  const mark = (state) => app.t(`setup.states.${state}`)
+  async function refresh () {
+    const r = await get('/api/v1/admin/setup')
+    if (r.status !== 200) return
+    const { setup, steps, checks } = r.json
+    const open = checks.filter((c) => c.level !== 'pass')
+    replace(body,
+      el('p', { class: 'quiet' }, app.t(setup ? 'setup.going' : 'setup.finished')),
+      setup
+        ? el('ol', {}, steps.map((s) => el('li', {}, `${s.title}: `, el('span', { class: 'quiet' }, mark(s.state)))))
+        : null,
+      el('h3', {}, app.t('setup.checks')),
+      open.length === 0
+        ? empty(app.t('setup.clear'))
+        : el('ul', {}, open.map((c) => el('li', {}, el('strong', {}, `${mark(c.level)}: `), c.text))))
+  }
+  return { node, refresh }
+}
+
 export function pendingPlayers (app) {
   const body = scrolling(app.t('pending.title'))
   const node = card('pending-players', app.t('pending.title'), body)

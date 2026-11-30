@@ -102,6 +102,14 @@ public final class Stamper {
     this.clock = clock;
   }
 
+  private com.petepeterepeat.seasons.core.setup.BlockLog blockLog =
+      com.petepeterepeat.seasons.core.setup.BlockLog.NONE;
+
+  /** Where the blocks this changes are recorded while the server is set up (M11 plan, S2). */
+  public void bindBlocks(com.petepeterepeat.seasons.core.setup.BlockLog next) {
+    this.blockLog = next;
+  }
+
   /** The options given: the rotation and the step, if one was. */
   private record Options(int rotation, Optional<int[]> step) {}
 
@@ -537,6 +545,7 @@ public final class Stamper {
         return;
       }
       StampPlan.Copy copy = copies.get(index);
+      var before = blockLog.before(copy.bounds());
       var _ =
           platform
               .templates()
@@ -550,6 +559,7 @@ public final class Stamper {
               // In the tick the copy was placed in, on the server thread.
               .thenRun(() -> {
                 platform.world().setBlocks(copy.markers(), AIR);
+                blockLog.after(before);
                 platform
                     .scheduler()
                     .runGlobalLater(

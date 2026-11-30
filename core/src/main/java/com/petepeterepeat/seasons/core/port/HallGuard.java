@@ -54,8 +54,12 @@ public interface HallGuard {
   /**
    * An item a player's closing menu had no room for, which the Hall doesn't let fall to the floor:
    * it goes on their vault's Returned page. False if Seasons doesn't take it, so it stays refused.
+   *
+   * @param settled told, on the server thread, whether it got there; the item stays in the world,
+   *     locked, until then, and is let go of if it didn't
    */
-  default boolean overflow(PlayerId player, NeutralItem item) {
+  default boolean overflow(
+      PlayerId player, NeutralItem item, java.util.function.Consumer<Boolean> settled) {
     return false;
   }
 

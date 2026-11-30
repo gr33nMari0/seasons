@@ -24,7 +24,7 @@ import { keepAwake } from './wake.mjs'
 const HOME = [
   'season', 'online', 'event-feed', 'map', 'leaderboards', 'notices', 'biomes', 'firsts', 'goals',
   'my-season', 'checklists', 'server-glance', 'hall', 'rules', 'waypoints', 'converter', 'links',
-  'help', 'server-health', 'pending-players', 'audit-log'
+  'help', 'server-health', 'pending-players', 'audit-log', 'setup-checklist'
 ]
 
 const FACTORIES = {
@@ -40,6 +40,7 @@ const FACTORIES = {
   'server-health': live.serverHealth,
   'pending-players': live.pendingPlayers,
   'audit-log': live.auditLog,
+  'setup-checklist': live.setupChecklist,
   biomes: data.biomes,
   checklists: data.checklists,
   firsts: data.firsts,
@@ -69,6 +70,7 @@ const TITLES = {
   'server-health': 'health.title',
   'pending-players': 'pending.title',
   'audit-log': 'audit.title',
+  'setup-checklist': 'setup.title',
   biomes: 'biomes.title',
   checklists: 'checklists.title',
   firsts: 'firsts.title',

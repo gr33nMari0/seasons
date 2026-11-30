@@ -498,3 +498,20 @@ tasks.register("scenarioTest") {
         dependsOn(nbtNeutralityTest, scenarioCoverage)
     }
 }
+
+// The practice world to download (M11 plan, P), from what the m11-sandbox scenario built and left:
+// ./gradlew scenarioTest -Pscenarios=m11-sandbox && ./gradlew :testkit:sandboxZip. Never committed.
+tasks.register<Zip>("sandboxZip") {
+    group = "distribution"
+    description = "Zips the practice world the m11-sandbox scenario built."
+    from(layout.buildDirectory.dir("scenario/${minecraftVersions.last()}/shard-1/sandbox"))
+    archiveFileName = "SeasonsSandbox-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir("sandbox")
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+    doFirst {
+        check(source.files.any { it.name == "level.dat" }) {
+            "Run ./gradlew scenarioTest -Pscenarios=m11-sandbox first"
+        }
+    }
+}

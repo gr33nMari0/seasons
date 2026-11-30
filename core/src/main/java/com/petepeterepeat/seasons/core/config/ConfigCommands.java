@@ -90,7 +90,7 @@ public final class ConfigCommands {
             messages.get("config.value", "path", key, "value", settings.getOrDefault(key, ""))));
   }
 
-  void set(CommandSource source, Arguments arguments) {
+  public void set(CommandSource source, Arguments arguments) {
     Messages messages = messages();
     String path = arguments.string("path");
     if (secret(path)) {

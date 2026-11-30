@@ -114,7 +114,14 @@ public final class HallRenderer implements DisplayRenderer {
     HallService.CellRef cell = ref.get();
     return loaded(cell.cell().bounds().get())
         .thenComposeAsync(
-            _ -> queue(cell, () -> draw(cell, season, now -> planPlaceholder(now, skin))),
+            _ ->
+                queue(
+                    cell,
+                    () ->
+                        // Archived while this waited its turn: the real figure stays.
+                        hall.placeholderShown(cell)
+                            ? draw(cell, season, now -> planPlaceholder(now, skin))
+                            : List.of()),
             serverThread);
   }
 

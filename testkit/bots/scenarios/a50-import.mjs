@@ -46,7 +46,7 @@ export default {
     assert(/item frame at .*: 1 × minecraft:emerald/.test(report), 'the frame is listed')
     assert(await blockItems(ctx, admin, built.chests[0]) === before.chests[0], 'the dry run moved nothing')
 
-    await ctx.command(admin, '/hof import season-1', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
+    await ctx.command(admin, '/hof import season-1 --backed-up', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
     const archive = await ctx.archive(admin, 'Owner', 1)
     assert(archive.present, `one record for Owner's Season 1: ${JSON.stringify(archive)}`)
     assert(archive.stacks === 3 * CHEST_STACKS + STAND_STACKS + 1, `the record holds every stack: ${JSON.stringify(archive)}`)

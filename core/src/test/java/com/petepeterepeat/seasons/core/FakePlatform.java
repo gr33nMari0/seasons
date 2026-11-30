@@ -457,6 +457,18 @@ public final class FakePlatform {
     }
   }
 
+  /** What a block is. */
+  public String blockType(Position at) {
+    return world(at).type();
+  }
+
+  private BlockInfo world(Position at) {
+    BlockInfo set = blocks.get(key(at));
+    return set != null
+        ? set
+        : at.blockY() < 64 ? new BlockInfo("minecraft:stone", true, false, false) : BlockInfo.AIR;
+  }
+
   /** Who was given the wand. */
   public final List<PlayerId> wands = new ArrayList<>();
 

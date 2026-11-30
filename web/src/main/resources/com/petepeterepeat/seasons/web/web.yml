@@ -50,6 +50,7 @@ links: []
 #   converter: public       links: public            leaderboards: players
 #   profiles.summary: public                         profiles: players
 #   server-health: admins   pending-players: admins  audit-log: admins
+#   setup-checklist: admins
 #   biomes: players         checklists: players      firsts: public
 #   goals: players          my-season: players       server-glance: public
 #   notices: public         progress.counts: players progress.criteria: admins
@@ -61,7 +62,8 @@ visibility: {}
 # Second-screen mode for an iPad on a stand or a spare monitor: /screen shows second-screen, and
 # /screen/<name> any other you add. Large type, a dark theme, kept up to date and awake. Widgets, in
 # order: season-clock, online, leaderboard, event-feed, map, links, hall, museum, history, rules,
-# waypoints, converter, firsts, server-glance, notices, server-health, pending-players, audit-log.
+# waypoints, converter, firsts, server-glance, notices, server-health, pending-players, audit-log,
+# setup-checklist.
 # Those a screen's viewer may not see are left out.
 screens:
   second-screen:

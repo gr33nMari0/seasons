@@ -4,7 +4,7 @@ description: The four scopes, the phases of a season and the words these docs us
 art: tree
 audience: everyone
 sidebar:
-  order: 3
+  order: 4
 ---
 
 Seasons runs a season format on one world that never resets. Every rule follows from four scopes: **what you carry becomes a trophy, the old world waits for Homecoming, one-offs live in the museum, and everything else is open frontier from day one.**

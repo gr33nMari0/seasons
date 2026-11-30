@@ -99,6 +99,9 @@ Every rule in this spec follows from four scopes. What you carry becomes a troph
 | Term | Meaning |
 | --- | --- |
 | Season | A numbered play period, such as Season 3. One is active at a time. |
+| Setup | Before the first season: the wizard, with nothing archived or enforced (M11). |
+| Checkpoint | Seasons' files, and the blocks it changes, as they were at a moment of Setup (M11). |
+| Preset | A set of settings for a kind of server: Friendly, Strict or Minimal (M11). |
 | Phase | Where the server is in the lifecycle: Active, Ending or Intermission. Launch is the instant switch back to Active. |
 | Stage | Within Active: Frontier (old world locked, ender chests sealed), then Open (after Homecoming). |
 | Planned end | The time reminders count down to. The season ends when an admin runs `/season end`. |
@@ -128,6 +131,8 @@ A season runs Frontier, Open, Ending, Intermission, then Launch starts the next 
 &#91;embedded content: season lifecycle · 5 phases, plus login catch-up\]
 
 The top row is server-wide and moves only on an admin's command. The bottom row runs per player.
+
+**Setup** (M11). A fresh install, or any server that has never run `/season init`, starts in Setup: nothing is archived, ends or launches, and no zone is in force unless an admin tries them. `/season setup` is a wizard of eleven steps, each choice tagged as changing nothing, undoable or permanent, as a dialog in game and numbered lines in the console. Checkpoints hold Seasons' files (never secrets, items or players) and the blocks Seasons itself changes; a rollback puts them back, undoing imports first, and is refused where a player changed such a block since. `/season setup finish` is refused while a check fails. Existing servers count as set up. A new install gets the Friendly preset; upgrading changes no setting.
 
 **Phases**
 
@@ -788,7 +793,7 @@ Players get a handful of commands, plus four web commands with the Seasons Web a
 | `/web logout [all]` | End one session, or all of them |
 | `/web privacy` | Show or hide yourself on leaderboards |
 
-Admin dashboard widgets need `seasons.web.admin`, which is never granted by default, or one of its children for one widget: `seasons.web.admin.audit`, `.health` or `.players` (M10).
+Admin dashboard widgets need `seasons.web.admin`, which is never granted by default, or one of its children for one widget: `seasons.web.admin.audit`, `.health` or `.players` (M10), or `.checklist` (M11).
 
 **Web admin commands** (M10; the console, or the node shown, which ops hold by default; both are children of `seasons.web.admin`)
 
@@ -803,6 +808,9 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | Command | Does |
 | --- | --- |
 | `/season status` | Phase, planned end, counts of archived and pending players, pending pet travel, furthest block from 0,0, journal health, adapter capability gaps |
+| `/season setup` / `next` / `step <step>` / `choose <choice> [answer]` / `skip` | The setup wizard (M11) |
+| `/season setup check` / `finish` / `reopen` / `enforce on\|off` / `past <season> <players>` | Every check; finishing; reopening, for operators while nothing is archived; trying zones; who played a past season (M11) |
+| `/season setup checkpoint [name]` / `rollback [name] [--dry-run]` | Take a checkpoint, or go back to one (M11) |
 | `/season init <season>` | On a server that has never run Seasons, record the season in progress (TheRanch: 2), so the first /season end archives it. Refused once any season has been recorded |
 | `/season schedule end <time>` | Set the planned end (ISO time with time zone); reminders count down to it |
 | `/season end [--dry-run] [--now]` | Start the end countdown at the live event, or skip it; the dry run reports everything that would happen |
@@ -837,6 +845,7 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season zone mode <id> <off\|announce\|block\|no-build>` | Change a zone's mode while locked |
 | `/season zone after <id> <off\|no-build>` | Set what a zone becomes after Homecoming |
 | `/season zone remove <id>` / `list` / `info <id>` | Remove, list or show zones |
+| `/season config check` / `upgrade [--dry-run]` / `preset <friendly\|strict\|minimal> [--dry-run]` | What config.yml and messages.yml lack; adding it, with a backup; a preset's settings (M11) |
 | `/season config get <path>` / `set <path> <value>` | Read or change a setting, written back to the file |
 | `/season reload` / `validate` | Reload files atomically, or only validate them |
 | `/season marker add <set> <name> [position]` / `move` / `remove` / `list` | Shared BlueMap waypoint at the op's position or a typed one |
@@ -879,7 +888,7 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/hof cell assign <cell> <player>` / `unassign` | Manual assignment, overriding the random draw |
 | `/hof wand` | Give the anchor and zone wand |
 | `/hof stamp <template> <gallery> <count> [--step x y z] [--rotate 0\|90\|180\|270]` | Paste cell templates and register their anchors |
-| `/hof import <gallery> [cell] [--dry-run]` | Convert hand-built cells into archive records; /hof import undo \<gallery> \[cell\] puts every item back |
+| `/hof import <gallery> [cell] [--dry-run\|--backed-up]` | Convert hand-built cells into archive records, once the admin says the world is backed up (M11); /hof import undo \<gallery> \[cell\] puts every item back |
 | `/hof why <cell\|player>` / `player <name>` | Why a cell looks as it does, step by step, and what to run; a player's cells, archives and figures across seasons (M11) |
 | `/hof cell render <cell>` / `placeholder <cell> <player\|none>` / `card <cell> [edit\|clear]` | Draw one cell now; a placeholder by hand; an imported or placeholder cell's card (M11) |
 | `/hof reconcile [gallery]` | Check and repair displays now |
@@ -1790,6 +1799,10 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A player renames themselves: records follow the UUID; plaques keep the name at archive time.
 - Time-zone mistakes: every scheduled time carries its zone, and `/season status` shows the planned end in the server's zone and in UTC.
 
+## Practice world
+
+A small world to learn on, attached to each GitHub release (M11): a hub, a finished wing, an empty one, a museum and an old base, built in CI from the structure templates in `templates/sandbox/` by the scenario that tests it, and never committed as a world. It holds no player's names, skins, signs, books or items.
+
 ## Season 3 runbook for TheRanch
 
 World preparation comes first. Upgrade the game, pick spawn candidates in unexplored land, let the group vote, pre-generate the winner, build Season 2's hallway, set up the addresses, and draw the old-world zone. Then rehearse the whole rollover on a copy before doing it live. Nothing in the overworld is wiped.
@@ -1872,7 +1885,7 @@ Season 3 needs M0 to M3. The rest can follow during the season. Each milestone i
 11. **M8 Reliable links.** Links from any source to any destination, click-only by default, two-way pairs, named points, past seasons' spawns, access by permission and condition, command blocks, link signs, floating text, the link editor, styled text, the wand anywhere, nudging boxes, anchor markers and dragging, `/hof <season>` for legacy galleries, and the upgrade of 1.2's links. Scenarios A77 to A95; A54, A58, A63, A64, A68 widened.
 12. **M9 Design overhaul.** One design system for the public site, the docs and the dashboard; full public docs; finding a dashboard from the game address; rich previews; customisable layouts (plan in `docs/plans/m9-design-overhaul.md`). Released as 1.4.0.
 13. **M10 Rich dashboard and web operations** (plan in `docs/plans/m10-rich-dashboard.md`, for 1.5.0). The biome explorer and checklists for multi-step advancements, the firsts board, goals kept in the browser, history charts, a map that fills its card, scrollable widgets, finer admin permissions, `/web reload`, `/web check` and `/web upgrade`, and DNS and hosting guides that start without Cloudflare.
-14. **M11 Setup wizard, zone tools, Hall and museum fixes** (plan in `docs/plans/m11-setup-and-hall.md`, for 1.6.0, with the Hall fixes first in 1.4.1). A Setup phase with a wizard, checkpoints and rollback, presets, and safe import of past seasons. Polygon zones, union and difference zones, zone groups, drafts and drawing tools. A configurable interaction policy and item exchange in the Hall, protected cell shells, placeholder figures for late returners, `/hof why`, owner-placed figures and anchors, and text that doesn't clip. Museums by command, with `/museum` to visit them. A practice world.
+14. **M11 Setup wizard, zone tools, Hall and museum fixes** (plan in `docs/plans/m11-setup-and-hall.md`, for 1.6.0, with the Hall fixes first in 1.4.1). A Setup phase with a wizard, checkpoints and rollback, presets, and safe import of past seasons. Polygon zones, union and difference zones, zone groups, drafts and drawing tools. A configurable interaction policy and item exchange in the Hall, protected cell shells, placeholder figures for late returners, `/hof why`, owner-placed figures and anchors, and text that doesn't clip. Museums by command, with `/museum` to visit them. A practice world. Released as 1.6.0; drawing zones on the dashboard's map moved to M15.
 15. **M12 and beyond** (outline in `docs/plans/roadmap.md`). M12: votes, events and notifications. M13: season recaps, history and export. M14: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations, API events). M15: the admin web console. M16: platforms. M17: research into other season formats.
 16. **Later: Seasons Adapters.** Fabric, then NeoForge, when a real server asks, each passing the same scenario suite. Bedrock players through Geyser if TheRanch wants them, after checking how mannequins and the archive view look to them.
 

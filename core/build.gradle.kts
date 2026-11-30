@@ -29,6 +29,14 @@ tasks.register<JavaExec>("writeDefaultTemplates") {
     args(rootProject.file("templates").path)
 }
 
+// Writes the practice world's buildings into templates/sandbox/ from their code (SandboxTemplates).
+tasks.register<JavaExec>("writeSandboxTemplates") {
+    description = "Writes the practice world's templates into templates/sandbox/"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.petepeterepeat.seasons.core.SandboxTemplates"
+    args(rootProject.file("templates/sandbox").path)
+}
+
 // Writes the bundled config.yml and secrets.template.yml, comments and all, and docs/config.md
 // from each setting's @Comment in the code (ConfigReference, in the tests). ConfigReferenceTest
 // fails until they match.

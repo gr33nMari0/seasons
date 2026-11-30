@@ -1,6 +1,6 @@
 # M11: Setup wizard, zone tools, Hall and museum fixes
 
-Status: **approved**, 2026-11-27. The open questions were decided as recorded under Decisions taken. Ships in **1.6.0**. Part of `docs/plans/roadmap.md`. The Hall fixes marked **(1.4.1)** ship first, as a patch release ahead of M10.
+Status: **built**, 1.6.0 (readings 387 to 405 in `docs/questions.md` say where it differs). Approved 2026-11-27. The open questions were decided as recorded under Decisions taken. Ships in **1.6.0**. Part of `docs/plans/roadmap.md`. The Hall fixes marked **(1.4.1)** ship first, as a patch release ahead of M10.
 
 The goal is to make setup and maintenance easy, low-context, guided and short. An admin installing Seasons for the first time should never feel lost, and nothing they do during setup should be impossible to undo.
 

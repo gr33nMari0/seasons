@@ -711,7 +711,7 @@ class ArchivingTest {
   void anImportTakesTheCellsItemsIntoOneRecord() throws IOException {
     OneChest chest = seasonOneCell(false);
 
-    assertThat(hof("/hof import season-1"))
+    assertThat(hof("/hof import season-1 --backed-up"))
         .containsExactly("Imported 1 cell from season-1; 0 skipped.");
 
     assertThat(chest.slots).containsOnly(Optional.empty());
@@ -722,7 +722,7 @@ class ArchivingTest {
   void aChestEmptiedAfterTheScanStopsTheImportAndNoRecordHoldsItsItems() throws IOException {
     seasonOneCell(true);
 
-    assertThat(hof("/hof import season-1").getFirst())
+    assertThat(hof("/hof import season-1 --backed-up").getFirst())
         .startsWith(
             "The season-1 import stopped at cell veteran: the chest at 3, -60, 3 was emptied");
 
@@ -738,7 +738,7 @@ class ArchivingTest {
     // once could.
     chest.at = Position.of("minecraft:overworld", 20, -60, 3);
 
-    assertThat(hof("/hof import season-1").getFirst())
+    assertThat(hof("/hof import season-1 --backed-up").getFirst())
         .startsWith(
             "The season-1 import stopped at cell veteran: the gallery would break its rules");
 

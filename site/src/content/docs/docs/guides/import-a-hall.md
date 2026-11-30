@@ -24,9 +24,9 @@ Barriers, chests and armour stands stay, protected as Hall: chests open as view-
 `/hof import` turns each cell into the same archive a rollover makes, without losing or reordering an item, and the hallway looks the same afterwards. Do it on a **copy** of the world first.
 
 1. **Tag the gallery and cells.** `/hof gallery create season-1 1`, then `/hof cell new season-1 <id>` and two wand corners for each cell. No anchors needed: the import finds them.
-2. **Dry run.** `/hof import season-1 --dry-run` scans every cell and writes `import-season-1.txt`: for each cell, the owner found, the stand's gear, each container and its item count, item frames, and anything it can't place. Nothing changes.
+2. **Dry run.** `/hof import season-1 --dry-run` scans every cell, lists each flagged one with a click that takes you there, and writes `import-season-1.txt`: for each cell, the owner found, the stand's gear, each container and its item count, item frames, and anything it can't place. Nothing changes.
 3. **Owners.** The owner comes from the player head on the stand. A cell with no head, two heads or someone else's is flagged; set it with `/hof cell assign <cell> <player>` and dry-run again.
-4. **Import.** `/hof import season-1`. It's journalled like an archive, so a crash resumes where it stopped.
+4. **Import.** Back the world up, then `/hof import season-1 --backed-up`. Seasons takes a [checkpoint](/docs/start/setup/#checkpoints) first. It's journalled like an archive, so a crash resumes where it stopped.
 5. **Check.** Each cell's item counts and a hash of every item are compared before and after, written to the audit log, and the import stops at the first mismatch. Then `/hof reconcile season-1` and walk the hallway.
 6. **Undo.** `/hof import undo season-1 [cell]` puts every item back exactly where it came from.
 

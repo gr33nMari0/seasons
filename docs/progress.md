@@ -21,6 +21,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.4.1 Hall fixes | Done (#47), released as 1.4.1 | A96 to A98; A71 widened; see 1.4.1, below |
 | 1.4.2 Release fixes | Released as 1.4.2 | The Pages workflow on current actions; `m5-wand-zone` waits for the zone sweep before teleporting |
 | M10 Rich dashboard and web operations | Done (#49, #51, #52), released as 1.5.0 (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations; part 2, layout and look; part 3, rich data | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`, `m10-layout`, `m10-biomes`, `m10-firsts`, `m10-history`; see M10, below |
+| M11 Setup wizard, zone tools, Hall and museum fixes | Done (#55, #56, #57 and the setup and practice world pull request), released as 1.6.0 (plan in `docs/plans/m11-setup-and-hall.md`). Drawing zones on the dashboard's map moves to M15 | `m11-hall-policy`, `m11-exchange`, `m11-placeholder`, `m11-cell-kit`, `m11-museum`, `m11-zone-draw`, `m11-zone-suggest`, `m11-setup`, `m11-sandbox`; see M11, below |
 | 1.5.1 Docs deploy fix | Released as 1.5.1 | `pages.yml` builds and deploys in separate jobs and waits for the artifact; `release.yml` calls it after the GitHub Release |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
@@ -700,3 +701,36 @@ Z1, Z2, Z4 and Z3's codes; readings 394 to 397.
 | A43 with a polygon and a difference among the zones | `a43-performance.mjs` |
 
 Different from the plan: drawing on the dashboard's map waits for M15 (396).
+
+### Part 4: setup (branch `m11-setup`)
+
+S1 to S7; readings 398 to 404.
+
+| Scenario | Test |
+| --- | --- |
+| In Setup nothing ends or launches; the wizard's steps; a checkpoint at each; a stamped cell rolled back, refused while a block was changed; finishing only once nothing fails; nothing to go back to after a season ends | `m11-setup.mjs`; unit: `SetupTest` (a fresh install, an existing one, every step, files, settings and the season put back, blocks, past players, presets and upgrades) |
+| Imports say `--backed-up` | `a50-import.mjs`, `a51-import-owner.mjs` and the import crash scenarios |
+| The dashboard's checklist | `WebTest`, `VisibilityTest` (the new grant) |
+
+Built: `setup/` (`Setup`, `SetupState`, `SetupWizard`, `SetupCommands`, `SetupChecks`, `Checkpoints`, `BlockLog`, `Presets`), `ConfigUpgrade` and `YamlUpgrade` in the core, and the dashboard's Setup widget. Clicks in messages now take placeholders, filled in only with ids, positions and codes.
+
+### Part 5: the practice world (branch `m11-sandbox`)
+
+P; reading 405.
+
+| Scenario | Test |
+| --- | --- |
+| The practice world built from its templates with Seasons' commands, nothing wrong in its Hall, a rollover in it, and nothing of a player's in what is packed | `m11-sandbox.mjs`; unit: `SandboxTemplatesTest` |
+
+Built: `templates/sandbox/`, `:core:writeSandboxTemplates`, `:testkit:sandboxZip` and the release workflow's sandbox job, which attaches the zip to the GitHub Release.
+
+### After the code review
+
+Ten findings over the whole milestone, all fixed with a test each where a unit test can reach them:
+
+- Checkpoints keep their blocks as points of one log, so taking one again never loses an earlier one's.
+- A rollback undoes exactly the cells imported since, by what the checkpoint's galleries say, stopped and crash-finished imports included.
+- An item read back from the world goes back only by the vault, under its own id; a menu's overflow stays in the world until the vault has it.
+- `/season setup past` never passes over a season still to be archived.
+- A blocked zone is refused from another zone of its group, and a group's conditions open it as one.
+- A museum's tour leaves another's alone, whatever their ids; a shape's area counts ground between any heights.

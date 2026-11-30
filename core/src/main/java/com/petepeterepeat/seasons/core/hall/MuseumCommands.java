@@ -13,8 +13,10 @@ import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.Position;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.regex.Pattern;
 
 /**
  * Setting up museums by command (M11 plan, M1 and M3; questions 392 and 393): {@code /hof museum
@@ -127,7 +129,7 @@ public final class MuseumCommands {
         .build();
   }
 
-  void create(CommandSource source, Arguments arguments) {
+  public void create(CommandSource source, Arguments arguments) {
     String id = arguments.string("museum");
     if (!GalleryFiles.ID.matcher(id).matches()) {
       source.reply(messages().get("hof.bad-id"));
@@ -537,15 +539,30 @@ public final class MuseumCommands {
   }
 
   private static String tourId(Gallery museum, int n, String way) {
-    String id = "tour-" + museum.id() + "-" + n + "-" + way;
-    return id.substring(0, Math.min(id.length(), 32));
+    return tourPrefix(museum) + n + "-" + way;
   }
+
+  /** A museum's tour links' ids start so; a long museum id is cut short and told apart. */
+  private static String tourPrefix(Gallery museum) {
+    String id = museum.id();
+    if (id.length() > 18) {
+      id = id.substring(0, 9) + String.format(Locale.ROOT, "%08x", id.hashCode());
+    }
+    return "tour-" + id + "-";
+  }
+
+  /** Whether a link is a stop of a museum's tour, and not of another whose id begins the same. */
+  private static boolean isTour(Gallery museum, String link) {
+    String prefix = tourPrefix(museum);
+    return link.startsWith(prefix) && TOUR_STOP.matcher(link.substring(prefix.length())).matches();
+  }
+
+  private static final Pattern TOUR_STOP = Pattern.compile("\\d+-(on|back)");
 
   private HallLayout withoutTour(Gallery museum) {
     HallLayout layout = hall.layout();
-    String prefix = "tour-" + museum.id() + "-";
     for (String id : List.copyOf(layout.links().keySet())) {
-      if (id.startsWith(prefix)) {
+      if (isTour(museum, id)) {
         layout = layout.withoutLink(id);
       }
     }

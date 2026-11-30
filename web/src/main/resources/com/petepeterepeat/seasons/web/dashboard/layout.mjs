@@ -38,6 +38,7 @@ export const SIZES = {
   history: { w: 12, h: 4, minW: 6, minH: 3, sizes: ['l', 'xl'] },
   'server-health': { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm'] },
   'pending-players': { w: 4, h: 4, minW: 3, minH: 3, sizes: ['s', 'm', 'tall'] },
+  'setup-checklist': { w: 6, h: 5, minW: 4, minH: 3, sizes: ['m', 'l', 'tall'] },
   'audit-log': { w: 8, h: 6, minW: 4, minH: 4, sizes: ['m', 'l', 'xl', 'tall'] },
   biomes: { w: 8, h: 8, minW: 4, minH: 5, sizes: ['m', 'l', 'xl', 'tall'] },
   checklists: { w: 4, h: 8, minW: 3, minH: 4, sizes: ['m', 'l', 'tall'] },
@@ -153,7 +154,7 @@ export const DEFAULTS = {
     ['server-glance', 4, 8], ['rules', 4, 6], ['hall', 12, 4], ['waypoints', 4, 4], ['converter', 4, 5],
     ['links', 4, 4], ['help', 4, 5]
   ],
-  admin: [['audit-log', 8, 6], ['server-health', 4, 3], ['pending-players', 4, 3]]
+  admin: [['audit-log', 8, 6], ['server-health', 4, 3], ['pending-players', 4, 3], ['setup-checklist', 6, 5]]
 }
 
 /** A default layout for a kind of viewer ('player' or 'admin'), with only the widgets `can` allows. */

@@ -47,9 +47,9 @@ The dashboard shows a one-time code, such as `K7QX-2M`; the player types `/web l
 | --- | --- | --- |
 | Public | Anyone with the address, when `public: true` | The season clock, who's online and the area they're in, the event feed, the map, the Hall and museum, history, waypoints, links, the firsts board, the server at a glance, notices |
 | Player | Logged in with `/web link` | Everything public, plus leaderboards, full profiles and archived gear as text, the biome explorer, checklists, My goals, My season, and others' counts |
-| Admin | Players with `seasons.web.admin` (nobody by default) | Server health, pending players, the audit log |
+| Admin | Players with `seasons.web.admin` (nobody by default) | Server health, pending players, the audit log, the setup checklist |
 
-`seasons.web.admin` grants every admin widget. To give someone only part of it, grant its children instead: `seasons.web.admin.audit` (the audit log), `seasons.web.admin.health` (server health) or `seasons.web.admin.players` (players waiting to be archived). Its other two children are commands, which ops have by default: `seasons.web.admin.reload` runs `/web reload` and `/web upgrade`, and `seasons.web.admin.setup` runs `/web check`. Neither shows anything on the dashboard.
+`seasons.web.admin` grants every admin widget. To give someone only part of it, grant its children instead: `seasons.web.admin.checklist` (the setup checklist), `seasons.web.admin.audit` (the audit log), `seasons.web.admin.health` (server health) or `seasons.web.admin.players` (players waiting to be archived). Its other two children are commands, which ops have by default: `seasons.web.admin.reload` runs `/web reload` and `/web upgrade`, and `seasons.web.admin.setup` runs `/web check`. Neither shows anything on the dashboard.
 
 The audit log scrolls inside its card; **Older entries** loads the page before, as far back as the log goes. Pick a kind of entry, or type a player and press Enter, to ask for only those; the search box narrows what's shown. Above the log, the interactions the Hall and the zones refused lately are counted by kind. Long lists such as the event feed scroll inside their cards too, so the page doesn't run on. With history on, server health also charts TPS and tick time over the last day.
 

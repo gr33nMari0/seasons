@@ -205,6 +205,42 @@ public record PlayerRecord(
         leaderboardHidden);
   }
 
+  /**
+   * Played a season before Seasons, as {@code /season setup past} says: archived through it too, as
+   * nothing of it is left on them to archive.
+   */
+  public PlayerRecord withPast(int season, Instant now) {
+    Map<Integer, SeasonPlay> next = new HashMap<>(seasons);
+    next.putIfAbsent(season, new SeasonPlay(now, now, Duration.ZERO));
+    return with(next, Math.max(archivedThrough, season));
+  }
+
+  /** Without a season, as when its {@code /season init} is rolled back. */
+  public PlayerRecord withoutSeason(int season) {
+    Map<Integer, SeasonPlay> next = new HashMap<>(seasons);
+    next.remove(season);
+    return with(next, archivedThrough);
+  }
+
+  private PlayerRecord with(Map<Integer, SeasonPlay> nextSeasons, int nextArchived) {
+    return new PlayerRecord(
+        id,
+        lastName,
+        nextSeasons,
+        nextArchived,
+        seasonEntered,
+        baselines,
+        furthest,
+        pendingDisplays,
+        pendingDestination,
+        hallAdventure,
+        hallReturn,
+        pets,
+        notices,
+        lastValid,
+        leaderboardHidden);
+  }
+
   /** Archived into a season; a saved Hall return is dropped, since it belongs to that season. */
   public PlayerRecord withArchived(int season) {
     Set<Integer> displays = new HashSet<>(pendingDisplays);

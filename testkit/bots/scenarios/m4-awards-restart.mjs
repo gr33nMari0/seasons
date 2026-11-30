@@ -59,7 +59,8 @@ export default {
 
       // Reconciliation draws a removed trophy again.
       await ctx.command(admin, '/kill @e[type=minecraft:item_display]', /^Killed /)
-      await ctx.command(admin, '/hof reconcile season-2', /^Reconciled season-2: (1 repair|[2-9]\d* repairs|1\d+ repairs)\.$/, 20 * SECOND)
+      await ctx.command(admin, '/hof reconcile season-2', /^Reconciled season-2: \d+ repairs?\.$/, 20 * SECOND)
+      // The reconciler's own sweep may have drawn it first.
       assert(await shownItem(ctx, admin, { trophy: trophies(lateCell).first }) === 'minecraft:skeleton_skull', 'the trophy is back')
     }
   ]

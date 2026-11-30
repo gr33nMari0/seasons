@@ -274,18 +274,32 @@ class HallPolicyTest {
     fake.tick();
     assertThat(fake.floor).hasSize(1);
 
-    // Rolled off the hub's floor, or read back from the world after a restart.
+    // Rolled off the hub's floor.
     lying(alex, HALLWAY, true);
-    lying(alex, HUB, false);
     fake.tick();
     assertThat(fake.floor).hasSize(1);
-    assertThat(carries(alex)).isEqualTo(2);
+    assertThat(carries(alex)).isEqualTo(1);
+
+    // Read back from the world after a restart: it may be in the vault already, so only there, and
+    // the same item found again adds nothing.
+    Dropped again = lying(alex, HUB, false);
+    fake.tick();
+    fake.floor.add(again);
+    fake.tick();
+    assertThat(fake.floor).hasSize(1);
+    assertThat(carries(alex)).isEqualTo(1);
+    assertThat(
+            new com.petepeterepeat.seasons.core.archive.VaultFiles(
+                    dir.resolve("world/seasons/data/vaults"))
+                .read(alex.id())
+                .returned())
+        .hasSize(1);
 
     // The end countdown starts: trading is over.
     run("/season end");
     fake.tick();
     assertThat(fake.floor).isEmpty();
-    assertThat(carries(alex)).isEqualTo(3);
+    assertThat(carries(alex)).isEqualTo(2);
   }
 
   @Test

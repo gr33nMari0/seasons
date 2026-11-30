@@ -762,7 +762,7 @@ public final class HallService {
   /**
    * Whether a cell shows a placeholder while its owner isn't archived (M11 plan, H2; questions
    * 389): one an admin asked for, or, with {@code cells.placeholder}, once its season has ended,
-   * one whose owner played it.
+   * one whose owner played it and isn't archived into it.
    */
   public boolean placeholderShown(CellRef ref) {
     int season = ref.gallery().season();
@@ -774,7 +774,7 @@ public final class HallService {
                 && ref.cell()
                     .owner(season)
                     .flatMap(players::find)
-                    .map(r -> r.played(season))
+                    .map(r -> r.played(season) && r.archivedThrough() < season)
                     .orElse(false)));
   }
 

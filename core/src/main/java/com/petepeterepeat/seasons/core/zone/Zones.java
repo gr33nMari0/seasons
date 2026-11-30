@@ -142,6 +142,15 @@ public final class Zones implements ZoneGuard, Milestones {
     this.borders = new FrontierBorder(platform.players());
   }
 
+  /** Whether no zone is in force for now: the server is being set up (M11 plan, S1). */
+  private java.util.function.BooleanSupplier paused = () -> false;
+
+  private boolean builtPaused;
+
+  public void bindPaused(java.util.function.BooleanSupplier next) {
+    this.paused = next;
+  }
+
   /** Connects the season service, once it exists. */
   public void bind(SeasonService seasons) {
     this.seasons = seasons;
@@ -175,7 +184,9 @@ public final class Zones implements ZoneGuard, Milestones {
   ZoneMap map() {
     ConfigSnapshot snapshot = config.get();
     SeasonState current = state().orElse(null);
-    if (snapshot != builtFrom || current != builtFor) {
+    boolean none = paused.getAsBoolean();
+    if (snapshot != builtFrom || current != builtFor || none != builtPaused) {
+      builtPaused = none;
       builtFrom = snapshot;
       builtFor = current;
       map = build(snapshot, current);
@@ -184,7 +195,7 @@ public final class Zones implements ZoneGuard, Milestones {
   }
 
   private ZoneMap build(ConfigSnapshot snapshot, @Nullable SeasonState current) {
-    if (current == null || !playing(current)) {
+    if (current == null || !playing(current) || builtPaused) {
       return ZoneMap.EMPTY;
     }
     Optional<SeasonFile> file = snapshot.season(current.season());
@@ -271,11 +282,7 @@ public final class Zones implements ZoneGuard, Milestones {
     String region = null;
     for (Position block : blocks) {
       String here =
-          map()
-              .at(block)
-              .filter(live -> live.now().protects())
-              .map(l -> l.zone().region())
-              .orElse("");
+          map().at(block).filter(live -> live.now().protects()).map(l -> l.zone().id()).orElse("");
       if (region != null && !region.equals(here)) {
         return false;
       }
@@ -345,8 +352,7 @@ public final class Zones implements ZoneGuard, Milestones {
     Optional<ZoneMap.Live> into = map().at(to);
     Optional<ZoneMap.Live> was = map().at(from);
     boolean entering =
-        into.isPresent()
-            && !into.get().zone().region().equals(was.map(l -> l.zone().region()).orElse(""));
+        into.isPresent() && !into.get().zone().id().equals(was.map(l -> l.zone().id()).orElse(""));
     if (!entering || bypasses(player)) {
       return Optional.empty();
     }
@@ -639,13 +645,23 @@ public final class Zones implements ZoneGuard, Milestones {
       homecoming(AuditLog.SEASONS);
       return;
     }
-    for (Zone zone : file.get().zones().values()) {
-      if (!s.zones().unlocked().containsKey(zone.id()) && zone.lockedUntil().met(facts)) {
-        setUnlocked(zone, true);
-        log.record(AuditLog.SEASONS, "zone-unlock", zone.id(), "ok", "its condition came true");
-        LOG.info("Zone {} unlocked: its condition came true", zone.id());
-        announceOpened(zone);
+    Map<String, Zone> all = file.get().zones();
+    java.util.Set<String> opened = new java.util.HashSet<>();
+    for (Zone zone : all.values()) {
+      if (s.zones().unlocked().containsKey(zone.id())
+          || !zone.lockedUntil().met(facts)
+          || !opened.add(zone.region())) {
+        continue;
       }
+      // A group opens as one, with one message, when any of it does (M11 plan, Z1).
+      for (Zone each : all.values()) {
+        if (each.region().equals(zone.region()) && !s.zones().unlocked().containsKey(each.id())) {
+          setUnlocked(each, true);
+          log.record(AuditLog.SEASONS, "zone-unlock", each.id(), "ok", "its condition came true");
+          LOG.info("Zone {} unlocked: its condition came true", each.id());
+        }
+      }
+      announceOpened(zone);
     }
   }
 

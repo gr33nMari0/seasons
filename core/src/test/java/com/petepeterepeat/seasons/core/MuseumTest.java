@@ -525,4 +525,32 @@ class MuseumTest {
     assertThat(fake.player(peter).position.blockX()).isEqualTo(201);
     assertThat(fake.player(peter).position.blockZ()).isEqualTo(301);
   }
+
+  @Test
+  void oneMuseumsTourLeavesAnothersAloneHoweverTheyAreNamed() {
+    start();
+    run("/season init 2");
+    PlayerRef peter = fake.join("Peter");
+    String longId = "a-very-long-museum-id-for-a-tour";
+    int x = 1000;
+    for (String id : List.of("east", "east-wing", longId)) {
+      hofAs(peter, "/hof museum create " + id);
+      hofAs(peter, "/hof gallery bounds " + id + " " + x + " 60 0 " + (x + 50) + " 80 50");
+      hofAs(peter, "/hof museum plinth add " + id + " " + (x + 10) + " 65 10");
+      hofAs(peter, "/hof museum plinth add " + id + " " + (x + 20) + " 65 10");
+      hofAs(peter, "/hof museum plinth add " + id + " " + (x + 30) + " 65 10");
+      assertThat(hofAs(peter, "/hof museum tour " + id))
+          .containsExactly("Museum " + id + "'s tour has 3 stops.");
+      x += 100;
+    }
+    assertThat(tourLinks(peter)).hasSize(12);
+    hofAs(peter, "/hof museum tour east off");
+    assertThat(tourLinks(peter)).hasSize(8).allMatch(l -> !l.contains("tour-east-1"));
+    hofAs(peter, "/hof museum tour " + longId + " off");
+    assertThat(tourLinks(peter)).hasSize(4).allMatch(l -> l.contains("tour-east-wing-"));
+  }
+
+  private List<String> tourLinks(PlayerRef player) {
+    return hofAs(player, "/hof link list").stream().filter(l -> l.contains("tour-")).toList();
+  }
 }

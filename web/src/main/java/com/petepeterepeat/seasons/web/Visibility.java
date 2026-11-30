@@ -57,7 +57,8 @@ final class Visibility {
           "notices",
           "server-health",
           "pending-players",
-          "audit-log");
+          "audit-log",
+          "setup-checklist");
 
   static {
     Map<String, Level> d = new LinkedHashMap<>();
@@ -91,6 +92,7 @@ final class Visibility {
     d.put("server-health", Level.ADMINS);
     d.put("pending-players", Level.ADMINS);
     d.put("audit-log", Level.ADMINS);
+    d.put("setup-checklist", Level.ADMINS);
     DEFAULTS = java.util.Collections.unmodifiableMap(d);
   }
 

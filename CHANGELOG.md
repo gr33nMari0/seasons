@@ -6,6 +6,14 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ### Added
 
+- A Setup phase for new servers, with a wizard: `/season setup` goes through eleven steps as a dialog or numbered lines, and nothing is archived, ended or launched until `/season setup finish`. Servers that have run Seasons count as set up.
+- Checkpoints and rollback while setting up: `/season setup checkpoint` and `/season setup rollback` bring back Seasons' files and the blocks it placed, undoing imports first, and refuse where a player has changed one since.
+- `/season setup check`: every check in one list, each with what fixes it, and on the dashboard as the Setup widget (`seasons.web.admin.checklist`). `GET /api/v1/admin/setup` and Seasons API 1.6's `setup()`.
+- Presets: `/season config preset friendly|strict|minimal`. A new install starts Friendly.
+- `/season config check` and `/season config upgrade`: what config.yml and messages.yml lack or don't know, and adding it with its comments.
+- `/season setup past` records who played a season before Seasons.
+- `/hof import --dry-run` lists each flagged cell with a click that goes there.
+- A practice world, `SeasonsSandbox-<version>.zip`, with each release: a hub, a finished wing, an empty one, a museum and an old base to try Seasons on. The docs' [practice guide](https://seasonsmc.petepeterepeat.com/docs/guides/practice/) walks through a rollover on it.
 - `hof.interactions`: which harmless things visitors may use in the Hall, and where: bells and note blocks, boats and minecarts, lectern books, buttons and levers, doors, cushions and crafting tables. As installed it is what 1.5 allowed.
 - `hof.exchange`: trading in the hub. `after-homecoming` or `always` lets players drop and pick up items on the hub's floor; what nobody takes goes back to whoever dropped it, and nothing crosses a rollover.
 - Placeholder figures: a player not archived yet has a figure in their skin and an "Arriving soon" plaque in their cell until they log in (`cells.placeholder`). `/hof cell placeholder` shows one for someone who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
@@ -23,6 +31,7 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- `/hof import` needs `--backed-up`, and takes a checkpoint first.
 - `/season zone add` makes a draft: on BlueMap, and locking nothing until `/season zone confirm`. `--now` puts it in force at once, as before.
 
 ### Fixed
