@@ -138,7 +138,7 @@ public final class SetupChecks {
     boolean museum = config.allGalleries().stream().anyMatch(g -> g.kind() == Gallery.Kind.MUSEUM);
     if (museum && season > 0 && !Museum.hasEggPlinth(config.allGalleries(), season)) {
       out.add(warn("museum", m.get("setup.check.no-egg", "season", Integer.toString(season))));
-    } else if (museum) {
+    } else if (museum && season > 0) {
       out.add(pass("museum", m.get("setup.check.museum")));
     }
 

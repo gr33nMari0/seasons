@@ -1799,6 +1799,10 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A player renames themselves: records follow the UUID; plaques keep the name at archive time.
 - Time-zone mistakes: every scheduled time carries its zone, and `/season status` shows the planned end in the server's zone and in UTC.
 
+## Practice world
+
+A small world to learn on, attached to each GitHub release (M11): a hub, a finished wing, an empty one, a museum and an old base, built in CI from the structure templates in `templates/sandbox/` by the scenario that tests it, and never committed as a world. It holds no player's names, skins, signs, books or items.
+
 ## Season 3 runbook for TheRanch
 
 World preparation comes first. Upgrade the game, pick spawn candidates in unexplored land, let the group vote, pre-generate the winner, build Season 2's hallway, set up the addresses, and draw the old-world zone. Then rehearse the whole rollover on a copy before doing it live. Nothing in the overworld is wiped.

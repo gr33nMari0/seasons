@@ -712,3 +712,13 @@ S1 to S7; readings 398 to 404.
 | The dashboard's checklist | `WebTest`, `VisibilityTest` (the new grant) |
 
 Built: `setup/` (`Setup`, `SetupState`, `SetupWizard`, `SetupCommands`, `SetupChecks`, `Checkpoints`, `BlockLog`, `Presets`), `ConfigUpgrade` and `YamlUpgrade` in the core, and the dashboard's Setup widget. Clicks in messages now take placeholders, filled in only with ids, positions and codes.
+
+### Part 5: the practice world (branch `m11-sandbox`)
+
+P; reading 405.
+
+| Scenario | Test |
+| --- | --- |
+| The practice world built from its templates with Seasons' commands, nothing wrong in its Hall, a rollover in it, and nothing of a player's in what is packed | `m11-sandbox.mjs`; unit: `SandboxTemplatesTest` |
+
+Built: `templates/sandbox/`, `:core:writeSandboxTemplates`, `:testkit:sandboxZip` and the release workflow's sandbox job, which attaches the zip to the GitHub Release.
