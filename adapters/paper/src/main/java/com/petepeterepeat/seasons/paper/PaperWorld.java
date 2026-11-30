@@ -36,6 +36,20 @@ final class PaperWorld implements World {
   }
 
   @Override
+  public String blockData(Position position) {
+    return isLoaded(position)
+        ? PaperPositions.toLocation(position).getBlock().getBlockData().getAsString(false)
+        : "minecraft:air";
+  }
+
+  @Override
+  public void setBlockData(Position position, String data) {
+    PaperPositions.toLocation(position)
+        .getBlock()
+        .setBlockData(org.bukkit.Bukkit.createBlockData(data), false);
+  }
+
+  @Override
   public void playNote(Position block) {
     Location at = PaperPositions.toLocation(block);
     if (at.getBlock().getBlockData() instanceof NoteBlock note) {

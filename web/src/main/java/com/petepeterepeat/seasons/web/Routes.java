@@ -213,6 +213,9 @@ final class Routes {
     if (path.equals("/api/v1/admin/pending")) {
       return method(r, "GET").orElseGet(() -> pending(r.viewer()));
     }
+    if (path.equals("/api/v1/admin/setup")) {
+      return method(r, "GET").orElseGet(() -> setup(r.viewer()));
+    }
     if (path.equals("/api/v1/admin/audit")) {
       return method(r, "GET").orElseGet(() -> audit(r));
     }
@@ -831,6 +834,43 @@ final class Routes {
     }
     JsonObject o = new JsonObject();
     o.add("players", out);
+    return Reply.ok(o);
+  }
+
+  /** The setup checklist and its checks, read-only (M11 plan, S3). */
+  private Reply setup(Viewer viewer) {
+    Optional<Reply> denied = deny("setup-checklist", viewer);
+    if (denied.isPresent()) {
+      return denied.get();
+    }
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty()) {
+      return unavailable();
+    }
+    Optional<com.petepeterepeat.seasons.api.SetupView> view = await(seasons.get().setup());
+    if (view.isEmpty()) {
+      return unavailable();
+    }
+    JsonArray steps = new JsonArray();
+    for (com.petepeterepeat.seasons.api.SetupView.Step s : view.get().steps()) {
+      JsonObject o = new JsonObject();
+      o.addProperty("id", s.id());
+      o.addProperty("title", s.title());
+      o.addProperty("state", s.state());
+      steps.add(o);
+    }
+    JsonArray checks = new JsonArray();
+    for (com.petepeterepeat.seasons.api.SetupView.Check c : view.get().checks()) {
+      JsonObject o = new JsonObject();
+      o.addProperty("level", c.level());
+      o.addProperty("area", c.area());
+      o.addProperty("text", c.text());
+      checks.add(o);
+    }
+    JsonObject o = new JsonObject();
+    o.addProperty("setup", view.get().setup());
+    o.add("steps", steps);
+    o.add("checks", checks);
     return Reply.ok(o);
   }
 

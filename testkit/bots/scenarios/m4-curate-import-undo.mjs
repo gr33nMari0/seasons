@@ -26,7 +26,7 @@ export default {
       await ctx.command(admin, '/hof gallery bounds season-1 58 -61 38 76 -50 50', /^Gallery season-1 now spans /)
       await ctx.command(admin, '/hof cell new season-1 owner', /^Created cell owner /)
       await ctx.command(admin, '/hof cell bounds season-1:owner 59 -61 39 75 -52 49', /^Cell season-1:owner now spans /)
-      await ctx.command(admin, '/hof import season-1', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
+      await ctx.command(admin, '/hof import season-1 --backed-up', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
       // The import is on disk, as a halt keeps only what is saved.
       await ctx.command(admin, '/save-all flush', /^Saved the game/)
 

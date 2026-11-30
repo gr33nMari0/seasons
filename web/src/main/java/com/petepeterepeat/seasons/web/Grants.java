@@ -23,7 +23,9 @@ record Grants(Set<Grants.Grant> held) {
     /** The server-health widget and {@code /api/v1/admin/health}. */
     HEALTH,
     /** The pending-players widget and {@code /api/v1/admin/pending}. */
-    PLAYERS;
+    PLAYERS,
+    /** The setup-checklist widget and {@code /api/v1/admin/setup}. */
+    CHECKLIST;
 
     /** Its node, such as {@code seasons.web.admin.audit}. */
     String node() {
@@ -87,6 +89,7 @@ record Grants(Set<Grants.Grant> held) {
       case "audit-log" -> Optional.of(Grant.AUDIT);
       case "server-health" -> Optional.of(Grant.HEALTH);
       case "pending-players" -> Optional.of(Grant.PLAYERS);
+      case "setup-checklist" -> Optional.of(Grant.CHECKLIST);
       default -> Optional.empty();
     };
   }

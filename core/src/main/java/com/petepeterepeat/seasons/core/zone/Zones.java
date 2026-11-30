@@ -142,6 +142,15 @@ public final class Zones implements ZoneGuard, Milestones {
     this.borders = new FrontierBorder(platform.players());
   }
 
+  /** Whether no zone is in force for now: the server is being set up (M11 plan, S1). */
+  private java.util.function.BooleanSupplier paused = () -> false;
+
+  private boolean builtPaused;
+
+  public void bindPaused(java.util.function.BooleanSupplier next) {
+    this.paused = next;
+  }
+
   /** Connects the season service, once it exists. */
   public void bind(SeasonService seasons) {
     this.seasons = seasons;
@@ -175,7 +184,9 @@ public final class Zones implements ZoneGuard, Milestones {
   ZoneMap map() {
     ConfigSnapshot snapshot = config.get();
     SeasonState current = state().orElse(null);
-    if (snapshot != builtFrom || current != builtFor) {
+    boolean none = paused.getAsBoolean();
+    if (snapshot != builtFrom || current != builtFor || none != builtPaused) {
+      builtPaused = none;
       builtFrom = snapshot;
       builtFor = current;
       map = build(snapshot, current);
@@ -184,7 +195,7 @@ public final class Zones implements ZoneGuard, Milestones {
   }
 
   private ZoneMap build(ConfigSnapshot snapshot, @Nullable SeasonState current) {
-    if (current == null || !playing(current)) {
+    if (current == null || !playing(current) || builtPaused) {
       return ZoneMap.EMPTY;
     }
     Optional<SeasonFile> file = snapshot.season(current.season());

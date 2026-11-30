@@ -23,7 +23,7 @@ export default {
     await ctx.command(admin, '/hof gallery bounds season-1 58 -61 38 76 -50 50', /^Gallery season-1 now spans /)
     await ctx.command(admin, '/hof cell new season-1 veteran', /^Created cell veteran in gallery season-1\.$/)
     await ctx.command(admin, '/hof cell bounds season-1:veteran 59 -61 39 75 -52 49', /^Cell season-1:veteran now spans /)
-    await ctx.command(admin, '/hof import season-1', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
+    await ctx.command(admin, '/hof import season-1 --backed-up', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
     const seasonOne = await ctx.archive(admin, 'Veteran', 1)
     assert(seasonOne.present, `Veteran's Season 1 cell is imported: ${JSON.stringify(seasonOne)}`)
     const oldFigure = at('minecraft:mannequin', built.stand)

@@ -715,7 +715,7 @@ class CurationTest {
     start();
     run("/season init 2");
     fake.join("Veteran");
-    assertThat(hof("/hof import season-1"))
+    assertThat(hof("/hof import season-1 --backed-up"))
         .containsExactly("Imported 1 cell from season-1; 0 skipped.");
     assertThat(chest.slots).containsOnly(Optional.empty());
     return chest;

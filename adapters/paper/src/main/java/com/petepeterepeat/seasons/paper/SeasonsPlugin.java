@@ -160,6 +160,10 @@ public final class SeasonsPlugin extends JavaPlugin {
             System.getenv(),
             new SerialWriter(),
             hooks);
+    // A scenario server starts set up, as its scenarios expect; /season setup reopen goes back.
+    if (hooks.isEmpty()) {
+      started.offerSetup();
+    }
     started.start();
     seasons = started;
     getServer()

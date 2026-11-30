@@ -700,3 +700,15 @@ Z1, Z2, Z4 and Z3's codes; readings 394 to 397.
 | A43 with a polygon and a difference among the zones | `a43-performance.mjs` |
 
 Different from the plan: drawing on the dashboard's map waits for M15 (396).
+
+### Part 4: setup (branch `m11-setup`)
+
+S1 to S7; readings 398 to 404.
+
+| Scenario | Test |
+| --- | --- |
+| In Setup nothing ends or launches; the wizard's steps; a checkpoint at each; a stamped cell rolled back, refused while a block was changed; finishing only once nothing fails; nothing to go back to after a season ends | `m11-setup.mjs`; unit: `SetupTest` (a fresh install, an existing one, every step, files, settings and the season put back, blocks, past players, presets and upgrades) |
+| Imports say `--backed-up` | `a50-import.mjs`, `a51-import-owner.mjs` and the import crash scenarios |
+| The dashboard's checklist | `WebTest`, `VisibilityTest` (the new grant) |
+
+Built: `setup/` (`Setup`, `SetupState`, `SetupWizard`, `SetupCommands`, `SetupChecks`, `Checkpoints`, `BlockLog`, `Presets`), `ConfigUpgrade` and `YamlUpgrade` in the core, and the dashboard's Setup widget. Clicks in messages now take placeholders, filled in only with ids, positions and codes.

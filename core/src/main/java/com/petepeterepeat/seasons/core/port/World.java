@@ -73,6 +73,16 @@ public interface World {
     return CompletableFuture.completedFuture(0L);
   }
 
+  /** The block at a position with its state, as {@code /setblock} writes it; air if not loaded. */
+  default String blockData(Position position) {
+    return block(position).type();
+  }
+
+  /** Sets a block to what {@link #blockData} gave, with nothing dropped and no neighbour moved. */
+  default void setBlockData(Position position, String data) {
+    setBlocks(List.of(position), data);
+  }
+
   /** Plays a note block's note, as hitting it does; nothing if the block isn't one. */
   default void playNote(Position block) {}
 

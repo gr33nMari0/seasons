@@ -58,6 +58,7 @@ public final class HallCommands {
   }
 
   private static final String DRY_RUN = "--dry-run";
+  private static final String BACKED_UP = "--backed-up";
   private static final String OVERWORLD = "minecraft:overworld";
 
   /** How far away a looked-at block can be to take an anchor. */
@@ -968,25 +969,28 @@ public final class HallCommands {
         messages().get("hof.hall.exit", xyz(at.get())));
   }
 
-  void hallCheck(CommandSource source, Arguments arguments) {
-    HallCheck.Report report =
-        HallCheck.run(
-            hall.layout(),
-            hall.galleries(),
-            at -> platform.world().block(at).type().equals("minecraft:air"),
-            at -> platform.world().block(at).type(),
-            Gates.blockId(config.get().config().cells().gateBlock()),
-            at ->
-                platform
-                        .world()
-                        .block(
-                            Position.of(at.dimension(), at.blockX(), at.blockY() - 1, at.blockZ()))
-                        .solid()
-                    && platform.world().block(at).passable(),
-            visits::seasonSpawn,
-            hall.walls()::walls,
-            hall::plaqueFit,
-            messages());
+  /** The Hall's report, as {@code /hof hall check} gives it. */
+  public HallCheck.Report checkReport() {
+    return HallCheck.run(
+        hall.layout(),
+        hall.galleries(),
+        at -> platform.world().block(at).type().equals("minecraft:air"),
+        at -> platform.world().block(at).type(),
+        Gates.blockId(config.get().config().cells().gateBlock()),
+        at ->
+            platform
+                    .world()
+                    .block(Position.of(at.dimension(), at.blockX(), at.blockY() - 1, at.blockZ()))
+                    .solid()
+                && platform.world().block(at).passable(),
+        visits::seasonSpawn,
+        hall.walls()::walls,
+        hall::plaqueFit,
+        messages());
+  }
+
+  public void hallCheck(CommandSource source, Arguments arguments) {
+    HallCheck.Report report = checkReport();
     source.reply(messages().get("hof.check.header"));
     report.findings().forEach(source::reply);
     report.counts().forEach(source::reply);
@@ -1645,6 +1649,7 @@ public final class HallCommands {
     }
     Gallery gallery = found.get();
     boolean dryRun = false;
+    boolean backedUp = false;
     Optional<String> only = Optional.empty();
     for (String word : Splitter.split(arguments.optionalString("options").orElse("").trim())) {
       if (word.isEmpty()) {
@@ -1652,6 +1657,8 @@ public final class HallCommands {
       }
       if (word.equals(DRY_RUN)) {
         dryRun = true;
+      } else if (word.equals(BACKED_UP)) {
+        backedUp = true;
       } else if (word.startsWith("--")) {
         source.reply(messages().get("hof.import.unknown-flag", "flag", word));
         return;
@@ -1663,12 +1670,72 @@ public final class HallCommands {
       source.reply(messages().get("hof.no-cell", "cell", gallery.id() + ":" + only.get()));
       return;
     }
+    if (!dryRun && !backedUp) {
+      // Only the admin knows whether the world is backed up (M11 plan, S4).
+      source.reply(messages().get("hof.import.back-up", "gallery", gallery.id()));
+      return;
+    }
+    Optional<String> cell = only;
+    if (dryRun) {
+      importNow(source, gallery, cell, true);
+      return;
+    }
+    var _ =
+        imports
+            .before(gallery.id())
+            .whenCompleteAsync(
+                (done, failure) -> {
+                  if (failure != null) {
+                    reply(source, gallery, null, failure);
+                    return;
+                  }
+                  importNow(source, gallery, cell, false);
+                },
+                platform.scheduler()::runGlobal);
+  }
+
+  private void importNow(
+      CommandSource source, Gallery gallery, Optional<String> only, boolean dryRun) {
     var _ =
         importer
-            .get()
+            .orElseThrow()
             .run(gallery, only, dryRun, actor(source))
             .whenComplete((result, failure) ->
-                platform.scheduler().runGlobal(() -> reply(source, gallery, result, failure)));
+                platform
+                    .scheduler()
+                    .runGlobal(() -> {
+                      if (result instanceof HallImporter.Result.Imported) {
+                        imports.imported(gallery.id());
+                      }
+                      reply(source, gallery, result, failure);
+                    }));
+  }
+
+  /** What setup keeps of imports: a checkpoint before one, and which were done (M11 plan, S4). */
+  public interface Imports {
+    java.util.concurrent.CompletableFuture<Void> before(String gallery);
+
+    void imported(String gallery);
+
+    void undone(String gallery);
+  }
+
+  private Imports imports =
+      new Imports() {
+        @Override
+        public java.util.concurrent.CompletableFuture<Void> before(String gallery) {
+          return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public void imported(String gallery) {}
+
+        @Override
+        public void undone(String gallery) {}
+      };
+
+  public void bindImports(Imports next) {
+    this.imports = next;
   }
 
   void importUndo(CommandSource source, Arguments arguments) {
@@ -1683,7 +1750,14 @@ public final class HallCommands {
             .get()
             .undo(gallery, only, actor(source))
             .whenComplete((result, failure) ->
-                platform.scheduler().runGlobal(() -> reply(source, gallery, result, failure)));
+                platform
+                    .scheduler()
+                    .runGlobal(() -> {
+                      if (result instanceof HallImporter.Result.Undone && only.isEmpty()) {
+                        imports.undone(gallery.id());
+                      }
+                      reply(source, gallery, result, failure);
+                    }));
   }
 
   private void reply(
@@ -1698,6 +1772,14 @@ public final class HallCommands {
           messages.get(
               "hof.import.stopped", "gallery", id, "cell", "?", "reason", String.valueOf(failure)));
       return;
+    }
+    if (result instanceof HallImporter.Result.DryRun dry) {
+      // Each flagged cell, with a click that goes there (M11 plan, S4).
+      for (HallImporter.Result.Flag flag : dry.flags()) {
+        source.reply(
+            messages.get(
+                "hof.import.flagged", "cell", id + ":" + flag.cell(), "reason", flag.reason()));
+      }
     }
     source.reply(
         switch (result) {

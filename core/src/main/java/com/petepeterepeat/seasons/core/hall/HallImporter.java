@@ -144,7 +144,14 @@ public final class HallImporter {
 
   /** What a run came to. */
   public sealed interface Result {
-    record DryRun(int ready, int flagged, String report) implements Result {}
+    record DryRun(int ready, int flagged, String report, List<Flag> flags) implements Result {
+      public DryRun {
+        flags = List.copyOf(flags);
+      }
+    }
+
+    /** A flagged cell, and why. */
+    record Flag(String cell, String reason) {}
 
     record Imported(int imported, int skipped) implements Result {}
 
@@ -217,15 +224,15 @@ public final class HallImporter {
 
   private static Result dryRunResult(List<Plan> plans, String report) {
     int ready = 0;
-    int flagged = 0;
+    List<Result.Flag> flags = new ArrayList<>();
     for (Plan plan : plans) {
       switch (plan.owner()) {
         case Owner.Found found -> ready++;
-        case Owner.Flagged flag -> flagged++;
+        case Owner.Flagged flag -> flags.add(new Result.Flag(plan.cell().id(), flag.reason()));
         case Owner.Done done -> {}
       }
     }
-    return new Result.DryRun(ready, flagged, report);
+    return new Result.DryRun(ready, flags.size(), report, flags);
   }
 
   private CompletableFuture<Result> importAll(Gallery gallery, List<Plan> plans, String actor) {

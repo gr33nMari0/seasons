@@ -22,7 +22,7 @@ export default {
     await ctx.command(admin, `/hof gallery bounds season-1 ${X - 2} -61 ${Z - 2} ${X + 18} -50 ${Z + 12}`, /^Gallery season-1 now spans /)
     await ctx.command(admin, '/hof cell new season-1 owner', /^Created cell owner in gallery season-1\.$/)
     await ctx.command(admin, `/hof cell bounds season-1:owner ${X - 1} -61 ${Z - 1} ${X + 17} -52 ${Z + 11}`, /^Cell season-1:owner now spans /)
-    await ctx.command(admin, '/hof import season-1', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
+    await ctx.command(admin, '/hof import season-1 --backed-up', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
     const figure = at('minecraft:mannequin', built.stand)
     await ctx.eventually(async () => assert(await ctx.holds(admin, `entity ${figure}`), 'the import drew the figure'))
 

@@ -206,7 +206,24 @@
     "/season zone suggest": "1.6.0",
     "/season zone code": "1.6.0",
     "/season zone paste": "1.6.0",
-    "/season zone group": "1.6.0"
+    "/season zone group": "1.6.0",
+    "/season setup": "1.6.0",
+    "/season setup next": "1.6.0",
+    "/season setup step": "1.6.0",
+    "/season setup choose": "1.6.0",
+    "/season setup skip": "1.6.0",
+    "/season setup check": "1.6.0",
+    "/season setup checkpoint": "1.6.0",
+    "/season setup rollback": "1.6.0",
+    "/season setup enforce on": "1.6.0",
+    "/season setup enforce off": "1.6.0",
+    "/season setup past": "1.6.0",
+    "/season setup finish": "1.6.0",
+    "/season setup finish confirm": "1.6.0",
+    "/season setup reopen": "1.6.0",
+    "/season config check": "1.6.0",
+    "/season config upgrade": "1.6.0",
+    "/season config preset": "1.6.0"
   },
   "permissions": {
     "seasons.info": "1.0.0",
@@ -242,6 +259,7 @@
     "seasons.web.admin.players": "1.5.0",
     "seasons.web.admin.setup": "1.5.0",
     "seasons.web.admin.reload": "1.5.0",
-    "seasons.hof.kit": "1.6.0"
+    "seasons.hof.kit": "1.6.0",
+    "seasons.web.admin.checklist": "1.6.0"
   }
 }

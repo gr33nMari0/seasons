@@ -127,7 +127,7 @@ public final class MuseumCommands {
         .build();
   }
 
-  void create(CommandSource source, Arguments arguments) {
+  public void create(CommandSource source, Arguments arguments) {
     String id = arguments.string("museum");
     if (!GalleryFiles.ID.matcher(id).matches()) {
       source.reply(messages().get("hof.bad-id"));

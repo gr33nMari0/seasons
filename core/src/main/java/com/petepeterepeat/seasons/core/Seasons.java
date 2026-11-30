@@ -28,6 +28,7 @@ import com.petepeterepeat.seasons.core.config.ConfigHolder;
 import com.petepeterepeat.seasons.core.config.ConfigLoader;
 import com.petepeterepeat.seasons.core.config.ConfigProblem;
 import com.petepeterepeat.seasons.core.config.ConfigSnapshot;
+import com.petepeterepeat.seasons.core.config.ConfigUpgrade;
 import com.petepeterepeat.seasons.core.curate.CurateFiles;
 import com.petepeterepeat.seasons.core.curate.Curation;
 import com.petepeterepeat.seasons.core.dragon.Dragon;
@@ -102,6 +103,11 @@ import com.petepeterepeat.seasons.core.season.RolloverArchiver;
 import com.petepeterepeat.seasons.core.season.SeasonService;
 import com.petepeterepeat.seasons.core.season.SeasonState;
 import com.petepeterepeat.seasons.core.season.SeasonStore;
+import com.petepeterepeat.seasons.core.setup.Presets;
+import com.petepeterepeat.seasons.core.setup.Setup;
+import com.petepeterepeat.seasons.core.setup.SetupChecks;
+import com.petepeterepeat.seasons.core.setup.SetupCommands;
+import com.petepeterepeat.seasons.core.setup.SetupWizard;
 import com.petepeterepeat.seasons.core.snapshot.ApiEvents;
 import com.petepeterepeat.seasons.core.snapshot.ApiService;
 import com.petepeterepeat.seasons.core.store.Journal;
@@ -182,6 +188,9 @@ public final class Seasons implements SeasonsApi {
   private @Nullable HallRules rules;
   private @Nullable Exchange exchange;
   private @Nullable CellKit kit;
+  private @Nullable Setup setup;
+  private java.util.function.Supplier<List<SetupChecks.Line>> setupChecks = List::of;
+  private java.util.function.Consumer<PlayerId> setupLeft = player -> {};
   private @Nullable ZoneDrafts zoneDrafts;
   private @Nullable Vault vaultService;
   private @Nullable Zones zones;
@@ -220,6 +229,19 @@ public final class Seasons implements SeasonsApi {
     this.environment = Map.copyOf(environment);
     this.writer = writer;
     this.hooks = hooks;
+  }
+
+  /** Whether a fresh install starts in Setup, with the Friendly preset (M11 plan, S1 and S6). */
+  private boolean offersSetup;
+
+  /** The blocks Seasons changes while it is set up, for tests. */
+  com.petepeterepeat.seasons.core.setup.BlockLog blockLog() {
+    return java.util.Objects.requireNonNull(setup, "not started").blocks();
+  }
+
+  /** Lets a fresh install start in Setup, before {@link #start}. Not on a scenario server. */
+  public void offerSetup() {
+    offersSetup = true;
   }
 
   /**
@@ -496,6 +518,10 @@ public final class Seasons implements SeasonsApi {
             world.resolve("seasons"),
             world.resolve("backups"));
     service = seasons;
+    Setup settingUp =
+        new Setup(platform, writer, clock, world, platform.storage().configDirectory());
+    setup = settingUp;
+    seasons.bindSetup(settingUp::active);
     seasons.bindWaiting(season -> waitingFor(season, players));
     Zones zoning =
         new Zones(
@@ -510,6 +536,7 @@ public final class Seasons implements SeasonsApi {
             players);
     zones = zoning;
     zoning.bind(seasons);
+    zoning.bindPaused(settingUp::zonesPaused);
     pets.bind(seasons::state, zoning::decide);
     fight.bind(seasons);
     museum.bind(seasons::state, reconciling);
@@ -545,6 +572,11 @@ public final class Seasons implements SeasonsApi {
         }));
     seasons.onIntermission(awarding::intermission);
     seasons.start();
+    settingUp.start(offersSetup, seasons.state().isPresent() || seasons.loadError().isPresent());
+    if (gates != null) {
+      gates.bindBlocks(settingUp.blocks());
+    }
+    stamper.ifPresent(s -> s.bindBlocks(settingUp.blocks()));
     fight.start();
     // Cells of players not archived yet get their placeholders once the season is over (M11, H2).
     seasons.onIntermission(season -> {
@@ -813,7 +845,169 @@ public final class Seasons implements SeasonsApi {
     nodes.add(
         new MarkerCommands(platform, config, loader, edits, world.resolve("backups"), maps::status)
             .node());
-    nodes.add(new ConfigCommands(config, loader, edits, world.resolve("backups")).node());
+    Optional<String> noJournal = journalError;
+    ConfigUpgrade upgrading =
+        new ConfigUpgrade(
+            platform,
+            config,
+            loader,
+            edits,
+            writer,
+            audit,
+            world.resolve("backups"),
+            seasons::reloaded);
+    int lacking = upgrading.lacking();
+    if (lacking > 0) {
+      LOG.info(
+          "config.yml and messages.yml lack {} {} this version has; /season config upgrade adds"
+              + " them",
+          lacking,
+          lacking == 1 ? "setting" : "settings or messages");
+    }
+    ConfigCommands configuring =
+        new ConfigCommands(config, loader, edits, world.resolve("backups"));
+    nodes.add(configuring.node().merge(upgrading.node()));
+    HallCommands[] hallOf = new HallCommands[1];
+    MuseumCommands[] museumOf = new MuseumCommands[1];
+    Optional<HallImporter> undoing = importer;
+    settingUp.bind(
+        new Setup.World() {
+          @Override
+          public Optional<String> refusal() {
+            Optional<SeasonState> now = seasons.state();
+            boolean past =
+                now.isPresent()
+                    && (!(now.get().phase() instanceof Phase.Active)
+                        || now.get().launchedAt().isPresent());
+            return past ? Optional.of("setup.too-late") : Optional.empty();
+          }
+
+          @Override
+          public java.util.concurrent.CompletableFuture<Optional<String>> undoImport(
+              String gallery, String actor) {
+            Optional<Gallery> found = halls.gallery(gallery);
+            if (found.isEmpty() || undoing.isEmpty()) {
+              return java.util.concurrent.CompletableFuture.completedFuture(Optional.empty());
+            }
+            return undoing
+                .get()
+                .undo(found.get(), Optional.empty(), actor)
+                .thenApply(result ->
+                    result instanceof HallImporter.Result.Undone
+                        ? Optional.empty()
+                        : Optional.of(gallery + "'s import couldn't be undone: " + result));
+          }
+
+          @Override
+          public void clearDisplays() {
+            for (Gallery gallery : halls.galleries()) {
+              for (Cell cell : gallery.cells()) {
+                cell.bounds()
+                    .ifPresent(b ->
+                        platform
+                            .displays()
+                            .removeTagged(b.min(), b.max(), gallery.id() + "/" + cell.id() + "/"));
+              }
+            }
+          }
+
+          @Override
+          public java.util.concurrent.CompletableFuture<Optional<String>> reload() {
+            Optional<SeasonState> before = seasons.state();
+            return writer
+                .submit(loader::load)
+                .thenApplyAsync(
+                    result -> {
+                      seasons.restored();
+                      if (before.isPresent() && seasons.state().isEmpty()) {
+                        // /season init was taken back: nobody has played the season it recorded.
+                        int number = before.get().season();
+                        players.all().forEach(r -> players.put(r.withoutSeason(number)));
+                      }
+                      if (result.snapshot().isEmpty()) {
+                        return Optional.of(
+                            result.problems().stream()
+                                .findFirst()
+                                .map(p -> p.describe(config.get().messages()))
+                                .orElse("?"));
+                      }
+                      config.set(result.snapshot().get());
+                      seasons.reloaded(result.snapshot().get());
+                      halls
+                          .galleries()
+                          .forEach(g -> {
+                            var _ = reconciling.reconcile(g);
+                          });
+                      return Optional.<String>empty();
+                    },
+                    serverThread);
+          }
+        });
+    setupChecks =
+        () ->
+            SetupChecks.run(
+                new SetupChecks.Facts(
+                    config.get(),
+                    seasons.state(),
+                    hallOf[0] == null ? List.of() : hallOf[0].checkReport().findings(),
+                    noJournal,
+                    startupProblems,
+                    maps.status() instanceof MapPublisher.Status.Published,
+                    java.nio.file.Files.isDirectory(
+                        platform.storage().configDirectory().resolveSibling("SeasonsWeb")),
+                    upgrading.lacking()));
+    SetupCommands setupCommands =
+        new SetupCommands(
+            platform,
+            config,
+            settingUp,
+            seasons::state,
+            players,
+            setupChecks,
+            audit,
+            clock,
+            new SetupCommands.Actions() {
+              @Override
+              public void init(CommandSource source, int number) {
+                built.init(source, new Arguments(Map.of("season", number)));
+              }
+
+              @Override
+              public void preset(CommandSource source, String name, Runnable done) {
+                upgrading.preset(source, name, false, done);
+              }
+
+              @Override
+              public void set(CommandSource source, String path, String value) {
+                configuring.set(source, new Arguments(Map.of("path", path, "value", value)));
+              }
+
+              @Override
+              public void museum(CommandSource source) {
+                museumOf[0].create(source, new Arguments(Map.of("museum", "museum")));
+              }
+
+              @Override
+              public void suggestZone(CommandSource source, String mode) {
+                zoneCommands.suggest(
+                    source, new Arguments(Map.of("id", "old-world", "options", "--mode " + mode)));
+              }
+
+              @Override
+              public void hallCheck(CommandSource source) {
+                hallOf[0].hallCheck(source, Arguments.NONE);
+              }
+
+              @Override
+              public List<Message> integrations() {
+                return setupChecks.get().stream()
+                    .filter(l -> l.area().equals("integrations"))
+                    .map(SetupChecks.Line::message)
+                    .toList();
+              }
+            });
+    nodes.add(setupCommands.node());
+    setupLeft = setupCommands::left;
     built.bindHelp(help);
     platform.commands().register(help.decorate(built.root(nodes), suggestions), List.of("seasons"));
     HallCommands hallCommands =
@@ -830,6 +1024,25 @@ public final class Seasons implements SeasonsApi {
             wanding,
             stamper,
             help);
+    hallOf[0] = hallCommands;
+    hallCommands.bindImports(
+        new HallCommands.Imports() {
+          @Override
+          public java.util.concurrent.CompletableFuture<Void> before(String gallery) {
+            // A checkpoint's name has no room for every gallery's, which may have underscores.
+            return settingUp.checkpoint("before-import");
+          }
+
+          @Override
+          public void imported(String gallery) {
+            settingUp.imported(gallery);
+          }
+
+          @Override
+          public void undone(String gallery) {
+            settingUp.importUndone(gallery);
+          }
+        });
     CellRows rows = new CellRows(platform, config, halls, cellEdits, wanding, clock, help);
     CellShrink shrinking = new CellShrink(platform, config, halls, cellEdits, clock);
     PlaqueScale plaques = new PlaqueScale(platform, config, halls, cellEdits);
@@ -865,6 +1078,9 @@ public final class Seasons implements SeasonsApi {
     linkWorld.bindEditor(linkEditor::open);
     hooks.ifPresent(h -> h.bindDialogs(linkEditor::openFor, linkEditor::answerFor));
     linkWorld.start();
+    MuseumCommands museumCommands =
+        new MuseumCommands(platform, config, halls, cellEdits, reconciling);
+    museumOf[0] = museumCommands;
     CommandNode hof =
         hallCommands
             .root()
@@ -876,7 +1092,7 @@ public final class Seasons implements SeasonsApi {
             .merge(boxEdits.root())
             .merge(anchorDrag.root())
             .merge(cellKit.root())
-            .merge(new MuseumCommands(platform, config, halls, cellEdits, reconciling).root())
+            .merge(museumCommands.root())
             .merge(
                 new CellCards(platform, config, halls, renderer, reconciling, players, cellEdits)
                     .root())
@@ -1025,6 +1241,21 @@ public final class Seasons implements SeasonsApi {
             .runGlobalLater(LEFT_OUT_NOTICE_DELAY, () -> tellAboutLeftOutFiles(player));
       }
 
+      // In Setup, the wizard; on a server set up before 1.6, the checklist, once.
+      private void tellAboutSetup(PlayerId player, ConfigSnapshot snapshot) {
+        if (setup == null
+            || !offersSetup
+            || platform.players().find(player).isEmpty()
+            || !platform.permissions().has(player, SeasonService.ADMIN_PERMISSION)) {
+          return;
+        }
+        if (setup.active()) {
+          platform.players().sendMessage(player, snapshot.messages().get("setup.hint"));
+        } else if (setup.takeHint(player)) {
+          platform.players().sendMessage(player, snapshot.messages().get("setup.hint-existing"));
+        }
+      }
+
       private void tellAboutLeftOutFiles(PlayerRef player) {
         ConfigSnapshot snapshot = config.get();
         if (platform.players().find(player.id()).isPresent()
@@ -1035,6 +1266,7 @@ public final class Seasons implements SeasonsApi {
           SeasonCommands.recordsAhead(snapshot.messages(), service.state().get(), store)
               .forEach(line -> platform.players().sendMessage(player.id(), line));
         }
+        tellAboutSetup(player.id(), snapshot);
         // Links copied from hall.yml and not yet reviewed (M8, Upgrading existing setups).
         if (platform.players().find(player.id()).isPresent()
             && snapshot.hall().upgrade().filter(u -> !u.done() && !u.before().isEmpty()).isPresent()
@@ -1085,6 +1317,7 @@ public final class Seasons implements SeasonsApi {
         if (zoneDrafts != null) {
           zoneDrafts.left(player);
         }
+        setupLeft.accept(player);
         login.ifPresent(l -> l.left(player));
         if (api != null) {
           api.left(player);
@@ -1327,6 +1560,46 @@ public final class Seasons implements SeasonsApi {
   }
 
   @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.SetupView> setup() {
+    Setup now = setup;
+    if (now == null) {
+      return CompletableFuture.completedFuture(com.petepeterepeat.seasons.api.SetupView.NONE);
+    }
+    CompletableFuture<com.petepeterepeat.seasons.api.SetupView> view = new CompletableFuture<>();
+    platform
+        .scheduler()
+        .runGlobal(() -> {
+          try {
+            view.complete(setupView(now));
+          } catch (RuntimeException e) {
+            view.completeExceptionally(e);
+          }
+        });
+    return view;
+  }
+
+  private com.petepeterepeat.seasons.api.SetupView setupView(Setup now) {
+    com.petepeterepeat.seasons.core.message.Messages m = config.get().messages();
+    List<com.petepeterepeat.seasons.api.SetupView.Step> steps = new ArrayList<>();
+    for (SetupWizard.Step step : SetupWizard.Step.values()) {
+      steps.add(
+          new com.petepeterepeat.seasons.api.SetupView.Step(
+              step.id(),
+              m.text("setup.step." + step.id() + ".title"),
+              now.state().steps().getOrDefault(step.id(), "to-do")));
+    }
+    List<com.petepeterepeat.seasons.api.SetupView.Check> checks = new ArrayList<>();
+    for (SetupChecks.Line line : setupChecks.get()) {
+      checks.add(
+          new com.petepeterepeat.seasons.api.SetupView.Check(
+              line.level().name().toLowerCase(java.util.Locale.ROOT),
+              line.area(),
+              com.petepeterepeat.seasons.core.message.Messages.plain(line.message())));
+    }
+    return new com.petepeterepeat.seasons.api.SetupView(now.active(), steps, checks);
+  }
+
+  @Override
   public CompletableFuture<com.petepeterepeat.seasons.api.MuseumView> museum() {
     ApiService running = api;
     return running == null
@@ -1489,8 +1762,17 @@ public final class Seasons implements SeasonsApi {
   }
 
   private List<ConfigProblem> loadConfig(ConfigLoader loader) {
+    boolean fresh = java.nio.file.Files.notExists(loader.configFile());
     try {
       loader.writeDefaults();
+      if (fresh && offersSetup) {
+        // A new install is Friendly until the wizard asks (M11 plan, S6).
+        java.nio.file.Files.writeString(
+            loader.configFile(),
+            Presets.apply(
+                java.nio.file.Files.readString(loader.configFile()),
+                Presets.settings(Presets.FRIENDLY)));
+      }
     } catch (IOException e) {
       LOG.error("Can't write the default config files", e);
     }

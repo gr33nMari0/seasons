@@ -230,8 +230,29 @@ public final class SeasonService {
     return transition;
   }
 
+  /** Whether the server is being set up, so no season ends or launches (M11 plan, S1). */
+  private java.util.function.BooleanSupplier settingUp = () -> false;
+
+  public void bindSetup(java.util.function.BooleanSupplier next) {
+    this.settingUp = next;
+  }
+
+  /** Reads the state again, after a setup rollback put its file back or took it away. */
+  public void restored() {
+    try {
+      state = store.load();
+      loadError = Optional.empty();
+    } catch (Exception e) {
+      loadError = Optional.of(String.valueOf(e.getMessage()));
+      LOG.error("Can't read season.json after a setup rollback", e);
+    }
+  }
+
   /** {@code /season end}, with {@code --now} as {@code skipCountdown}. */
   public Transition end(boolean skipCountdown) {
+    if (settingUp.getAsBoolean()) {
+      return new Transition.Refused("setup.finish-first");
+    }
     if (config.get().anyGalleryLeftOut()
         && state.map(s -> s.phase() instanceof Phase.Active).orElse(false)) {
       // Its players would be archived without cells or displays.
@@ -262,6 +283,9 @@ public final class SeasonService {
    * Why {@code /season launch} would be refused now, as a messages.yml key; empty if it wouldn't.
    */
   public Optional<String> launchRefusal() {
+    if (settingUp.getAsBoolean()) {
+      return Optional.of("setup.finish-first");
+    }
     if (config.get().anyGalleryLeftOut()) {
       return Optional.of("launch.galleries-left-out");
     }
@@ -331,7 +355,7 @@ public final class SeasonService {
       announcer.broadcast("reminder", "season", seasonNumber(), "when", when, "time", time);
       announcer.discord("reminder", "season", seasonNumber(), "when", when, "time", time);
     }
-    if (snapshot.config().schedule().autoEnd()) {
+    if (snapshot.config().schedule().autoEnd() && !settingUp.getAsBoolean()) {
       Optional<Instant> at = Reminders.autoEndAt(state.get(), startedAt);
       if (at.isPresent() && !now.isBefore(at.get())) {
         if (snapshot.anyGalleryLeftOut()) {

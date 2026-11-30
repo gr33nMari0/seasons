@@ -24,6 +24,7 @@ permissions:
       seasons.web.admin.audit: true
       seasons.web.admin.health: true
       seasons.web.admin.players: true
+      seasons.web.admin.checklist: true
       seasons.web.admin.setup: true
       seasons.web.admin.reload: true
   seasons.web.admin.audit:
@@ -34,6 +35,9 @@ permissions:
     default: false
   seasons.web.admin.players:
     description: The pending-players widget. Never granted by default
+    default: false
+  seasons.web.admin.checklist:
+    description: The setup-checklist widget. Never granted by default
     default: false
   seasons.web.admin.setup:
     description: /web check, which checks web.yml and how the dashboard is reached

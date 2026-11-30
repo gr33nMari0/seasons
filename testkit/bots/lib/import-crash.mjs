@@ -22,7 +22,7 @@ export function importCrashScenario (name, point) {
         await ctx.command(admin, '/save-all flush', /^Saved the game/)
         await ctx.command(admin, `/scenario crash-at ${point} Owner`, /^Armed crash point /)
         const gone = ctx.disconnected(admin)
-        admin.chat('/hof import season-1')
+        admin.chat('/hof import season-1 --backed-up')
         await gone
         ctx.log(`the server halted at ${point}`)
       },

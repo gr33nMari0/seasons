@@ -62,6 +62,7 @@ record WebConfig(
     m.put("server-health", "server-health");
     m.put("pending-players", "pending-players");
     m.put("audit-log", "audit-log");
+    m.put("setup-checklist", "setup-checklist");
     SCREEN_WIDGETS = Collections.unmodifiableMap(m);
   }
 

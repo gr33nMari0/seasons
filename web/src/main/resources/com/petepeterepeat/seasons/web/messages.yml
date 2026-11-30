@@ -571,6 +571,18 @@ dashboard:
     memory: "Memory"
     tps-day: "TPS over the last day"
     tick-day: "Tick time over the last day"
+  setup:
+    title: "Setup"
+    going: "Being set up, with /season setup in game."
+    finished: "Set up. These checks run in game with /season setup check."
+    checks: "Checks"
+    clear: "Nothing needs attention."
+    states:
+      done: "done"
+      skipped: "skipped"
+      to-do: "to do"
+      warn: "Worth a look"
+      fail: "To fix"
   pending:
     title: "Waiting to be archived"
     none: "Nobody is waiting."

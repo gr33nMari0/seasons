@@ -41,7 +41,7 @@ export default {
 
     const stockedHeadless = await blockItems(ctx, admin, headless.chests[0])
     const stockedStranger = await blockItems(ctx, admin, stranger.chests[0])
-    await ctx.command(admin, '/hof import season-1', /^Imported 1 cell from season-1; 2 skipped\.$/, 20_000)
+    await ctx.command(admin, '/hof import season-1 --backed-up', /^Imported 1 cell from season-1; 2 skipped\.$/, 20_000)
     assert(await blockItems(ctx, admin, good.chests[0]) === null, 'the good cell is imported')
     assert(await blockItems(ctx, admin, headless.chests[0]) === stockedHeadless, 'the headless cell is skipped')
     assert(await blockItems(ctx, admin, stranger.chests[0]) === stockedStranger, 'the stranger cell is skipped')
@@ -51,7 +51,7 @@ export default {
     await ctx.command(admin, '/hof cell assign season-1:headless Kim', /^Assigned season-1:headless to Kim for Season 1\.$/)
     await ctx.command(admin, '/hof import season-1 headless --dry-run', /^Dry run of the season-1 import: 1 cell ready, 0 flagged\. /, 20_000)
     assert(/Cell headless: ready[\s\S]*owner: Kim \(.*\), set by an admin/.test(ctx.readFile(REPORT)), 'the admin\'s owner is used')
-    await ctx.command(admin, '/hof import season-1 headless', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
+    await ctx.command(admin, '/hof import season-1 headless --backed-up', /^Imported 1 cell from season-1; 0 skipped\.$/, 20_000)
     assert(await blockItems(ctx, admin, headless.chests[0]) === null, 'the headless cell is imported for Kim')
     assert((await ctx.archive(admin, 'Kim', 1)).present, 'Kim has a Season 1 record')
     assert(await blockItems(ctx, admin, stranger.chests[0]) === stockedStranger, 'the stranger cell still waits')
