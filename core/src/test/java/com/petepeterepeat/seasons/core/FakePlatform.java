@@ -168,6 +168,28 @@ public final class FakePlatform {
   /** Permission nodes taken away from a player, beyond the bypass and admin rules below. */
   public final Map<PlayerId, Set<String>> denied = new HashMap<>();
 
+  /** Items on the hub's floor, dropped to trade. */
+  public final List<com.petepeterepeat.seasons.core.port.DroppedItems.Dropped> floor =
+      new ArrayList<>();
+
+  public final com.petepeterepeat.seasons.core.port.DroppedItems droppedItems =
+      new com.petepeterepeat.seasons.core.port.DroppedItems() {
+        @Override
+        public List<Dropped> all() {
+          return List.copyOf(floor);
+        }
+
+        @Override
+        public Optional<NeutralItem> take(java.util.UUID item) {
+          Optional<Dropped> found = floor.stream().filter(d -> d.id().equals(item)).findFirst();
+          found.ifPresent(floor::remove);
+          return found.map(Dropped::item);
+        }
+
+        @Override
+        public void lock(java.util.UUID item) {}
+      };
+
   public final List<String> objectives = new ArrayList<>();
 
   /** The objective shown in each display slot, by slot. */
@@ -712,6 +734,11 @@ public final class FakePlatform {
           }
 
           @Override
+          public int takeKits(PlayerId player) {
+            return wands.removeIf(player::equals) ? 1 : 0;
+          }
+
+          @Override
           public boolean holdsWand(PlayerId player) {
             return wands.contains(player) && !wandAway.contains(player);
           }
@@ -1200,7 +1227,8 @@ public final class FakePlatform {
         statistics,
         storage,
         imports,
-        templates);
+        templates,
+        droppedItems);
   }
 
   private Optional<FakePet> loadedPet(java.util.UUID id) {

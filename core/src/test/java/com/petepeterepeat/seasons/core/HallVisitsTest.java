@@ -481,14 +481,14 @@ class HallVisitsTest {
         .isNotEqualTo(Decision.allow());
     assertThat(decide(new Intent.Consume(alex.id(), "minecraft:bread")))
         .isEqualTo(Decision.allow());
-    assertThat(decide(new Intent.Mount(alex.id(), false))).isNotEqualTo(Decision.allow());
-    assertThat(decide(new Intent.Mount(alex.id(), true))).isEqualTo(Decision.allow());
+    assertThat(decide(mount(false, "minecraft:horse"))).isNotEqualTo(Decision.allow());
+    assertThat(decide(mount(true, "minecraft:cushion"))).isEqualTo(Decision.allow());
     assertThat(decide(new Intent.Teleport(alex.id(), OUTSIDE, INSIDE, Intent.TeleportKind.PEARL)))
         .isNotEqualTo(Decision.allow());
 
     hof(alex, "/hof leave");
     assertThat(decide(new Intent.DropItem(alex.id()))).isEqualTo(Decision.allow());
-    assertThat(decide(new Intent.Mount(alex.id(), false))).isEqualTo(Decision.allow());
+    assertThat(decide(mount(false, "minecraft:horse"))).isEqualTo(Decision.allow());
   }
 
   @Test
@@ -615,5 +615,9 @@ class HallVisitsTest {
             anchors:
               - { type: figure, pos: [12, 64, 7] }
         """);
+  }
+
+  private Intent.Mount mount(boolean cushion, String type) {
+    return new Intent.Mount(alex.id(), cushion, type, Position.of("minecraft:overworld", 0, 64, 0));
   }
 }

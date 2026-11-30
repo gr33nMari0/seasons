@@ -60,7 +60,10 @@ class UsageChartsTest {
             cells.gateBlock(),
             cells.gates(),
             cells.moveOut(),
-            cells.protectShell());
+            cells.protectShell(),
+            cells.placeholder(),
+            cells.requiredAnchors(),
+            cells.kitItem());
     return new SeasonsConfig(
         config.schedule(),
         config.launch(),

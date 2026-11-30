@@ -268,7 +268,12 @@ class AwardsTest {
 
     List<String> card =
         com.petepeterepeat.seasons.core.hall.SeasonCard.of(
-                pats, Optional.empty(), List.of(slain), Optional.of(awards), Messages.defaults())
+                pats,
+                Optional.empty(),
+                List.of(slain),
+                Optional.of(awards),
+                List.of(),
+                Messages.defaults())
             .plainLines();
 
     assertThat(card)

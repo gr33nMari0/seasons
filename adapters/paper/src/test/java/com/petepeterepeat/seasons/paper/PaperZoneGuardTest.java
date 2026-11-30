@@ -95,7 +95,9 @@ class PaperZoneGuardTest {
             new PaperDisplays(server, text, codec, new NamespacedKey("seasons", "d"), archived),
             new PaperAdvancements(server, players, java.nio.file.Path.of("world")),
             new PaperEntities(
-                MockBukkit.createMockPlugin(), server, new NamespacedKey("seasons", "pet")));
+                MockBukkit.createMockPlugin(), server, new NamespacedKey("seasons", "pet")),
+            new PaperDroppedItems(
+                server, codec, new org.bukkit.NamespacedKey("seasons", "exchange")));
     guard = events.zoneGuard();
     events.zones(BELOW_TEN);
     events.handle(intent -> {
