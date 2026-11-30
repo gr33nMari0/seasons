@@ -66,7 +66,7 @@ public final class HallWhy {
         .then(
             CommandNode.literal("why")
                 .permission(HallCommands.PERMISSION_ADMIN)
-                .then(CommandNode.argument("what", ArgumentType.id()).executes(this::why)))
+                .then(CommandNode.argument("subject", ArgumentType.id()).executes(this::why)))
         .then(
             CommandNode.literal("player")
                 .permission(HallCommands.PERMISSION_ADMIN)
@@ -76,7 +76,7 @@ public final class HallWhy {
 
   /** {@code /hof why <cell|player>}. */
   void why(CommandSource source, Arguments arguments) {
-    String what = arguments.string("what");
+    String what = arguments.string("subject");
     switch (hall.resolve(what)) {
       case HallService.Resolved.Found found -> explain(source, found.ref());
       case HallService.Resolved.Ambiguous ambiguous ->

@@ -1394,7 +1394,7 @@ help:
     hof.cell.row.options: "--along +x|-x|+z|-z, --wall 0 to 4, --across +x|-x|+z|-z width, --like cell, --from corners"
     hof.cell.shrink.options: "[1 to 4] [--all]"
     hof.gallery.shrink.options: "[1 to 4] [--all]"
-    what: "gallery:cell or player"
+    subject: "gallery:cell or player"
     lines: "text, with | between lines"
     facing: "north, south, west, east, up, or auto"
     hof.cell.swap.options: "--force"

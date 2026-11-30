@@ -88,7 +88,7 @@ final class CommandSuggestions implements CommandHelp.Suggestions, CommandHelp.C
                   ? (source, typed) -> concat(List.of("homecoming"), zones())
                   : (source, typed) -> concat(seasons(), players());
           case "season" -> (source, typed) -> seasons();
-          case "what" -> (source, typed) -> concat(cells(), players());
+          case "subject" -> (source, typed) -> concat(cells(), players());
           case "template" -> (source, typed) -> templates.get();
           case "candidate" -> (source, typed) -> candidates();
           case "name" ->
