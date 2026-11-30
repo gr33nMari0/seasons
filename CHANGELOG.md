@@ -4,6 +4,12 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-11-30
+
+### Fixed
+
+- What a player is riding when they leave is there when they come back. Since 1.0.0, on every server after `/season init`, the boat, horse, happy ghast or other mount was deleted as they logged in, with anything else riding it; so was a cushion they left sitting on in the Hall. A mount still saved with a player who hasn't logged in since they left comes back with them.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

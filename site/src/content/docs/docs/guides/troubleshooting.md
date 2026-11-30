@@ -27,6 +27,12 @@ The message says which check failed. Defaults: within 3 blocks of any bed, no mo
 
 Since 1.3, block links fire on a click, except pressure plates and tripwire. To fire underfoot too: `/hof link trigger kind <link> <n> both`.
 
+## A boat, horse or other mount vanished when its rider left
+
+It is meant to leave with them: the game saves a mount with its only player and puts them back on it when they return. From 1.0.0 to 1.6.0, Seasons stopped that and the game deleted the mount as they logged in; the console then says `Couldn't reattach entity to player`. Update to 1.6.1 or later before anyone who left while riding logs in: their mount is still saved with them and comes back.
+
+A mount that is already gone is in a backup taken after its rider left and before they came back, in their player file under `RootVehicle`. Copy only that: restoring the whole file takes their inventory back too. If it still happens on 1.6.1 or later, look for another plugin that cancels mounting or spawning.
+
 ## A player has no cell
 
 `/hof why <player>` says why, season by season, and what to run.

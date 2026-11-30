@@ -402,10 +402,16 @@ final class PaperHallGuard implements Listener {
     return at != null && protects(at);
   }
 
-  /** Only Seasons, commands and other plugins put creatures in the Hall. */
+  /**
+   * Only Seasons, commands and other plugins put creatures in the Hall. What a player left riding
+   * comes back with them as they log in: it was here before, and the game would delete it.
+   */
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
   void onSpawn(CreatureSpawnEvent event) {
     CreatureSpawnEvent.SpawnReason reason = event.getSpawnReason();
+    if (reason == CreatureSpawnEvent.SpawnReason.MOUNT && events.remountingAnyone()) {
+      return;
+    }
     if (reason != CreatureSpawnEvent.SpawnReason.CUSTOM
         && reason != CreatureSpawnEvent.SpawnReason.COMMAND
         && protects(event.getLocation())) {

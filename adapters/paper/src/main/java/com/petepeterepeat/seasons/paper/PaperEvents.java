@@ -138,6 +138,12 @@ final class PaperEvents implements Events, Listener {
   /** The tick each player's last wand click was Seasons', so its off-hand twin is dropped too. */
   private final java.util.Map<java.util.UUID, Integer> wandTicks = new java.util.HashMap<>();
 
+  /**
+   * Players whose join hasn't finished. The game puts them back on what they left riding just after
+   * the join event, and deletes it if that is refused, so it never is (questions 406).
+   */
+  private final java.util.Set<java.util.UUID> remounting = new java.util.HashSet<>();
+
   PaperEvents(
       Plugin plugin,
       PaperText text,
@@ -265,6 +271,8 @@ final class PaperEvents implements Events, Listener {
   void onJoin(PlayerJoinEvent event) {
     Player player = event.getPlayer();
     boolean playedBefore = player.hasPlayedBefore();
+    java.util.UUID uuid = player.getUniqueId();
+    remounting.add(uuid);
     Sessions joining = sessions;
     if (joining != null) {
       // Held from now, so nothing they carry moves before catch-up has looked at it.
@@ -276,17 +284,19 @@ final class PaperEvents implements Events, Listener {
         .run(
             plugin,
             task -> {
+              remounting.remove(uuid);
               Sessions listening = sessions;
               if (listening != null && player.isOnline()) {
                 listening.joined(PaperPlayers.ref(player), playedBefore);
               }
             },
-            null);
+            () -> remounting.remove(uuid));
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
   void onQuit(PlayerQuitEvent event) {
     wandTicks.remove(event.getPlayer().getUniqueId());
+    remounting.remove(event.getPlayer().getUniqueId());
     Sessions listening = sessions;
     if (listening != null) {
       listening.left(id(event.getPlayer()));
@@ -833,10 +843,18 @@ final class PaperEvents implements Events, Listener {
             id(player), PaperPositions.toPosition(lectern.getBlock().getLocation())));
   }
 
-  /** Riding or sitting: in the Hall, only a cushion is a seat. */
+  /** Whether the game may be putting back what a player left riding (questions 406). */
+  boolean remountingAnyone() {
+    return !remounting.isEmpty();
+  }
+
+  /**
+   * Riding or sitting: in the Hall, only a cushion is a seat. A player the game puts back on what
+   * they left riding already had their answer when they got on.
+   */
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
   void onMount(EntityMountEvent event) {
-    if (event.getEntity() instanceof Player player) {
+    if (event.getEntity() instanceof Player player && !remounting.contains(player.getUniqueId())) {
       Entity mount = event.getMount();
       apply(
           event,
