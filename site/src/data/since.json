@@ -178,7 +178,15 @@
     "/web discovery": "1.4.0",
     "/web reload": "1.5.0",
     "/web check": "1.5.0",
-    "/web upgrade": "1.5.0"
+    "/web upgrade": "1.5.0",
+    "/hof why": "1.6.0",
+    "/hof player": "1.6.0",
+    "/hof kit": "1.6.0",
+    "/hof cell render": "1.6.0",
+    "/hof cell placeholder": "1.6.0",
+    "/hof cell card": "1.6.0",
+    "/hof cell card edit": "1.6.0",
+    "/hof cell card clear": "1.6.0"
   },
   "permissions": {
     "seasons.info": "1.0.0",
@@ -213,6 +221,7 @@
     "seasons.web.admin.health": "1.5.0",
     "seasons.web.admin.players": "1.5.0",
     "seasons.web.admin.setup": "1.5.0",
-    "seasons.web.admin.reload": "1.5.0"
+    "seasons.web.admin.reload": "1.5.0",
+    "seasons.hof.kit": "1.6.0"
   }
 }

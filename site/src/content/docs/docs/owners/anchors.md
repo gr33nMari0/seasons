@@ -32,6 +32,8 @@ Or by command: `/hof cell anchor <cell> <type>` at the block you look at, or at 
 
 `/hof wand mode place` makes the wand pick the block a placed block would fill instead of the block clicked; swap-hands (F) toggles it.
 
+Owners place their own with `/hof kit` while they decorate; see [Decorating](/docs/owners/the-hall/#decorating).
+
 ## Seeing them
 
 While you hold the wand (or after `/hof show on`), the hub, galleries, cells, gates, entries, exits and links nearby are drawn as glowing outlines with their names, seen only by you. Every anchor gets a marker in its type's colour and a label within 12 blocks (`wand.anchors.labelRange`). The action bar names the cell your next selection sets, and says what that cell has and still lacks.

@@ -91,12 +91,58 @@ Nobody is ever teleported out of a cell: a gate waits until its cell and doorway
 - Containers are allowed as decoration: chests, barrels, shulker boxes and decorated pots (`cells.containers`). Only the owner opens them while decorating; anyone else sees a view-only copy. Owners can't place hoppers, droppers, dispensers, crafters or ender chests.
 - Cells lock when the season ends, before anyone is archived. Whatever was placed becomes protected Hall, and every container opens as a view-only copy from then on, so items left in one are on display forever. A stash gains nothing.
 - After archiving, owners get `decorating.afterArchive` (15 minutes) to arrange their cell around their new figure.
+- **The cell kit.** An owner standing in their cell runs `/hof kit` for a wand that works in that cell alone. Right-click a block to put the figure, plaque, archive or entry there; left-click one to pick it up, sneak and scroll to turn it. They see their figure as it will stand, in what they wear now, and nobody else does. They can't remove an anchor, put one outside the cell or touch its gate, and no item ever moves. The kit is taken back when they leave the cell or it locks.
+- **What every cell needs.** `cells.requiredAnchors` (figure, archive, plaque and entry) lists what owners are reminded of: when the window opens, on the action bar while something is missing, and 5 minutes before the cell locks. An owner with an award or a first needs a trophy anchor too. Whatever a template or an admin placed already counts.
 
 ## Protection
 
 Inside the Hall: adventure mode, no item dropping or pickup, no ender pearls or chorus fruit, no riding entities in. Displays can't be hit, moved or taken. Players in creative mode and holders of `seasons.hof.bypass` are **builders**: they can change the hub, hallways and archways and place anything, crafting tables and ender chests included. Seasons never removes or changes decoration; it only touches its own figures, displays, gate planes and stamped markers.
 
+### What visitors may use
+
+Nothing, as installed, but doors, trapdoors, fence gates and cushions. `hof.interactions` in `config.yml` lists the places each harmless kind is allowed in:
+
+| Kind | What it allows |
+| --- | --- |
+| `sound` | Ring bells; hit note blocks to play them, never tune them |
+| `ride` | Sit in a boat or minecart a builder placed; it can't be broken, ridden or pushed out of the Hall |
+| `read` | Read the book on a lectern, never take it |
+| `redstone` | Press buttons and pull levers |
+| `doors` | Open doors, trapdoors and fence gates |
+| `sit` | Sit on cushions |
+| `craft` | Use a crafting table, stonecutter or loom with their own items |
+
+The places are `hub`, `hallways` (a wing outside its cells), `own-cell`, `others-cells` (someone else's, while they can decorate it), `locked-cells` (someone else's, locked or with no owner) and `museum`. To let players ring bells everywhere and pull levers in the hub:
+
+```
+/season config set hof.interactions.sound [hub, hallways, own-cell, others-cells, locked-cells, museum]
+/season config set hof.interactions.redstone [hub]
+```
+
+Whatever would move an item (jukeboxes, bookshelves, flower pots, armour stands, item frames) and whatever sets a respawn point (beds) is never allowed, whatever the setting says.
+
+### Trading in the hub
+
+With `hof.exchange: after-homecoming`, players drop and pick up items in the hub once Homecoming has opened the old world; `always` allows it all season and `never` (as installed) doesn't. It works on the hub's floor only, never in a gallery or a cell, and never from the end countdown to launch. What nobody picks up goes back to whoever dropped it: when the countdown starts, when they leave the server, after 5 minutes, or when it leaves the hub. If they have no room, it waits on the Returned page of their [vault](/docs/players/your-vault/).
+
+### Keeping displays right
+
 Seasons keeps the displays right by itself: every display is checked against the archives and redrawn if anything breaks or goes missing. When you move, add or remove a cell's anchors or change its bounds, that cell is drawn again at once. `/hof reconcile <gallery>` runs that check now, and `/hof restore <player> <season>` redraws one player's displays.
+
+## Players who are away when the season ends
+
+They are archived when they next log in, and until then their cell shows a **placeholder**: a figure in their skin with no gear, and a plaque saying they are arriving soon (`cells.placeholder`). Their login swaps it for the real one. For someone who will never return:
+
+```
+/hof cell placeholder season-2:c4 Alex
+/hof cell card season-2:c4 edit Founder of the village|Built the first farm
+```
+
+`/hof cell card <cell>` shows what is written there; `/hof cell card <cell> edit` with no text opens a form in game, and `/hof cell card <cell> clear` clears it. The lines go on the plaque and the season card, and only imported and placeholder cells have them: everyone else's come from their archive. `/hof cell placeholder <cell> none` takes the placeholder off. A player first archived after the season ended still gets a free cell, and admins are told which.
+
+## Why does a cell look like that?
+
+`/hof why <cell or player>` goes through everything drawing a cell needs and says which step is missing and what to run: no owner, not archived yet, no figure anchor, a block in the way, a chunk nobody has loaded. `/hof player <name>` lists a player's cells, archives and figures across seasons. `/hof cell render <cell>` draws one cell now.
 
 ## Keeping a hand-built Hall
 

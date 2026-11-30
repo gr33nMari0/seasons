@@ -29,6 +29,8 @@ Since 1.3, block links fire on a click, except pressure plates and tripwire. To 
 
 ## A player has no cell
 
+`/hof why <player>` says why, season by season, and what to run.
+
 `/season end --dry-run` reports a shortfall. Add cells (`/hof cell row`, `/hof stamp`), or set `cells.minPlaytime` so people who barely played don't take one. A player archived without a free cell keeps their archive; give them a cell and run `/hof restore <player> <season>` to draw it.
 
 ## A player who came back late has no cell or figure
@@ -45,7 +47,7 @@ Since 1.4.1 a plaque's text stands in front of its block and shrinks to fit. If 
 
 ## A figure or plaque is missing or wrong
 
-Moving or changing a cell's anchors redraws that cell at once. `/hof reconcile <gallery>` checks and redraws the gallery's displays; `/hof restore <player> <season>` redraws one player's. Displays are always rebuilt from the archives, so nothing is lost.
+Run `/hof why <cell>`: it names the step that is missing. Moving or changing a cell's anchors redraws that cell at once. `/hof reconcile <gallery>` checks and redraws the gallery's displays; `/hof restore <player> <season>` redraws one player's, and `/hof cell render <cell>` one cell. Displays are always rebuilt from the archives, so nothing is lost.
 
 ## "That's in the <zone>, which is locked"
 
