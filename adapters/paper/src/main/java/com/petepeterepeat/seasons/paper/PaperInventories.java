@@ -55,6 +55,27 @@ final class PaperInventories implements Inventories {
   /** One of the item, named and marked as the Seasons wand; nothing if no slot is free. */
   @Override
   public boolean giveWand(PlayerId id, String item, Message name, Message lore) {
+    return give(id, item, name, lore, WAND);
+  }
+
+  @Override
+  public boolean giveKit(PlayerId id, String item, Message name, Message lore) {
+    return give(id, item, name, lore, KIT);
+  }
+
+  /** The wand mark's value on an admin's wand, and on an owner's cell kit. */
+  private static final byte WAND = 1;
+
+  private static final byte KIT = 2;
+
+  private boolean isKit(@Nullable ItemStack item) {
+    return item != null
+        && !item.isEmpty()
+        && Byte.valueOf(KIT)
+            .equals(item.getPersistentDataContainer().get(wandKey, PersistentDataType.BYTE));
+  }
+
+  private boolean give(PlayerId id, String item, Message name, Message lore, byte mark) {
     Player player = online(id);
     Material material = Material.matchMaterial(item);
     ItemStack wand =
@@ -62,12 +83,49 @@ final class PaperInventories implements Inventories {
     wand.editMeta(meta -> {
       meta.displayName(text.render(name).decoration(TextDecoration.ITALIC, false));
       meta.lore(List.of(text.render(lore).decoration(TextDecoration.ITALIC, false)));
-      meta.getPersistentDataContainer().set(wandKey, PersistentDataType.BYTE, (byte) 1);
+      meta.getPersistentDataContainer().set(wandKey, PersistentDataType.BYTE, mark);
     });
     if (player.getInventory().firstEmpty() < 0) {
       return false;
     }
     return player.getInventory().addItem(wand).isEmpty();
+  }
+
+  @Override
+  public boolean carriesKit(PlayerId id) {
+    Player player = online(id);
+    for (ItemStack item : player.getInventory().getContents()) {
+      if (isKit(item)) {
+        return true;
+      }
+    }
+    return isKit(player.getItemOnCursor());
+  }
+
+  @Override
+  public int takeKits(PlayerId id) {
+    Player player = online(id);
+    int taken = 0;
+    for (Inventory inventory :
+        List.of(
+            player.getInventory(),
+            player.getEnderChest(),
+            player.getOpenInventory().getTopInventory())) {
+      if (PaperMenus.isViewOnly(inventory)) {
+        continue;
+      }
+      for (int i = 0; i < inventory.getSize(); i++) {
+        if (isKit(inventory.getItem(i))) {
+          inventory.setItem(i, null);
+          taken++;
+        }
+      }
+    }
+    if (isKit(player.getItemOnCursor())) {
+      player.setItemOnCursor(null);
+      taken++;
+    }
+    return taken;
   }
 
   /** The mark on link signs from /hof link item (M8), holding the link's id. */
@@ -143,6 +201,16 @@ final class PaperInventories implements Inventories {
   @Override
   public boolean fits(PlayerId id, NeutralItem item) {
     return hasRoom(online(id).getInventory(), codec.decode(item));
+  }
+
+  /** Whether a player has room for a whole stack. */
+  boolean fits(Player player, ItemStack stack) {
+    return hasRoom(player.getInventory(), stack);
+  }
+
+  /** A stack as a neutral record. */
+  NeutralItem neutral(ItemStack stack) {
+    return codec.encode(stack).orElseThrow();
   }
 
   /** Whether the whole stack fits: empty slots, and room on similar stacks. */

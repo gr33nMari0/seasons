@@ -39,10 +39,13 @@ import com.petepeterepeat.seasons.core.guard.Tripwire;
 import com.petepeterepeat.seasons.core.hall.AnchorDrag;
 import com.petepeterepeat.seasons.core.hall.BoxEdits;
 import com.petepeterepeat.seasons.core.hall.Cell;
+import com.petepeterepeat.seasons.core.hall.CellCards;
 import com.petepeterepeat.seasons.core.hall.CellEdits;
 import com.petepeterepeat.seasons.core.hall.CellFixes;
+import com.petepeterepeat.seasons.core.hall.CellKit;
 import com.petepeterepeat.seasons.core.hall.CellRows;
 import com.petepeterepeat.seasons.core.hall.CellShrink;
+import com.petepeterepeat.seasons.core.hall.Exchange;
 import com.petepeterepeat.seasons.core.hall.Gallery;
 import com.petepeterepeat.seasons.core.hall.Gates;
 import com.petepeterepeat.seasons.core.hall.Hall;
@@ -56,6 +59,8 @@ import com.petepeterepeat.seasons.core.hall.HallRenderer;
 import com.petepeterepeat.seasons.core.hall.HallRules;
 import com.petepeterepeat.seasons.core.hall.HallService;
 import com.petepeterepeat.seasons.core.hall.HallVisits;
+import com.petepeterepeat.seasons.core.hall.HallWhy;
+import com.petepeterepeat.seasons.core.hall.Interactions;
 import com.petepeterepeat.seasons.core.hall.LinkCommands;
 import com.petepeterepeat.seasons.core.hall.LinkEditor;
 import com.petepeterepeat.seasons.core.hall.LinkService;
@@ -173,6 +178,9 @@ public final class Seasons implements SeasonsApi {
   private @Nullable HallRenderer hallRenderer;
   private @Nullable Gates gates;
   private @Nullable HallRules rules;
+  private @Nullable Exchange exchange;
+  private @Nullable CellKit kit;
+  private @Nullable Vault vaultService;
   private @Nullable Zones zones;
   private @Nullable MapService map;
   private @Nullable ApiService api;
@@ -325,10 +333,28 @@ public final class Seasons implements SeasonsApi {
             crash,
             clock);
     Reconciler reconciling =
-        new Reconciler(
-            platform, halls, renderer, archives, writer, audit, museum, nanoTime, adminAlerts);
+        new Reconciler(platform, halls, renderer, writer, audit, museum, nanoTime, adminAlerts);
     reconciler = reconciling;
-    HallRules hallRules = new HallRules(platform, config, halls, hallAudit, reconciling);
+    Interactions policy = new Interactions(config, halls);
+    Exchange trading =
+        new Exchange(
+            platform,
+            config,
+            halls,
+            this::state,
+            hold::isHeld,
+            (player, item, why, ref) -> {
+              Vault to = vaultService;
+              return to == null
+                  ? java.util.concurrent.CompletableFuture.failedFuture(
+                      new IllegalStateException("there is no vault without the journal"))
+                  : to.returnItem(player, item, why, Optional.of(ref));
+            },
+            audit,
+            adminAlerts);
+    exchange = trading;
+    HallRules hallRules =
+        new HallRules(platform, config, halls, hallAudit, reconciling, policy, trading);
     rules = hallRules;
     Optional<HallImporter> importer = Optional.empty();
     CellEdits cellEdits = new CellEdits(platform, config, halls);
@@ -419,6 +445,7 @@ public final class Seasons implements SeasonsApi {
       stamper = Optional.of(stamping);
       curation = curating;
       vault = Optional.of(vaulting);
+      vaultService = vaulting;
       importer = Optional.of(importing);
       interrupted = JournalRecovery.openOperations(journal.entries()).size();
       var _ = replay.recoverAll();
@@ -516,6 +543,35 @@ public final class Seasons implements SeasonsApi {
     seasons.onIntermission(awarding::intermission);
     seasons.start();
     fight.start();
+    // Cells of players not archived yet get their placeholders once the season is over (M11, H2).
+    seasons.onIntermission(season -> {
+      for (Gallery gallery : halls.seasonGalleries(season)) {
+        for (Cell cell : gallery.cells()) {
+          cell.owner(season)
+              .filter(
+                  owner -> players.find(owner).map(r -> r.archivedThrough() < season).orElse(false))
+              .ifPresent(owner -> {
+                var _ = renderer.render(owner, season);
+              });
+        }
+      }
+    });
+    halls.bindLateCell((player, ref) -> {
+      audit.record(AuditLog.SEASONS, "late-cell", ref.key(), "assigned", halls.nameOf(player));
+      for (PlayerRef online : platform.players().online()) {
+        if (platform.permissions().has(online.id(), HallCommands.PERMISSION_ADMIN)) {
+          platform
+              .players()
+              .sendMessage(
+                  online.id(),
+                  config
+                      .get()
+                      .messages()
+                      .get("hof.late-cell", "name", halls.nameOf(player), "cell", ref.key()));
+        }
+      }
+      adminAlerts.alert("alerts.late-cell", "name", halls.nameOf(player), "cell", ref.key());
+    });
     halls.bind(seasons::state, seasons::updateDecorating);
     if (curation != null) {
       halls.bindCuration(curation);
@@ -541,10 +597,12 @@ public final class Seasons implements SeasonsApi {
                         counts[0],
                         counts[1])));
     visiting.bindZones(zoning::lockedFor);
+    visiting.bindPolicy(policy, trading);
     visiting.bindHold(hold::isHeld);
     visiting.start();
     reconciling.start();
     hallRules.start();
+    trading.start();
     zoning.start();
     // Once the Hall can draw what a crash left undrawn.
     awarding.start();
@@ -658,8 +716,8 @@ public final class Seasons implements SeasonsApi {
                 immunity,
                 furthest,
                 intent ->
-                    wanding
-                        .decide(intent)
+                    (kit == null ? Optional.<Decision>empty() : kit.decide(intent))
+                        .or(() -> wanding.decide(intent))
                         .or(() ->
                             plaqueScale == null ? Optional.empty() : plaqueScale.decide(intent))
                         .or(() -> linkWorld.decide(intent))
@@ -756,6 +814,11 @@ public final class Seasons implements SeasonsApi {
     boxEdits.bindCommands(hallCommands);
     AnchorDrag anchorDrag = new AnchorDrag(platform, config, halls, cellEdits);
     wanding.bindEdits(boxEdits, anchorDrag);
+    CellKit cellKit = new CellKit(platform, config, halls, cellEdits, anchorDrag, audit, clock);
+    kit = cellKit;
+    halls.bindLocking(cellKit::lockAll);
+    outlining.bindKit(cellKit::outlines);
+    cellKit.start();
     outlining.bindPreviews(player -> {
       List<com.petepeterepeat.seasons.core.port.Displays.Outline> all =
           new ArrayList<>(rows.previews(player));
@@ -779,6 +842,11 @@ public final class Seasons implements SeasonsApi {
             .merge(linkCommands.root())
             .merge(boxEdits.root())
             .merge(anchorDrag.root())
+            .merge(cellKit.root())
+            .merge(
+                new CellCards(platform, config, halls, renderer, reconciling, players, cellEdits)
+                    .root())
+            .merge(new HallWhy(platform, config, halls, renderer, archives, writer, players).root())
             .merge(
                 new CellFixes(platform, config, halls, players, cellEdits, wanding, reconciling)
                     .root())
@@ -910,6 +978,9 @@ public final class Seasons implements SeasonsApi {
 
       @Override
       public void joined(PlayerRef player, boolean playedBefore) {
+        if (kit != null) {
+          kit.joined(player.id());
+        }
         login.ifPresent(l -> l.joined(player, playedBefore));
         if (api != null) {
           api.joined(player);
@@ -971,6 +1042,12 @@ public final class Seasons implements SeasonsApi {
 
       @Override
       public void left(PlayerId player) {
+        if (exchange != null) {
+          exchange.leaving(player);
+        }
+        if (kit != null) {
+          kit.left(player);
+        }
         login.ifPresent(l -> l.left(player));
         if (api != null) {
           api.left(player);
@@ -1094,6 +1171,12 @@ public final class Seasons implements SeasonsApi {
     }
     if (rules != null) {
       rules.stop();
+    }
+    if (exchange != null) {
+      exchange.stop();
+    }
+    if (kit != null) {
+      kit.stop();
     }
     if (tripwire != null) {
       tripwire.stop();

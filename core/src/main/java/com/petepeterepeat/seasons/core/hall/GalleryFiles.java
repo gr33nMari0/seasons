@@ -368,8 +368,20 @@ public final class GalleryFiles {
       }
       shut = gate.equals("shut");
     }
+    List<String> card = new ArrayList<>();
+    for (ConfigurationNode line : node.node("card").childrenList()) {
+      card.add(line.getString(""));
+    }
     return new Cell(
-        id, bounds, anchors, owners, node.node("imported").getBoolean(false), pose, shut);
+        id,
+        bounds,
+        anchors,
+        owners,
+        node.node("imported").getBoolean(false),
+        pose,
+        shut,
+        node.node("placeholder").getBoolean(false),
+        card);
   }
 
   static Optional<Bounds> bounds(ConfigurationNode node, String dimension, String path)
@@ -462,6 +474,12 @@ public final class GalleryFiles {
       }
       if (cell.gateShut()) {
         at.node("gate").set("shut");
+      }
+      if (cell.placeholder()) {
+        at.node("placeholder").set(true);
+      }
+      if (!cell.card().isEmpty()) {
+        at.node("card").setList(String.class, cell.card());
       }
       for (Anchor anchor : cell.anchors()) {
         ConfigurationNode a = at.node("anchors").appendListNode();

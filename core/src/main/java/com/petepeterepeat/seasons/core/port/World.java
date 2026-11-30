@@ -65,6 +65,9 @@ public interface World {
     return false;
   }
 
+  /** Plays a note block's note, as hitting it does; nothing if the block isn't one. */
+  default void playNote(Position block) {}
+
   /** Loads (and generates if needed) the chunk holding a position without stalling the tick. */
   CompletableFuture<Void> loadChunk(Position position);
 }

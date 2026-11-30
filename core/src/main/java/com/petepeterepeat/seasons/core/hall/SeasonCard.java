@@ -91,12 +91,14 @@ public record SeasonCard(Message title, List<List<Line>> pages) {
    * @param record the player's record, for the days they played; empty if there is none
    * @param firsts the season firsts this player earned that season
    * @param awards the season's awards, once its Intermission has worked them out
+   * @param written lines an admin wrote for an imported cell, in place of its signs
    */
   public static SeasonCard of(
       ArchiveRecord archive,
       Optional<PlayerRecord> record,
       List<SeasonFirst> firsts,
       Optional<SeasonAwards> awards,
+      List<String> written,
       Messages messages) {
     String season = Integer.toString(archive.season());
     Message title = messages.get("card.title", "name", archive.name(), "season", season);
@@ -105,7 +107,7 @@ public record SeasonCard(Message title, List<List<Line>> pages) {
     head.add(line(messages, "card.name", "name", archive.name()));
     if (archive.imported().isPresent()) {
       head.add(line(messages, "card.imported", "season", season));
-      for (String sign : archive.imported().get().signs()) {
+      for (String sign : written.isEmpty() ? archive.imported().get().signs() : written) {
         head.add(line(messages, "card.sign", "text", sign.replace('\n', ' ')));
       }
       paged(pages, head);
@@ -214,6 +216,20 @@ public record SeasonCard(Message title, List<List<Line>> pages) {
     }
     paged(pages, general);
     return new SeasonCard(title, pages);
+  }
+
+  /** The card of a cell whose owner isn't archived: who they are, and what an admin wrote. */
+  static SeasonCard placeholder(String name, int season, List<String> written, Messages messages) {
+    String number = Integer.toString(season);
+    List<Line> head = new ArrayList<>();
+    head.add(line(messages, "card.name", "name", name));
+    head.add(line(messages, "card.season", "season", number));
+    for (String text : written) {
+      head.add(line(messages, "card.sign", "text", text));
+    }
+    List<List<Line>> pages = new ArrayList<>();
+    paged(pages, head);
+    return new SeasonCard(messages.get("card.title", "name", name, "season", number), pages);
   }
 
   /** A General-tab line: the statistic's own name, as the client's language has it. */

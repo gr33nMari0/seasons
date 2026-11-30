@@ -60,6 +60,9 @@ Hall of Fame cells: who gets one, and how visitors get in.
 | `cells.gates` | `open` | open: a gate is open unless an admin (/hof cell gate, /hof gallery gate) or its owner (/hof gate) shut it. auto: shut whenever its cell is locked, open while its owner decorates. One of `open`, `auto`. |
 | `cells.moveOut` | `false` | false: nobody is ever moved out of a cell; a shutting gate waits until the cell is empty, and a bounds cell only refuses entry at its edge. true: they are moved to the gallery's entry. |
 | `cells.protectShell` | `true` | true: where a cell's bounds take in its walls, floor or roof (selected from outside rather than inside), its owner can't break them while decorating; only builders can. |
+| `cells.placeholder` | `true` | true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one. |
+| `cells.requiredAnchors` | `[figure, archive, plaque, entry]` | What every cell should have before it locks: figure, archive, plaque or entry. Owners are reminded of what's missing (/hof kit places it), and a trophy anchor too once they have an award or a first. Anything in the cell already, from a template or placed by an admin, counts. |
+| `cells.kitItem` | `brush` | The item /hof kit gives owners while they decorate, taken back when they leave their cell. |
 
 ### `decorating`
 
@@ -113,6 +116,15 @@ Visiting the Hall of Fame with /hof.
 | `hof.links` | | Links between the Hall and each season's spawn. |
 | `hof.links.returnToLink` | `true` | /hof leave after a link to the Hall goes back to that link. |
 | `hof.creativeBuilds` | `true` | Players in creative mode build anywhere in the Hall, as holders of seasons.hof.bypass do. |
+| `hof.exchange` | `never` | Players dropping and picking up items in the hub, to trade: never, after-homecoming or always. Never in a gallery or a cell, and never from the end countdown to launch; what is left on the hub's floor goes back to whoever dropped it. One of `never`, `after-homecoming`, `always`. |
+| `hof.interactions` | | Harmless interactions in the Hall: where players may do each kind, any of hub, hallways (a wing outside its cells), own-cell (their own, locked or not), others-cells (someone else's that can be decorated now), locked-cells (someone else's, locked or with no owner) and museum. Builders, and an owner decorating their own cell, do as they like. Whatever would move an item (jukeboxes, bookshelves, pots, stands and frames) and whatever sets a respawn point is never allowed. |
+| `hof.interactions.sound` | `[]` | Ring bells and play note blocks (left-click); never tune them. |
+| `hof.interactions.ride` | `[]` | Ride a boat or minecart a builder placed. It can't be broken or taken out of the Hall. |
+| `hof.interactions.read` | `[]` | Read the book on a lectern; never take it. |
+| `hof.interactions.redstone` | `[]` | Press buttons and pull levers. |
+| `hof.interactions.doors` | `[hub, hallways, own-cell, others-cells, locked-cells, museum]` | Open doors, trapdoors and fence gates. |
+| `hof.interactions.sit` | `[hub, hallways, own-cell, others-cells, locked-cells, museum]` | Sit on cushions. |
+| `hof.interactions.craft` | `[]` | Use a crafting table, stonecutter or loom with one's own items. |
 
 ### `links`
 

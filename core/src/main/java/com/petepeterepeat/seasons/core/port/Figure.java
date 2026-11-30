@@ -15,6 +15,7 @@ import java.util.Optional;
  * @param kind what draws it
  * @param pose a mannequin's pose, such as {@code crouching}; empty for standing, and an armour
  *     stand always stands
+ * @param profile whose skin to look up when {@code skin} is empty
  */
 public record Figure(
     Position at,
@@ -23,9 +24,21 @@ public record Figure(
     List<Optional<NeutralItem>> equipment,
     String tag,
     Kind kind,
-    Optional<String> pose) {
+    Optional<String> pose,
+    Optional<PlayerId> profile) {
   public Figure {
     equipment = List.copyOf(equipment);
+  }
+
+  public Figure(
+      Position at,
+      Message name,
+      Optional<Skin> skin,
+      List<Optional<NeutralItem>> equipment,
+      String tag,
+      Kind kind,
+      Optional<String> pose) {
+    this(at, name, skin, equipment, tag, kind, pose, Optional.empty());
   }
 
   /** What draws a figure (see Displays in the spec). */

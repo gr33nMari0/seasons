@@ -469,7 +469,14 @@ public final class ConfigLoader {
       }
       ConfigurationNode defaults = bundledNode(CONFIG);
       unknownKeys(node, defaults, warnings);
+      List<Object[]> emptied = emptied(node);
       node.mergeFrom(defaults);
+      // An empty list is a choice, not a setting left out, which merging would fill in.
+      for (Object[] path : emptied) {
+        if (!defaults.node(path).virtual()) {
+          node.node(path).setList(String.class, List.of());
+        }
+      }
       SeasonsConfig config = map(node);
       validate(config, problems);
       checkNames(config, problems);
@@ -483,6 +490,19 @@ public final class ConfigLoader {
       problems.add(ConfigProblem.inFile(CONFIG, String.valueOf(e.getMessage())));
     }
     return null;
+  }
+
+  /** The paths of the settings a server's file gives as an empty list. */
+  private static List<Object[]> emptied(ConfigurationNode node) {
+    List<Object[]> found = new ArrayList<>();
+    for (ConfigurationNode child : node.childrenMap().values()) {
+      if (child.isList() && child.childrenList().isEmpty()) {
+        found.add(child.path().array());
+      } else if (child.isMap()) {
+        found.addAll(emptied(child));
+      }
+    }
+    return found;
   }
 
   private @Nullable Messages loadMessages(List<ConfigProblem> problems) {

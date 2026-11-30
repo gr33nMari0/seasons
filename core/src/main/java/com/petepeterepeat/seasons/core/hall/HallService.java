@@ -476,7 +476,7 @@ public final class HallService {
 
   /** What decides where and how a cell's displays stand: its bounds, pose and anchors. */
   private static List<Object> placed(Cell cell) {
-    return List.of(cell.bounds(), cell.pose(), cell.anchors());
+    return List.of(cell.bounds(), cell.pose(), cell.anchors(), cell.placeholder(), cell.card());
   }
 
   /** Removes a gallery and its file, keeping a backup (questions 269). */
@@ -759,6 +759,44 @@ public final class HallService {
     return free;
   }
 
+  /**
+   * Whether a cell shows a placeholder while its owner isn't archived (M11 plan, H2; questions
+   * 389): one an admin asked for, or, with {@code cells.placeholder}, once its season has ended,
+   * one whose owner played it.
+   */
+  public boolean placeholderShown(CellRef ref) {
+    int season = ref.gallery().season();
+    return ref.gallery().kind() == Gallery.Kind.SEASON
+        && ref.cell().owner(season).isPresent()
+        && (ref.cell().placeholder()
+            || (config.get().config().cells().placeholder()
+                && ended(season)
+                && ref.cell()
+                    .owner(season)
+                    .flatMap(players::find)
+                    .map(r -> r.played(season))
+                    .orElse(false)));
+  }
+
+  /** Whether a season is over: a later one is recorded, or its Intermission has begun. */
+  boolean ended(int season) {
+    return state
+        .get()
+        .map(s ->
+            s.season() > season
+                || (s.season() == season && s.phase() instanceof Phase.Intermission))
+        .orElse(false);
+  }
+
+  /** The name Seasons or the server knows a player by, else their id. */
+  public String nameOf(PlayerId player) {
+    return players
+        .find(player)
+        .map(PlayerRecord::lastName)
+        .or(() -> platform.players().knownName(player))
+        .orElse(player.toString());
+  }
+
   /** Whether a player has played enough of a season to earn a cell. */
   boolean earnsCell(PlayerRecord record, int season) {
     Duration needed = config.get().config().cells().minPlaytime();
@@ -810,7 +848,17 @@ public final class HallService {
     CellRef chosen = pick(free);
     CellRef assigned = assign(chosen, season, Optional.of(player));
     tell(player, season, assigned);
+    if (archived && ended(season)) {
+      lateCell.accept(player, assigned);
+    }
     return Optional.of(assigned);
+  }
+
+  /** Hears of a cell handed out after the season ended, to a player back late (M11 plan, H2). */
+  private java.util.function.BiConsumer<PlayerId, CellRef> lateCell = (player, ref) -> {};
+
+  public void bindLateCell(java.util.function.BiConsumer<PlayerId, CellRef> next) {
+    this.lateCell = next;
   }
 
   /** Hands everyone who played a season and has no cell a free one. Returns how many own one. */
@@ -949,7 +997,12 @@ public final class HallService {
   /** Sets or clears a cell's owner for a season, and saves the gallery. */
   public CellRef assign(CellRef ref, int season, Optional<PlayerId> owner) {
     Gallery current = gallery(ref.gallery().id()).orElse(ref.gallery());
-    Cell cell = current.cell(ref.cell().id()).orElse(ref.cell()).withOwner(season, owner);
+    Cell was = current.cell(ref.cell().id()).orElse(ref.cell());
+    Cell cell = was.withOwner(season, owner);
+    if (season == current.season() && !was.owner(season).equals(owner)) {
+      // What an admin wrote for the owner before goes with them.
+      cell = cell.withPlaceholder(false).withCard(List.of());
+    }
     Gallery next = current.withCell(cell);
     var _ = save(next);
     return new CellRef(next, cell);
@@ -1044,11 +1097,19 @@ public final class HallService {
     return true;
   }
 
+  /** Runs as the season's cells lock, before anyone is archived. */
+  private Runnable locking = () -> {};
+
+  public void bindLocking(Runnable next) {
+    this.locking = next;
+  }
+
   /**
    * At the end of the countdown, before anyone is archived: the window closes and owners standing
    * in their cell switch to adventure mode first.
    */
   public CompletableFuture<Void> lockAll(int season) {
+    locking.run();
     SeasonsConfig settings = config.get().config();
     List<Gallery> galleries = seasonGalleries(season);
     boolean any =
@@ -1420,6 +1481,18 @@ public final class HallService {
 
   private Optional<Decision> useDisplay(Intent.UseDisplay use) {
     Optional<DisplayTag> tag = DisplayTag.parse(use.tag());
+    if (tag.isPresent() && tag.get().kind().equals(DisplayTag.PLACEHOLDER)) {
+      Optional<Gallery> gallery = gallery(tag.get().gallery());
+      gallery
+          .flatMap(g -> g.cell(tag.get().cell()))
+          .flatMap(c -> c.owner(gallery.orElseThrow().season()))
+          .ifPresent(owner ->
+              platform
+                  .players()
+                  .sendMessage(
+                      use.player(),
+                      messages().get("hof.placeholder.clicked", "name", nameOf(owner))));
+    }
     if (tag.isPresent() && tag.get().kind().equals(DisplayTag.FIGURE)) {
       Optional<Gallery> gallery = gallery(tag.get().gallery());
       Optional<Cell> cell = gallery.flatMap(g -> g.cell(tag.get().cell()));
@@ -1502,7 +1575,14 @@ public final class HallService {
               if (failure != null) {
                 LOG.error("Can't read an archive for the season card", failure);
               }
-              Optional<SeasonCard> found = failure == null ? card : Optional.empty();
+              Optional<SeasonCard> found =
+                  (failure == null ? card : Optional.<SeasonCard>empty())
+                      .or(() ->
+                          placeholderShown(ref)
+                              ? Optional.of(
+                                  SeasonCard.placeholder(
+                                      nameOf(owner.get()), season, ref.cell().card(), messages()))
+                              : Optional.empty());
               platform
                   .scheduler()
                   .runGlobal(() -> {
@@ -1543,6 +1623,7 @@ public final class HallService {
                             .filter(first -> first.player().equals(player))
                             .toList(),
                         state.get().flatMap(s -> s.awards(season)),
+                        cellOf(player, season).map(ref -> ref.cell().card()).orElse(List.of()),
                         messages())),
             platform.scheduler()::runGlobal);
   }

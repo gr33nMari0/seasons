@@ -981,9 +981,11 @@ public final class HallVisits {
     return switch (intent) {
       case Intent.UseBlock use -> linkClick(use).or(() -> bedClick(use));
       case Intent.DropItem drop ->
-          sealed(player) ? Optional.of(Decision.deny(message("hof.sealed.no-drop"))) : none();
+          sealed(player) && exchanging(platform.players().position(player))
+              ? none()
+              : sealed(player) ? Optional.of(Decision.deny(message("hof.sealed.no-drop"))) : none();
       case Intent.PickupItem pickup ->
-          sealed(player) && !decoratingHere(player)
+          sealed(player) && !decoratingHere(player) && !exchanging(pickup.item())
               ? Optional.of(new Decision.Deny(Optional.empty()))
               : none();
       case Intent.UseItem use ->
@@ -995,13 +997,40 @@ public final class HallVisits {
               ? Optional.of(Decision.deny(message("hof.sealed.no-pearl")))
               : none();
       case Intent.Mount mount ->
-          !mount.cushion() && sealed(player)
+          sealed(player) && !mayMount(mount)
               ? Optional.of(Decision.deny(message("hof.sealed.no-riding")))
               : none();
       case Intent.Teleport teleport -> teleported(teleport);
       case Intent.Move move -> moved(move);
       default -> none();
     };
+  }
+
+  private @Nullable Interactions interactions;
+  private @Nullable Exchange exchange;
+
+  /** Connects the interaction policy and trading in the hub (M11 plan, H3). */
+  public void bindPolicy(Interactions nextInteractions, Exchange nextExchange) {
+    this.interactions = nextInteractions;
+    this.exchange = nextExchange;
+  }
+
+  private boolean exchanging(Position at) {
+    return exchange != null && exchange.allows(at);
+  }
+
+  /** A cushion, or a boat or minecart, where the policy lets players sit on one. */
+  private boolean mayMount(Intent.Mount mount) {
+    Interactions policy = interactions;
+    if (policy == null) {
+      return mount.cushion();
+    }
+    if (mount.cushion()) {
+      return decoratingHere(mount.player())
+          || policy.allows(mount.player(), Interactions.Kind.SIT, mount.at());
+    }
+    return Interactions.rideable(mount.type())
+        && policy.allows(mount.player(), Interactions.Kind.RIDE, mount.at());
   }
 
   private Optional<Decision> bedClick(Intent.UseBlock use) {

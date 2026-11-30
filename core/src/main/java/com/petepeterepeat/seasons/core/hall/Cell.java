@@ -17,6 +17,9 @@ import java.util.Optional;
  * @param imported whether {@code /hof import} filled it from a hand-built cell
  * @param pose the figure's pose, one of {@link #POSES}; empty for standing (questions 171)
  * @param gateShut whether an admin or the owner shut its gate (questions 250)
+ * @param placeholder whether an admin asked for a placeholder figure for its owner, who may never
+ *     return to be archived (M11 plan, H2)
+ * @param card lines an admin wrote for the plaque and card of an imported or placeholder cell
  */
 public record Cell(
     String id,
@@ -25,7 +28,9 @@ public record Cell(
     Map<Integer, PlayerId> owners,
     boolean imported,
     Optional<String> pose,
-    boolean gateShut) {
+    boolean gateShut,
+    boolean placeholder,
+    List<String> card) {
   /** The poses a mannequin keeps. */
   public static final List<String> POSES =
       List.of("standing", "crouching", "swimming", "fall-flying", "sleeping");
@@ -33,6 +38,18 @@ public record Cell(
   public Cell {
     anchors = List.copyOf(anchors);
     owners = Map.copyOf(owners);
+    card = List.copyOf(card);
+  }
+
+  public Cell(
+      String id,
+      Optional<Bounds> bounds,
+      List<Anchor> anchors,
+      Map<Integer, PlayerId> owners,
+      boolean imported,
+      Optional<String> pose,
+      boolean gateShut) {
+    this(id, bounds, anchors, owners, imported, pose, gateShut, false, List.of());
   }
 
   public static Cell create(String id) {
@@ -73,7 +90,8 @@ public record Cell(
   }
 
   public Cell withBounds(Bounds next) {
-    return new Cell(id, Optional.of(next), anchors, owners, imported, pose, gateShut);
+    return new Cell(
+        id, Optional.of(next), anchors, owners, imported, pose, gateShut, placeholder, card);
   }
 
   /**
@@ -88,34 +106,42 @@ public record Cell(
       next.remove(same.getFirst());
     }
     next.add(anchor);
-    return new Cell(id, bounds, next, owners, imported, pose, gateShut);
+    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card);
   }
 
   public Cell withoutAnchors(AnchorType type) {
     List<Anchor> next = new ArrayList<>(anchors);
     next.removeIf(a -> a.type() == type);
-    return new Cell(id, bounds, next, owners, imported, pose, gateShut);
+    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card);
   }
 
   public Cell withAnchors(List<Anchor> next) {
-    return new Cell(id, bounds, next, owners, imported, pose, gateShut);
+    return new Cell(id, bounds, next, owners, imported, pose, gateShut, placeholder, card);
   }
 
   public Cell withOwner(int season, Optional<PlayerId> owner) {
     Map<Integer, PlayerId> next = new HashMap<>(owners);
     owner.ifPresentOrElse(o -> next.put(season, o), () -> next.remove(season));
-    return new Cell(id, bounds, anchors, next, imported, pose, gateShut);
+    return new Cell(id, bounds, anchors, next, imported, pose, gateShut, placeholder, card);
   }
 
   public Cell withPose(Optional<String> next) {
-    return new Cell(id, bounds, anchors, owners, imported, next, gateShut);
+    return new Cell(id, bounds, anchors, owners, imported, next, gateShut, placeholder, card);
   }
 
   public Cell withGateShut(boolean shut) {
-    return new Cell(id, bounds, anchors, owners, imported, pose, shut);
+    return new Cell(id, bounds, anchors, owners, imported, pose, shut, placeholder, card);
   }
 
   public Cell withImported(boolean value) {
-    return new Cell(id, bounds, anchors, owners, value, pose, gateShut);
+    return new Cell(id, bounds, anchors, owners, value, pose, gateShut, placeholder, card);
+  }
+
+  public Cell withPlaceholder(boolean value) {
+    return new Cell(id, bounds, anchors, owners, imported, pose, gateShut, value, card);
+  }
+
+  public Cell withCard(List<String> lines) {
+    return new Cell(id, bounds, anchors, owners, imported, pose, gateShut, placeholder, lines);
   }
 }

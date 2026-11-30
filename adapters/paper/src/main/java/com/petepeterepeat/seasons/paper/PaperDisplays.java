@@ -73,6 +73,11 @@ final class PaperDisplays implements Displays {
 
   private @org.jspecify.annotations.Nullable PaperOutlines outlines;
 
+  /** Whether an entity is an outline or a preview, seen by one player alone. */
+  boolean isOutline(Entity entity) {
+    return outlines != null && outlines.isOurs(entity);
+  }
+
   /** Where outlines are drawn (questions 276). */
   void bindOutlines(PaperOutlines next) {
     this.outlines = next;
@@ -150,6 +155,31 @@ final class PaperDisplays implements Displays {
   }
 
   @Override
+  public void preview(
+      com.petepeterepeat.seasons.core.port.PlayerId viewer, Optional<Figure> figure) {
+    if (outlines != null) {
+      outlines.preview(viewer, figure, this::previewed);
+    }
+  }
+
+  /** A preview figure, dressed in copies as a drawn one is. */
+  private void previewed(Mannequin spawned, Figure figure) {
+    profile(figure).ifPresent(spawned::setProfile);
+    spawned.customName(text.render(figure.name()).compact());
+    spawned.setCustomNameVisible(true);
+    spawned.setImmovable(true);
+    spawned.setInvulnerable(true);
+    spawned.setGravity(false);
+    spawned.setAI(false);
+    spawned.setCollidable(false);
+    spawned.setGlowing(true);
+    spawned.setPose(pose(figure.pose()), true);
+    for (int i = 0; i < FIGURE_SLOTS.size() && i < figure.equipment().size(); i++) {
+      spawned.getEquipment().setItem(FIGURE_SLOTS.get(i), copy(figure.equipment().get(i)));
+    }
+  }
+
+  @Override
   public UUID spawnHitbox(Position position, double width, double height, String tag) {
     Location location = PaperPositions.toLocation(position);
     org.bukkit.entity.Interaction box =
@@ -202,7 +232,7 @@ final class PaperDisplays implements Displays {
                 location,
                 Mannequin.class,
                 spawned -> {
-                  figure.skin().ifPresent(skin -> spawned.setProfile(profile(figure, skin)));
+                  profile(figure).ifPresent(spawned::setProfile);
                   spawned.customName(text.render(figure.name()).compact());
                   spawned.setCustomNameVisible(true);
                   spawned.setImmovable(true);
@@ -258,9 +288,7 @@ final class PaperDisplays implements Displays {
   /** A player head in the figure's skin, tagged like an archived copy. */
   private ItemStack head(Figure figure) {
     ItemStack head = ItemStack.of(Material.PLAYER_HEAD);
-    figure
-        .skin()
-        .ifPresent(skin -> head.setData(DataComponentTypes.PROFILE, profile(figure, skin)));
+    profile(figure).ifPresent(profile -> head.setData(DataComponentTypes.PROFILE, profile));
     head.editPersistentDataContainer(
         data -> data.set(archivedKey, PersistentDataType.BOOLEAN, true));
     return head;
@@ -285,6 +313,16 @@ final class PaperDisplays implements Displays {
           kind == Figure.Kind.MANNEQUIN && mannequin.getPose() == pose(pose);
       case null, default -> false;
     };
+  }
+
+  /** The figure's frozen skin, or else the player's own now, which the game looks up. */
+  private static Optional<ResolvableProfile> profile(Figure figure) {
+    if (figure.skin().isPresent()) {
+      return Optional.of(profile(figure, figure.skin().get()));
+    }
+    return figure
+        .profile()
+        .map(id -> ResolvableProfile.resolvableProfile().uuid(id.uuid()).build());
   }
 
   private static ResolvableProfile profile(

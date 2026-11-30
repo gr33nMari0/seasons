@@ -4,6 +4,20 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+
+- `hof.interactions`: which harmless things visitors may use in the Hall, and where: bells and note blocks, boats and minecarts, lectern books, buttons and levers, doors, cushions and crafting tables. As installed it is what 1.5 allowed.
+- `hof.exchange`: trading in the hub. `after-homecoming` or `always` lets players drop and pick up items on the hub's floor; what nobody takes goes back to whoever dropped it, and nothing crosses a rollover.
+- Placeholder figures: a player not archived yet has a figure in their skin and an "Arriving soon" plaque in their cell until they log in (`cells.placeholder`). `/hof cell placeholder` shows one for someone who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
+- `/hof why <cell|player>` says which step drawing a cell lacks and what to run, `/hof player <name>` lists a player's cells across seasons, and `/hof cell render <cell>` draws one cell now.
+- `/hof kit` (`seasons.hof.kit`): while they decorate, owners place and move their own figure, plaque, archive and entry, with a preview of their figure only they see. `cells.requiredAnchors` lists what they are reminded of before the cell locks.
+- Admins are told when a player back after the season ended is given a cell.
+
+### Fixed
+
+- An empty list in config.yml is kept as empty instead of being read as the default.
+- A crafting grid or a similar menu closing in the Hall into a full inventory no longer loses what doesn't fit: it goes on the player's Returned page.
+
 ## [1.5.1] - 2026-11-29
 
 ### Fixed

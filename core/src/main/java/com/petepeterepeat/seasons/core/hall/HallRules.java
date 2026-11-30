@@ -67,6 +67,8 @@ public final class HallRules implements HallGuard {
   private final HallService halls;
   private final HallAudit audit;
   private final Reconciler reconciler;
+  private final Interactions interactions;
+  private final Exchange exchange;
   private @Nullable ScheduledTask flusher;
 
   public HallRules(
@@ -74,12 +76,16 @@ public final class HallRules implements HallGuard {
       ConfigHolder config,
       HallService halls,
       HallAudit audit,
-      Reconciler reconciler) {
+      Reconciler reconciler,
+      Interactions interactions,
+      Exchange exchange) {
     this.platform = platform;
     this.config = config;
     this.halls = halls;
     this.audit = audit;
     this.reconciler = reconciler;
+    this.interactions = interactions;
+    this.exchange = exchange;
   }
 
   public void start() {
@@ -107,6 +113,8 @@ public final class HallRules implements HallGuard {
       case Intent.JoinContainers join -> join(join.player(), join.blocks());
       case Intent.UseEntity use -> useEntity(use.player(), use.at(), use.type());
       case Intent.PlaceEntity place -> placeEntity(place.player(), place.at(), place.type());
+      case Intent.HitBlock hit -> hitBlock(hit);
+      case Intent.TakeBook take -> takeBook(take);
       case Intent.HurtEntity hurt -> entity(hurt.player(), hurt.at(), "hit", hurt.type());
       default -> Optional.empty();
     };
@@ -243,7 +251,7 @@ public final class HallRules implements HallGuard {
       }
       return Optional.of(new Decision.Deny(Optional.empty()));
     }
-    if (cellContainer(type) || walkThrough(type)) {
+    if (cellContainer(type) || harmless(use.player(), type, block)) {
       return Optional.of(Decision.allow());
     }
     if (!use.mainHand() || (!use.interactable() && use.emptyHand())) {
@@ -267,11 +275,49 @@ public final class HallRules implements HallGuard {
     }
     Position block = inHall.get();
     String type = platform.world().block(block).type();
+    if (path(type).equals(Interactions.LECTERN)
+        && interactions.allows(player, Interactions.Kind.READ, block)) {
+      return Optional.of(Decision.allow());
+    }
     if (!cellContainer(type)) {
       return refused(player, "open", type, block, "hof.rules.no-use");
     }
     openCopy(player, block);
     return Optional.of(new Decision.Deny(Optional.empty()));
+  }
+
+  /**
+   * Whether the interaction policy lets a visitor use a block (M11 plan, H3). A lectern only with a
+   * book on it, so reading can't put one there.
+   */
+  private boolean harmless(PlayerId player, String type, Position block) {
+    Optional<Interactions.Kind> kind = Interactions.ofBlock(type);
+    return kind.isPresent()
+        && interactions.allows(player, kind.get(), block)
+        && (kind.get() != Interactions.Kind.READ || holdsSomething(block));
+  }
+
+  /** Hitting a note block plays it, where the policy allows sound; nothing else does anything. */
+  private Optional<Decision> hitBlock(Intent.HitBlock hit) {
+    if (halls.inHall(hit.block())
+        && path(platform.world().block(hit.block()).type()).equals(Interactions.NOTE_BLOCK)
+        && interactions.allows(hit.player(), Interactions.Kind.SOUND, hit.block())) {
+      platform.world().playNote(hit.block());
+    }
+    return Optional.empty();
+  }
+
+  /** A lectern's book is for reading: only its cell's decorating owner, or a builder, takes it. */
+  private Optional<Decision> takeBook(Intent.TakeBook take) {
+    Position block = take.block();
+    if (!halls.inHall(block) || takingOut(take.player(), block)) {
+      return Optional.empty();
+    }
+    String type = platform.world().block(block).type();
+    if (bypasses(take.player()) && !legacyKept(take.player(), block)) {
+      return bypassed(take.player(), "take from", type, block);
+    }
+    return refused(take.player(), "take from", type, block, "hof.rules.keeps-book");
   }
 
   /** Opens a view-only copy of what a container holds, once the open being refused is done. */
@@ -299,6 +345,12 @@ public final class HallRules implements HallGuard {
   private Optional<Decision> useEntity(PlayerId player, Position at, String type) {
     if (path(type).equals(CUSHION)) {
       // Anyone may sit on a cushion; sitting is decided as riding.
+      return Optional.empty();
+    }
+    if (Interactions.rideable(type)
+        && halls.inHall(at)
+        && interactions.allows(player, Interactions.Kind.RIDE, at)) {
+      // So is getting into a boat or minecart.
       return Optional.empty();
     }
     return entity(player, at, "use", type);
@@ -384,6 +436,24 @@ public final class HallRules implements HallGuard {
   }
 
   @Override
+  public boolean exchanging(PlayerId player) {
+    Position at = platform.players().position(player);
+    return halls.inHall(at)
+        && !platform.permissions().has(player, HallService.BYPASS)
+        && exchange.allows(at);
+  }
+
+  @Override
+  public boolean overflow(PlayerId player, NeutralItem item) {
+    return halls.inHall(platform.players().position(player)) && exchange.overflow(player, item);
+  }
+
+  @Override
+  public boolean vehicleMayMove(List<PlayerId> aboard, Position from, Position to) {
+    return !halls.inHall(from) || halls.inHall(to) || aboard.stream().anyMatch(this::bypasses);
+  }
+
+  @Override
   public void entitiesLoaded(String dimension, int chunkX, int chunkZ) {
     reconciler.chunkLoaded(dimension, chunkX, chunkZ);
   }
@@ -456,15 +526,6 @@ public final class HallRules implements HallGuard {
   private boolean listed(String path) {
     return config.get().config().cells().containers().stream()
         .anyMatch(listed -> path(listed).equals(path));
-  }
-
-  /** Doors, trapdoors and fence gates a hand can open: walking into a cell may need them. */
-  private static boolean walkThrough(String type) {
-    String path = path(type);
-    if (path.startsWith("iron_")) {
-      return false;
-    }
-    return path.endsWith("_door") || path.endsWith("_trapdoor") || path.endsWith("_fence_gate");
   }
 
   private Optional<Decision> refused(

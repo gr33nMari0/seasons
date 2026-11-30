@@ -20,4 +20,5 @@ public record Platform(
     Statistics statistics,
     Storage storage,
     Imports imports,
-    Templates templates) {}
+    Templates templates,
+    DroppedItems droppedItems) {}

@@ -20,7 +20,8 @@ If `/hof` is refused, the message says why: a monster nearby, recent damage, fal
 ## Looking around
 
 - Click a figure or an archive chest to see everything that player carried, with full names, enchantments, trims and durability. You can look, never take.
-- Inside the Hall you're in adventure mode: no dropping or picking up items, no ender pearls.
+- Inside the Hall you're in adventure mode: no dropping or picking up items, no ender pearls. Your server may let you trade in the hub, ring bells or use a crafting table there; if it doesn't, you're told when you try.
+- A figure with no gear marked "Arriving soon" is someone who hasn't logged in since the season ended.
 - Click links in the hub to go to a season's spawn or anywhere else your server offers.
 
 ## Getting back
@@ -32,6 +33,7 @@ If `/hof` is refused, the message says why: a monster nearby, recent damage, fal
 When the decorating window opens (usually a week before the season ends), you're given a cell and told which.
 
 - **Decorate it** in survival, with your own blocks. Chests, barrels, shulker boxes and decorated pots are fine; only you can open them while decorating, and afterwards they're on display, view-only, forever.
+- **Place your figure.** Stand in your cell and run `/hof kit`: right-click a block to put your figure, plaque, archive or entry there, left-click one to pick it up, and sneak and scroll to turn it. You'll see your figure as it will stand. You're told if something is still missing before the cell locks.
 - **Swap** with a friend: both of you run `/hof swap <player>` within a minute.
 - **Gates:** where cells have gates, `/hof gate open` or `/hof gate shut` opens or shuts yours.
 - When the season ends you wake up in your cell, with a little time to arrange things around your new figure. Then it locks.

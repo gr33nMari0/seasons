@@ -55,7 +55,9 @@ class PaperWandTest {
             new PaperDisplays(server, text, codec, new NamespacedKey("seasons", "d"), archived),
             new PaperAdvancements(server, players, java.nio.file.Path.of("world")),
             new PaperEntities(
-                MockBukkit.createMockPlugin(), server, new NamespacedKey("seasons", "pet")));
+                MockBukkit.createMockPlugin(), server, new NamespacedKey("seasons", "pet")),
+            new PaperDroppedItems(
+                server, codec, new org.bukkit.NamespacedKey("seasons", "exchange")));
     events.handle(intent -> {
       decided.add(intent);
       return intent instanceof Intent.UseWand ? answer : Decision.allow();

@@ -16,6 +16,12 @@ sidebar:
 
 Every Seasons file records its format version, so a newer Seasons reads older files. Archives store items as vanilla item data, which the game upgrades when it loads them, so they survive game updates too. Updating Seasons and the game separately is safest: one change at a time.
 
+## From 1.5 to 1.6
+
+Nothing changes until you ask for it, with two exceptions: cells of players who haven't logged in since a season ended now show a placeholder figure (`cells.placeholder: false` turns them off), and owners get `/hof kit` and reminders while they decorate.
+
+An empty list in `config.yml`, such as `firsts.rareItems: []`, now means none. Before 1.6 it was read as the default list.
+
 ## From 1.4 to 1.5
 
 If you run Seasons Web:

@@ -296,12 +296,14 @@ All four ways write the same gallery file.
 - **Containers are allowed as decoration:** chests, barrels, shulker boxes and decorated pots. During the window only the owner can open them; anyone else sees a view-only copy. Owners can't place hoppers, droppers, dispensers, crafters or ender chests, builders can, and nothing can pull items out of a Hall container.
 - **Cells lock when the season ends,** at the end of the countdown and before anyone is archived. Owners still in their cell switch to adventure mode. Whatever was placed becomes protected Hall, and every container opens as a view-only copy from then on, the same as the archive anchor. Items put in a cell container are on display forever, so a stash gains nothing.
 - Owners can't keep decorating after the lock (`decorating.lockAtEnd: true`). The lock comes `decorating.afterArchive` after their archive (TheRanch: 15 minutes), or at launch if that is sooner.
+- **Owners place their own figure** (M11): standing in their cell while they decorate, an owner runs `/hof kit` for a wand limited to it, with a preview of their figure only they see. They move or place the figure, plaque, archive and entry (and a trophy, with an award or a first), never outside the bounds, never removing one and never the gate. `cells.requiredAnchors` (figure, archive, plaque, entry) lists what they are reminded of; what a template or an admin placed counts. The kit is taken back when they leave the cell or it locks.
 - Cushions (new in 26.3) are allowed as decoration. Anyone can sit on one; only the owner can place or break them, and only during the window.
 
 ### Displays
 
 - **Figure, default mannequin:** a profile with the skin textures captured at archive time, named "Peter · Season 2", standing pose (configurable per cell), immovable, invulnerable, no gravity, silent.
 - **Figure fallback, armour stand:** arms shown, all equipment slots disabled, invulnerable, wearing the player head. Used on game versions without mannequins, or by config.
+- **Placeholder:** once a season has ended, the cell of an owner who isn't archived yet shows a figure in their skin with no gear and a plaque saying they are arriving soon (`cells.placeholder: true`, M11). Their login catch-up replaces it in the same step. `/hof cell placeholder` shows one for a player who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
 - Both renderers sit behind one `FigureRenderer` interface, so switching is a config change.
 - **Plaque text size:** 1.0 by default, 0.25 to 4. An admin holding the wand sneaks and scrolls while looking at a plaque to resize it, or uses `/hof cell plaque <cell> scale <n>` or `/hof gallery plaque <gallery> scale <n>`; it is kept in the gallery file.
 - Every display entity carries a `seasons:display` tag plus gallery, cell and season ids. Every interaction with one is cancelled.
@@ -383,6 +385,8 @@ A failed check tells the player which one failed, such as "Monsters are nearby".
 - Inside the Hall: adventure mode, no item dropping or pickup, no ender pearls or chorus fruit, no riding entities in. Visitors may walk into any cell with access mode open, and sit on cushions there.
 - Exception: during the decorating window, owners are in survival inside their own cell's bounds. Players in creative or spectator mode keep their mode.
 - Ops are not exempt unless they hold `seasons.hof.bypass`, or build in creative mode.
+- **Interaction policy** (M11). Deny by default stays the rule; `hof.interactions` is its configurable exception, a list of places (hub, hallways, own-cell, others-cells, locked-cells, museum) for each harmless kind: `sound`, `ride`, `read`, `redstone`, `doors`, `sit` and `craft`. As installed (Strict) it is doors and cushions everywhere. Whatever moves an item or sets a respawn point is never allowed.
+- **Exchange** (M11). `hof.exchange` (`never`, `after-homecoming` or `always`) lets players drop and pick up their own items on the hub's floor, never in a gallery or cell and never from the end countdown to launch. What nobody took goes back to whoever dropped it, or their vault's Returned page. Only players' own items move, and never across a rollover.
 - **Roaming.** Holders of `seasons.hof.roam` (ops by default, or a LuckPerms group) are never held in the Hall: during the Intermission, or with `hof.sealed: always`, they leave by any route, `/tp`, links and `/hof leave` included. That is how an admin shows the spawn candidates on a livestream, or adds new ones, between seasons. Launch still moves them to the new spawn with everyone.
 
 **Links**
@@ -764,6 +768,7 @@ Players get a handful of commands, plus four web commands with the Seasons Web a
 | `/hof leave` | `seasons.hof.visit` | Return to the saved position, with return safety |
 | `/hof swap <player>` | `seasons.hof.swap` | Swap cells during the decorating window; both players run it within 60 s |
 | `/hof claim [cell]` | `seasons.hof.claim` | Claim a free cell, only when the gallery uses `claim` assignment |
+| `/hof kit` | `seasons.hof.kit` | Place your figure, plaque, archive and entry in your own cell while you decorate (M11) |
 | `/hof gate open\|shut` | `seasons.hof.gate` | Open or shut the gate of your own cell (access mode `gate`) |
 | `/vault` | `seasons.vault` | View, or after Homecoming withdraw from, your ender vault |
 | `/pet add` / `remove <name>` / `list` | `seasons.pet` | Register up to 5 tamed pets to travel to the next season's spawn |
@@ -865,6 +870,8 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/hof wand` | Give the anchor and zone wand |
 | `/hof stamp <template> <gallery> <count> [--step x y z] [--rotate 0\|90\|180\|270]` | Paste cell templates and register their anchors |
 | `/hof import <gallery> [cell] [--dry-run]` | Convert hand-built cells into archive records; /hof import undo \<gallery> \[cell\] puts every item back |
+| `/hof why <cell\|player>` / `player <name>` | Why a cell looks as it does, step by step, and what to run; a player's cells, archives and figures across seasons (M11) |
+| `/hof cell render <cell>` / `placeholder <cell> <player\|none>` / `card <cell> [edit\|clear]` | Draw one cell now; a placeholder by hand; an imported or placeholder cell's card (M11) |
 | `/hof reconcile [gallery]` | Check and repair displays now |
 | `/hof restore <player> <season>` | Re-render one player's displays |
 | `/museum add <anchor> [label]` / `remove <anchor>` | Manage museum trophies and egg plinths |
@@ -954,6 +961,10 @@ hof:
   leaveWithoutSpot: season-spawn # season-spawn or refuse
   links: { returnToLink: true }
   creativeBuilds: true
+  exchange: never               # or after-homecoming, always (M11)
+  interactions:                 # the places each harmless kind is allowed in (M11)
+    doors: [hub, hallways, own-cell, others-cells, locked-cells, museum]
+    sit: [hub, hallways, own-cell, others-cells, locked-cells, museum]
 wand:
   item: minecraft:blaze_rod
   outlines: { range: 48, max: 64 }  # boxes drawn for an admin holding the wand

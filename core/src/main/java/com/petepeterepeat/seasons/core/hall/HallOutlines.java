@@ -51,6 +51,14 @@ public final class HallOutlines {
     this.previews = next;
   }
 
+  private Function<PlayerId, java.util.Optional<List<Outline>>> kit =
+      player -> java.util.Optional.empty();
+
+  /** What an owner holding their cell's kit sees (M11 plan, H5). */
+  public void bindKit(Function<PlayerId, java.util.Optional<List<Outline>>> next) {
+    this.kit = next;
+  }
+
   public void start() {
     passes = platform.scheduler().runGlobalRepeating(PASS, this::pass);
   }
@@ -95,7 +103,9 @@ public final class HallOutlines {
       platform.players().actionBar(player, bar(player));
     }
     List<Outline> boxes =
-        admin && (holding || showing.contains(player)) ? boxes(player) : List.of();
+        admin
+            ? (holding || showing.contains(player) ? boxes(player) : List.of())
+            : kit.apply(player).orElse(List.of());
     List<Outline> before = shown.getOrDefault(player, List.of());
     if (!boxes.equals(before)) {
       platform.displays().outline(player, boxes);

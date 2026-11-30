@@ -2,8 +2,6 @@
 package com.petepeterepeat.seasons.core.hall;
 
 import com.petepeterepeat.seasons.core.announce.AdminAlerts;
-import com.petepeterepeat.seasons.core.archive.ArchiveFiles;
-import com.petepeterepeat.seasons.core.archive.ArchiveRecord;
 import com.petepeterepeat.seasons.core.audit.AuditLog;
 import com.petepeterepeat.seasons.core.log.DebugArea;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
@@ -58,7 +56,6 @@ public final class Reconciler {
   private final Platform platform;
   private final HallService halls;
   private final HallRenderer renderer;
-  private final ArchiveFiles archives;
   private final SerialWriter writer;
   private final AuditLog audit;
   private final AdminAlerts alerts;
@@ -87,7 +84,6 @@ public final class Reconciler {
       Platform platform,
       HallService halls,
       HallRenderer renderer,
-      ArchiveFiles archives,
       SerialWriter writer,
       AuditLog audit,
       Museum museum,
@@ -98,7 +94,6 @@ public final class Reconciler {
     this.museum = museum;
     this.halls = halls;
     this.renderer = renderer;
-    this.archives = archives;
     this.writer = writer;
     this.audit = audit;
     this.nanoTime = nanoTime;
@@ -255,18 +250,19 @@ public final class Reconciler {
     if (ref.gallery().kind() == Gallery.Kind.MUSEUM) {
       return museum.plan(ref);
     }
-    return record(ref)
-        .thenApplyAsync(
-            record -> record.map(r -> renderer.plan(ref, r)).orElse(List.of()), serverThread);
-  }
-
-  private CompletableFuture<Optional<ArchiveRecord>> record(HallService.CellRef ref) {
     int season = ref.gallery().season();
     Optional<PlayerId> owner = ref.cell().owner(season);
     if (owner.isEmpty()) {
-      return CompletableFuture.completedFuture(Optional.empty());
+      return CompletableFuture.completedFuture(List.of());
     }
-    return writer.submit(() -> archives.read(owner.get(), season));
+    return writer
+        .submit(() -> renderer.read(owner.get(), season))
+        .thenApplyAsync(
+            read ->
+                read.archive()
+                    .map(record -> renderer.plan(ref, record))
+                    .orElseGet(() -> renderer.planPlaceholder(ref, read.skin())),
+            serverThread);
   }
 
   /**
@@ -299,7 +295,9 @@ public final class Reconciler {
       Displays.Shown match = take(shown, planned);
       if (match == null) {
         renderer.spawn(planned);
-        repaired(ref, "drew the missing " + kind(planned.tag()));
+        if (!DisplayTag.isPlaceholder(planned.tag())) {
+          repaired(ref, "drew the missing " + kind(planned.tag()));
+        }
         repairs++;
       } else if (planned instanceof HallRenderer.Planned.Shape shape
           && !displays.drawnAs(match.id(), shape.figure().kind(), shape.figure().pose())) {
@@ -317,7 +315,10 @@ public final class Reconciler {
     }
     for (Displays.Shown stray : shown) {
       displays.remove(stray.id());
-      repaired(ref, "removed a stray display " + stray.tag());
+      if (!DisplayTag.isPlaceholder(stray.tag())) {
+        // A placeholder comes and goes by itself; it is no repair to tell admins of.
+        repaired(ref, "removed a stray display " + stray.tag());
+      }
       repairs++;
     }
     return repairs;

@@ -8,10 +8,12 @@ import com.petepeterepeat.seasons.core.port.World;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
+import org.bukkit.block.data.type.NoteBlock;
 import org.bukkit.inventory.ItemStack;
 
 final class PaperWorld implements World {
@@ -23,6 +25,14 @@ final class PaperWorld implements World {
 
   PaperWorld(@org.jspecify.annotations.Nullable PaperText text) {
     this.text = text;
+  }
+
+  @Override
+  public void playNote(Position block) {
+    Location at = PaperPositions.toLocation(block);
+    if (at.getBlock().getBlockData() instanceof NoteBlock note) {
+      at.getWorld().playNote(at, note.getInstrument(), note.getNote());
+    }
   }
 
   @Override

@@ -663,3 +663,18 @@ Different from the plan:
 - Zones on the map and their legend stay as the rules widget has them: locked zones are already BlueMap areas.
 - The scenarios grant criteria with `/advancement` rather than walk a bot through biomes, which a flat test world doesn't have.
 
+
+## M11: setup wizard, zone tools, Hall and museum fixes
+
+Plan in `docs/plans/m11-setup-and-hall.md`; readings in `docs/questions.md` from 387. The Hall fixes H1, H4 and the diagnosis of H2 shipped in 1.4.1.
+
+### Part 1: the Hall (branch `m11-hall`)
+
+H2's placeholders, cell CRUD and `/hof why`, H3 and H5; readings 387 to 391.
+
+| Scenario | Test |
+| --- | --- |
+| Strict as installed: no lever, lectern or boat; allowed in the hub and only there; a bare lectern takes no book; a boat is sat in and stays in the Hall | `m11-hall-policy.mjs`; unit: `HallPolicyTest` (each place, the strict list, lecterns, boats) |
+| No dropping as installed or in a wing; with trading on, dropped in the hub and picked up by another; left at the countdown, given back, and nothing dropped after | `m11-exchange.mjs`; unit: `HallPolicyTest` (Homecoming, rolled off, restarts, quitting, the Returned page) |
+| A placeholder for an owner away at the end, bare; `/hof why` and `/hof player`; its card; the login swaps it for one real figure in their gear | `m11-placeholder.mjs`; unit: `HallPolicyTest` (off, by hand, cards, each missing step) |
+| `/hof kit` only in the owner's own cell while decorating; the reminders; the preview; moving the figure and placing a missing archive; refused in another cell; taken back on leaving | `m11-cell-kit.mjs`; unit: `HallPolicyTest` |

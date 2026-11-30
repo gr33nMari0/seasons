@@ -229,8 +229,19 @@ public sealed interface Intent {
    * Getting on an entity: riding or sitting.
    *
    * @param cushion whether the entity is a cushion
+   * @param type the entity's namespaced type, such as {@code minecraft:oak_boat}
+   * @param at where it is
    */
-  record Mount(PlayerId player, boolean cushion) implements Intent {}
+  record Mount(PlayerId player, boolean cushion, String type, Position at) implements Intent {}
+
+  /**
+   * Left-clicking a block in adventure mode, when the game itself would do nothing: a note block
+   * plays if the Hall lets it.
+   */
+  record HitBlock(PlayerId player, Position block) implements Intent {}
+
+  /** Taking the book off a lectern. */
+  record TakeBook(PlayerId player, Position block) implements Intent {}
 
   /** Picking up an experience orb, which can mend what the player wears (security review M1). */
   record PickupExperience(PlayerId player) implements Intent {}

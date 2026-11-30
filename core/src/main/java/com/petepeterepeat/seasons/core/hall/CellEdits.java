@@ -294,7 +294,9 @@ public final class CellEdits {
             cell.owners(),
             cell.imported(),
             cell.pose(),
-            cell.gateShut());
+            cell.gateShut(),
+            cell.placeholder(),
+            cell.card());
     Gallery after = gallery.withCell(next);
     saved(
         source,

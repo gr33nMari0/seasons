@@ -4,6 +4,7 @@
     {"node": "seasons.hof.visit", "plugin": "Seasons", "default": "true", "description": "Visit the Hall of Fame with /hof and leave with /hof leave", "children": []},
     {"node": "seasons.hof.swap", "plugin": "Seasons", "default": "true", "description": "Swap cells during the decorating window", "children": []},
     {"node": "seasons.hof.claim", "plugin": "Seasons", "default": "true", "description": "Claim a free cell in galleries that use claim assignment", "children": []},
+    {"node": "seasons.hof.kit", "plugin": "Seasons", "default": "true", "description": "Place your figure and anchors in your own cell with /hof kit while you decorate", "children": []},
     {"node": "seasons.hof.gate", "plugin": "Seasons", "default": "true", "description": "Open or shut your own cell's gate with /hof gate", "children": []},
     {"node": "seasons.vault", "plugin": "Seasons", "default": "true", "description": "View, or after Homecoming withdraw from, your ender vault", "children": []},
     {"node": "seasons.pet", "plugin": "Seasons", "default": "true", "description": "Register tamed pets to travel to the next season's spawn", "children": []},
