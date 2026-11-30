@@ -294,7 +294,7 @@ class PetsTest {
     TestCommands.run(
         fake.commands.getFirst(),
         new TestSource(Optional.of(pat.id())),
-        "/season zone add pen cylinder 3");
+        "/season zone add pen cylinder 3 --now");
     FakePlatform.FakePet rex = fake.animal("wolf", beside(2), pat);
     rex.name = Optional.of("Rex");
     fake.player(pat).position = beside(6);

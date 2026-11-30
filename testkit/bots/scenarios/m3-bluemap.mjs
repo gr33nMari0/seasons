@@ -63,12 +63,12 @@ export default {
     await box(ctx, admin, 'farm', { x: 700, y: -64, z: 700 }, { x: 720, y: 0, z: 720 })
     await ctx.command(admin, '/season zone after farm no-build', /^Zone farm becomes no-build once it unlocks\.$/)
     await ctx.command(admin, '/execute in minecraft:the_nether run tp SeasonsAdmin 0.5 128 0.5', /^Teleported /)
-    await ctx.command(admin, '/season zone add old-nether box -40 0 -40 40 127 40', /^Added zone old-nether: .* in minecraft:the_nether, /)
+    await ctx.command(admin, '/season zone add old-nether box -40 0 -40 40 127 40 --now', /^Added zone old-nether: .* in minecraft:the_nether, /)
     // A frontier around both candidates, with the Hall beyond it, and a sky zone, which no map
     // shows.
     await ctx.command(admin, `/execute in minecraft:overworld run tp SeasonsAdmin ${FRONTIER.x + 0.5} ${FRONTIER.y} ${FRONTIER.z + 0.5}`, /^Teleported /)
-    await ctx.command(admin, '/season zone add frontier outside circle 3000', /^Added zone frontier: everywhere beyond a circle /)
-    await ctx.command(admin, '/season zone add sky y-above 300', /^Added zone sky: /)
+    await ctx.command(admin, '/season zone add frontier outside circle 3000 --now', /^Added zone frontier: everywhere beyond a circle /)
+    await ctx.command(admin, '/season zone add sky y-above 300 --now', /^Added zone sky: /)
     await ctx.command(admin, `/execute in minecraft:overworld run tp SeasonsAdmin ${EAST.x + 0.5} ${EAST.y} ${EAST.z + 0.5}`, /^Teleported /)
 
     const before = await ctx.eventually(async () => {

@@ -688,3 +688,15 @@ M1 to M3; readings 392 and 393.
 | A museum made by command away from the hub, with a plinth, an egg plinth, a board and a tour; `/museum` with the bed check, its list and `/museum leave`; a plinth's view with nothing to take and its card; `/hof gallery kind` both ways; a link to the museum | `m11-museum.mjs`; unit: `MuseumTest` (refusals, stories, the tour's links, boards, kinds, visits), `ApiReferenceTest` (stories) |
 
 Also fixed: an egg plinth's plaque kept the text it had at the season's end and never gained the awards.
+
+### Part 3: zones (branch `m11-zones`)
+
+Z1, Z2, Z4 and Z3's codes; readings 394 to 397.
+
+| Scenario | Test |
+| --- | --- |
+| A polygon walked corner by corner with the command and the wand; a draft on BlueMap that locks nothing; confirmed; a draft around the spawn never confirmed; a square minus a circle; a group; codes; walked into after launch | `m11-zone-draw.mjs` (with BlueMap); unit: `ZoneToolsTest` (geometry, nesting, codes, marks), `ZonesTest` (drafts, groups) |
+| A circle and an outline around the explored land, and by time spent, without generating any | `m11-zone-suggest.mjs`; unit: `ZoneToolsTest` |
+| A43 with a polygon and a difference among the zones | `a43-performance.mjs` |
+
+Different from the plan: drawing on the dashboard's map waits for M15 (396).

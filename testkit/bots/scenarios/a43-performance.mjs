@@ -107,8 +107,22 @@ export default {
     await ctx.command(admin, '/season spawn set', /^Season 3's spawn is now /)
     for (const zone of zones()) {
       const { from, to } = zone
-      await ctx.command(admin, `/season zone add ${zone.id} box ${from.x} ${from.y} ${from.z} ${to.x} ${to.y} ${to.z}`, new RegExp(`^Added zone ${zone.id}: `))
+      await ctx.command(admin, `/season zone add ${zone.id} box ${from.x} ${from.y} ${from.z} ${to.x} ${to.y} ${to.z} --now`, new RegExp(`^Added zone ${zone.id}: `))
     }
+    // Polygons and differences too (M11): one polygon of many corners, and a square minus a circle,
+    // both around everyone's spawn at a distance.
+    const { x, z } = SPAWN
+    const star = []
+    for (let i = 0; i < 24; i++) {
+      const r = i % 2 === 0 ? 700 : 600
+      star.push(Math.round(x + 900 + r / 4 * Math.cos(Math.PI * i / 12)), Math.round(z + r / 4 * Math.sin(Math.PI * i / 12)))
+    }
+    await ctx.command(admin, `/season zone add perf-star polygon ${star.join(' ')} --now`, /^Added zone perf-star: a polygon of 24 corners/)
+    await ctx.command(admin, `/season zone add perf-hole cylinder 260`, /^Draft perf-hole: /)
+    await ctx.command(admin, `/season zone add perf-square box ${x - 300} -64 ${z - 300} ${x + 300} 319 ${z + 300}`, /^Draft perf-square: /)
+    await ctx.command(admin, '/season zone add perf-ring difference perf-square minus perf-hole --now', /^Added zone perf-ring: /)
+    await ctx.command(admin, '/season zone discard perf-hole', /^Dropped draft perf-hole\.$/)
+    await ctx.command(admin, '/season zone discard perf-square', /^Dropped draft perf-square\.$/)
     await ctx.command(admin, '/season launch', /^Season 3 has begun!$/, 60 * SECOND)
     // A sync answers within ten seconds, so the minute goes by in steps.
     for (let ticks = 0; ticks < FRONTIER_TICKS; ticks += 100) {

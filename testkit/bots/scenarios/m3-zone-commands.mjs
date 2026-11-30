@@ -20,8 +20,8 @@ export default {
     await drawBase(ctx, admin)
     await forceload(ctx, admin, { x: 200, z: 200 }, 20)
     await standAt(ctx, admin, 'SeasonsAdmin', { x: 200, y: FLOOR, z: 200 })
-    await ctx.command(admin, '/season zone add tower cylinder 12 --max-y 80', /^Added zone tower: a cylinder of radius 12 around 200, 200 up to y 80 in minecraft:overworld, block until Homecoming and off after\.$/)
-    await ctx.command(admin, '/season zone add mine box 900 -64 900 920 0 920', /^Added zone mine: a box from 900, -64, 900 to 920, 0, 920 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add tower cylinder 12 --max-y 80 --now', /^Added zone tower: a cylinder of radius 12 around 200, 200 up to y 80 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add mine box 900 -64 900 920 0 920 --now', /^Added zone mine: a box from 900, -64, 900 to 920, 0, 920 in minecraft:overworld, block until Homecoming and off after\.$/)
 
     // Refusals.
     await ctx.command(admin, '/season zone add base cylinder 5', /^There's already a zone called base\. Add --replace to redraw it\.$/)

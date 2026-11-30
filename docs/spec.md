@@ -413,12 +413,13 @@ The old world has two states. Until Homecoming it is locked: nobody can enter it
 | --- | --- |
 | `id` | Slug, such as `peter-base` or `iron-farm` |
 | `dimension` | Any dimension id, such as `minecraft:the_nether` |
-| `shape` | `box`, `cylinder`, `outside` (of a circle or box), `y-above`, `y-below` |
+| `shape` | `box`, `cylinder`, `polygon` (3 to 64 corners, with a y range), `outside` (of a circle or box), `y-above`, `y-below`, and `union` and `difference` of other shapes, nesting three deep (M11) |
 | `mode` | The mode while locked: `off`, `announce`, `block` or `no-build` |
 | `lockedUntil` | An unlock condition (below) |
 | `afterUnlock` | The mode once unlocked: `off` (default) or `no-build` |
 | `exempt` | Regions that are never enforced (the Hall by default) |
 | `message` | Text shown on a block or announce |
+| `group` | Zones of one group lock, unlock, announce and appear on BlueMap together, with one message; `/season unlock <group>` works like a zone id (M11) |
 
 **Old-world zones at TheRanch**
 
@@ -828,6 +829,11 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | Command | Does |
 | --- | --- |
 | `/season zone add <id> <shape> [args]` | Create a zone; `box` with no arguments uses the wand selection |
+| `/season zone draw <id>` / `corner [x z]` / `back` / `done` | Draw a polygon by walking its corners, or with the wand (M11) |
+| `/season zone confirm [id]` / `discard [id]` | A new or redrawn shape is a draft, on BlueMap and locking nothing, until confirmed; `add … --now` skips it (M11) |
+| `/season zone suggest <id> [--polygon] [--margin n] [--inhabited]` | Draft a zone around the explored land (M11) |
+| `/season zone code <id>` / `paste <id> <code>` | A shape as a checksummed code, and a draft from one (M11) |
+| `/season zone group <id> <group\|none>` | Put a zone in a group (M11) |
 | `/season zone mode <id> <off\|announce\|block\|no-build>` | Change a zone's mode while locked |
 | `/season zone after <id> <off\|no-build>` | Set what a zone becomes after Homecoming |
 | `/season zone remove <id>` / `list` / `info <id>` | Remove, list or show zones |

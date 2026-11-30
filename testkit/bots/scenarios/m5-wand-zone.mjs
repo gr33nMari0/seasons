@@ -26,7 +26,7 @@ export default {
     // A box from the selection, which then keeps a player out.
     await forceload(ctx, admin, { x: 500, z: 500 }, 40)
     await select(ctx, admin, admin, { x: 480, y: -64, z: 480 }, { x: 520, y: 0, z: 520 })
-    await ctx.command(admin, '/season zone add far-base box', /^Added zone far-base: a box from 480, -64, 480 to 520, 0, 520 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add far-base box --now', /^Added zone far-base: a box from 480, -64, 480 to 520, 0, 520 in minecraft:overworld, block until Homecoming and off after\.$/)
     const outside = { x: 476, y: FLOOR, z: 500 }
     await standAt(ctx, admin, 'Pat', outside)
     const told = ctx.waitForMessages(pat, LOCKED('far base'), 10 * SECOND, 'the refusal')
@@ -36,11 +36,11 @@ export default {
     assert(near(await ctx.position(admin, 'Pat'), middle(outside), 2), 'Pat is kept out of the box drawn with the wand')
 
     // Corners typed in win over the selection.
-    await ctx.command(admin, '/season zone add typed box 600 -64 600 610 0 610', /^Added zone typed: a box from 600, -64, 600 to 610, 0, 610 in minecraft:overworld, /)
+    await ctx.command(admin, '/season zone add typed box 600 -64 600 610 0 610 --now', /^Added zone typed: a box from 600, -64, 600 to 610, 0, 610 in minecraft:overworld, /)
 
     // A box around the spawn is refused (A41).
     await select(ctx, admin, admin, { x: 2990, y: -64, z: -10 }, { x: 3010, y: 0, z: 10 })
-    await ctx.command(admin, '/season zone add around box', /^That zone would hold Season 3's spawn at 3000, -60, 0; the spawn must stay outside every zone\.$/)
+    await ctx.command(admin, '/season zone add around box --now', /^That zone would hold Season 3's spawn at 3000, -60, 0; the spawn must stay outside every zone\.$/)
 
     // In the Nether, the selection's dimension.
     await ctx.command(admin, '/execute in minecraft:the_nether run forceload add 80 80 120 120', /^(Marked|No chunks were marked)/)
@@ -49,7 +49,7 @@ export default {
     // The admin stands inside the new zone, so the sweep sends them out of it; wait for that
     // before teleporting, or the two moves race and the teleport command can be lost.
     const sentOut = ctx.waitForMessages(admin, /^(The nether base is locked until Homecoming\.|You were in the nether base, which is locked, so you're back at the spawn\.)$/, 10 * SECOND, 'sent out of the nether base')
-    await ctx.command(admin, '/season zone add nether-base box', /^Added zone nether-base: a box from 90, 30, 90 to 110, 100, 110 in minecraft:the_nether, /)
+    await ctx.command(admin, '/season zone add nether-base box --now', /^Added zone nether-base: a box from 90, 30, 90 to 110, 100, 110 in minecraft:the_nether, /)
     await sentOut
     await ctx.sync(admin, [admin], 20)
 
@@ -62,7 +62,7 @@ export default {
 
     // outside box takes the selection's x and z.
     await select(ctx, admin, admin, { x: 2900, y: -64, z: -100 }, { x: 3100, y: 0, z: 100 })
-    await ctx.command(admin, '/season zone add edge outside box', /^Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in minecraft:overworld, block until Homecoming and off after\.$/)
+    await ctx.command(admin, '/season zone add edge outside box --now', /^Added zone edge: everywhere beyond a box from 2900, -100 to 3100, 100 in minecraft:overworld, block until Homecoming and off after\.$/)
 
     const zones = await zoneList(ctx, admin, ['far-base', 'typed', 'nether-base', 'edge'])
     ctx.log(JSON.stringify(zones))

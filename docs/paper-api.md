@@ -133,6 +133,7 @@ Compiled against `io.papermc.paper:paper-api` 26.3 (see `gradle/libs.versions.to
 | `PlayerTakeLecternBookEvent#getLectern`, `Vehicle#eject`, `Entity#setVelocity`, `World#playNote(Location, Instrument, Note)`, `NoteBlock#getInstrument`, `#getNote` | `PaperEvents`, `PaperWorld` | The Hall's interaction policy (M11) |
 | `World#spawn(Location, Class<Mannequin>, Consumer)`, `Entity#setVisibleByDefault`, `Player#showEntity`, `ResolvableProfile.Builder#uuid` | `PaperOutlines`, `PaperDisplays` | The cell kit's preview, and a placeholder's skin looked up by the game (M11) |
 | `Player#getItemOnCursor`, `#setItemOnCursor`, `InventoryView#getTopInventory`, `ItemStack#getPersistentDataContainer` | `PaperInventories` | Finding and taking back cell kits (M11) |
+| `World#getWorldFolder`, `World#getChunkAtAsync(Location, boolean)`, `Chunk#getInhabitedTime`, `Player#spawnParticle(Particle, Location, int, double, double, double, double)` | `PaperStorage`, `PaperWorld`, `PaperPlayers` | Suggested zones, and the marks of one being drawn (M11) |
 
 ## BlueMap (`integrations`, only when BlueMap is installed)
 

@@ -15,7 +15,7 @@ sidebar:
 - `/hof wand mode block|place`: take the block clicked, or the block a placed block would fill. Swap-hands (F) toggles it.
 - By command: `/hof sel pos1`, `/hof sel pos2`, `/hof sel info`, `/hof sel clear`.
 
-Commands that take a box use the selection when you give none: `/hof hall hub`, `/hof gallery bounds <id>`, `/hof cell new <gallery>`, `/season zone add <id> box`, and any command that accepts `sel`.
+Commands that take a box use the selection when you give none: `/hof hall hub`, `/hof gallery bounds <id>`, `/hof cell new <gallery>`, `/season zone add <id> box`, and any command that accepts `sel`. While you draw a zone with `/season zone draw`, a sneak and right-click adds a corner of it instead.
 
 ## 2. Place anchors and make links
 

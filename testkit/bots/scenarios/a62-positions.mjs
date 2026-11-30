@@ -29,7 +29,7 @@ export default {
     await ctx.command(admin, '/season spawn candidate add east ^ ^ ^10', /^Added spawn candidate east for Season 3 at 110, -60, 100 in minecraft:overworld\.$/)
 
     // A zone box from relative corners, and a typed spawn inside it refused.
-    await ctx.command(admin, '/season zone add base box ~-3 ~-3 ~-3 ~3 ~3 ~3', /^Added zone base: /)
+    await ctx.command(admin, '/season zone add base box ~-3 ~-3 ~-3 ~3 ~3 ~3 --now', /^Added zone base: /)
     await ctx.command(admin, '/season spawn set at ~1 ~ ~1', /^Season 3's spawn can't be inside zone base; /)
 
     // The hub and the Hall spawn, relative to an admin standing in the hub.

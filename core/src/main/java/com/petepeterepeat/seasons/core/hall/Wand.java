@@ -135,6 +135,21 @@ public final class Wand {
     this.drag = nextDrag;
   }
 
+  /** Takes a corner of a zone's outline an admin is drawing. */
+  @FunctionalInterface
+  public interface AddCorner {
+    void add(CommandSource source, PlayerId player, Position at);
+  }
+
+  private java.util.function.Predicate<PlayerId> cornering = player -> false;
+  private AddCorner addCorner = (source, player, at) -> {};
+
+  /** Connects drawing a zone by its corners: sneak and right-click adds one (M11 plan, Z2). */
+  public void bindCorners(java.util.function.Predicate<PlayerId> drawing, AddCorner add) {
+    this.cornering = drawing;
+    this.addCorner = add;
+  }
+
   /** An admin's complete selection, if they have one. */
   public Optional<Bounds> selection(PlayerId player) {
     return Optional.ofNullable(selections.get(player)).flatMap(Selection::bounds);
@@ -295,6 +310,13 @@ public final class Wand {
     boolean linkAdmin =
         hallAdmin || platform.permissions().has(player, LinkService.PERMISSION_ADMIN);
     boolean zoneAdmin = hallAdmin || platform.permissions().has(player, PERMISSION_ZONES);
+    if (use.sneaking() && zoneAdmin && !use.left() && cornering.test(player)) {
+      // A zone's outline being drawn (M11 plan, Z2): the wand adds its corners.
+      Position clicked = block(use.block());
+      addCorner.add(
+          source(player), player, placing.contains(player) ? offset(clicked, use.face()) : clicked);
+      return Optional.of(new Decision.Deny(Optional.empty()));
+    }
     if (use.sneaking() && zoneAdmin) {
       Position clicked = block(use.block());
       corner(

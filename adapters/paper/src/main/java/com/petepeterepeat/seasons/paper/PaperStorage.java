@@ -3,6 +3,7 @@ package com.petepeterepeat.seasons.paper;
 
 import com.petepeterepeat.seasons.core.port.Storage;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.bukkit.Server;
 import org.bukkit.plugin.Plugin;
 
@@ -23,6 +24,12 @@ final class PaperStorage implements Storage {
   @Override
   public Path worldDataDirectory() {
     return server.getWorlds().getFirst().getWorldFolder().toPath().resolve("seasons");
+  }
+
+  @Override
+  public Optional<Path> regionFolder(String dimension) {
+    return PaperPositions.world(dimension)
+        .map(world -> world.getWorldFolder().toPath().resolve("region"));
   }
 
   /** Disables Seasons on the next tick, after the command that asked has finished. */

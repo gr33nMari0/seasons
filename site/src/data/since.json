@@ -196,7 +196,17 @@
     "/hof museum plinth add": "1.6.0",
     "/hof museum plinth egg": "1.6.0",
     "/hof museum board": "1.6.0",
-    "/hof museum tour": "1.6.0"
+    "/hof museum tour": "1.6.0",
+    "/season zone draw": "1.6.0",
+    "/season zone corner": "1.6.0",
+    "/season zone back": "1.6.0",
+    "/season zone done": "1.6.0",
+    "/season zone confirm": "1.6.0",
+    "/season zone discard": "1.6.0",
+    "/season zone suggest": "1.6.0",
+    "/season zone code": "1.6.0",
+    "/season zone paste": "1.6.0",
+    "/season zone group": "1.6.0"
   },
   "permissions": {
     "seasons.info": "1.0.0",

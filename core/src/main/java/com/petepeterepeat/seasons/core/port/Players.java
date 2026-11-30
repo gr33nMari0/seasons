@@ -108,6 +108,9 @@ public interface Players {
    */
   void showBorder(PlayerId id, Optional<BorderSquare> border);
 
+  /** Small marks at some points, seen by one online player alone, for about a second. */
+  default void marks(PlayerId id, java.util.List<Position> points) {}
+
   /** Celebration fireworks at a position, which hurt nobody. */
   void fireworks(Position at);
 

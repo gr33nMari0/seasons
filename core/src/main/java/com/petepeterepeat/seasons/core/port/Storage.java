@@ -11,6 +11,11 @@ public interface Storage {
   /** World-specific files, inside the main world folder so a world backup carries them. */
   Path worldDataDirectory();
 
+  /** The folder of a dimension's region files, if it has one; server thread only. */
+  default java.util.Optional<Path> regionFolder(String dimension) {
+    return java.util.Optional.empty();
+  }
+
   /** Stops Seasons on this server, as {@code /season reset} does once its files are gone. */
   default void stopSeasons() {}
 }

@@ -65,6 +65,14 @@ public interface World {
     return false;
   }
 
+  /**
+   * How long players have spent in the chunk holding a position, in ticks, loading it if it exists
+   * and never generating it; 0 if it doesn't exist. Completes on the server thread.
+   */
+  default CompletableFuture<Long> inhabited(Position position) {
+    return CompletableFuture.completedFuture(0L);
+  }
+
   /** Plays a note block's note, as hitting it does; nothing if the block isn't one. */
   default void playNote(Position block) {}
 

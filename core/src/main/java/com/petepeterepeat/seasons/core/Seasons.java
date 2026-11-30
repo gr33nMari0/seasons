@@ -110,6 +110,7 @@ import com.petepeterepeat.seasons.core.store.Operation;
 import com.petepeterepeat.seasons.core.store.SerialWriter;
 import com.petepeterepeat.seasons.core.vault.Vault;
 import com.petepeterepeat.seasons.core.zone.ZoneCommands;
+import com.petepeterepeat.seasons.core.zone.ZoneDrafts;
 import com.petepeterepeat.seasons.core.zone.Zones;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -181,6 +182,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable HallRules rules;
   private @Nullable Exchange exchange;
   private @Nullable CellKit kit;
+  private @Nullable ZoneDrafts zoneDrafts;
   private @Nullable Vault vaultService;
   private @Nullable Zones zones;
   private @Nullable MapService map;
@@ -790,10 +792,24 @@ public final class Seasons implements SeasonsApi {
         .events()
         .chat((player, text) ->
             resetting.typed(player, text) || (chatting != null && chatting.typed(player, text)));
-    nodes.addAll(
+    ZoneDrafts drawing = new ZoneDrafts(platform);
+    zoneDrafts = drawing;
+    drawing.start();
+    mapping.bindDrafts(drawing::all);
+    suggestions.bindDrafts(() -> List.copyOf(drawing.ids()));
+    ZoneCommands zoneCommands =
         new ZoneCommands(
-                platform, config, loader, edits, seasons, zoning, seasonBackups, wanding::selection)
-            .nodes());
+            platform,
+            config,
+            loader,
+            edits,
+            seasons,
+            zoning,
+            seasonBackups,
+            wanding::selection,
+            drawing);
+    wanding.bindCorners(player -> drawing.walk(player).isPresent(), zoneCommands::addCorner);
+    nodes.addAll(zoneCommands.nodes());
     nodes.add(
         new MarkerCommands(platform, config, loader, edits, world.resolve("backups"), maps::status)
             .node());
@@ -1066,6 +1082,9 @@ public final class Seasons implements SeasonsApi {
         if (kit != null) {
           kit.left(player);
         }
+        if (zoneDrafts != null) {
+          zoneDrafts.left(player);
+        }
         login.ifPresent(l -> l.left(player));
         if (api != null) {
           api.left(player);
@@ -1195,6 +1214,9 @@ public final class Seasons implements SeasonsApi {
     }
     if (kit != null) {
       kit.stop();
+    }
+    if (zoneDrafts != null) {
+      zoneDrafts.stop();
     }
     if (tripwire != null) {
       tripwire.stop();

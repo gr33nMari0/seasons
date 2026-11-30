@@ -65,6 +65,8 @@ public final class Regions {
         double dz = Math.max(Math.max(box.minZ() - at.z(), 0), at.z() - (box.maxZ() + 1.0));
         yield Math.hypot(dx, dz);
       }
+      case ZoneShape.Union u ->
+          u.of().stream().mapToDouble(part -> distance(part, at)).min().orElseThrow();
       case ZoneShape.Cylinder c ->
           Math.max(0, Math.hypot(at.x() - c.centerX(), at.z() - c.centerZ()) - c.radius());
       default -> Double.POSITIVE_INFINITY;

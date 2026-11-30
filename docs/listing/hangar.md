@@ -55,7 +55,7 @@ Every step that moves an item is journalled before it happens. A crash at any mo
 1. Put the jar in `plugins/` and restart. Seasons writes `config.yml`, `messages.yml` and `secrets.yml` to `plugins/Seasons/`. Every setting is explained in the file and in the [configuration reference](https://seasonsmc.petepeterepeat.com/docs/reference/config/).
 2. Record the season you're in: `/season init 1` on a new server, or `/season init 2` if you're partway through your own season 2. Seasons sits idle until you do this, so installing it mid-season is fine.
 3. Build the Hall, mark it with the wand (`/hof wand`) and add a gallery and cells.
-4. Lock the old world with `/season zone add old-world cylinder <radius>`.
+4. Lock the old world with `/season zone add old-world cylinder <radius>`, then `/season zone confirm`.
 5. Pick the next spawn, set the end date with `/season schedule end <date>`, and run `/season end --dry-run` the day before.
 
 **Back up your world and try a rollover on a copy first.** The [full walkthrough](https://seasonsmc.petepeterepeat.com/docs/start/first-season/) covers every step, and `/season help` and `/hof help` explain every command in-game.

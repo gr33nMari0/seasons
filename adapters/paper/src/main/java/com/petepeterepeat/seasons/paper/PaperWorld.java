@@ -28,6 +28,14 @@ final class PaperWorld implements World {
   }
 
   @Override
+  public CompletableFuture<Long> inhabited(Position position) {
+    Location at = PaperPositions.toLocation(position);
+    return at.getWorld()
+        .getChunkAtAsync(at, false)
+        .thenApply(chunk -> chunk == null ? 0L : chunk.getInhabitedTime());
+  }
+
+  @Override
   public void playNote(Position block) {
     Location at = PaperPositions.toLocation(block);
     if (at.getBlock().getBlockData() instanceof NoteBlock note) {
