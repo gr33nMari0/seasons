@@ -120,6 +120,12 @@ public interface Displays {
   }
 
   /**
+   * Shows a player a figure nobody else sees and the world never saves, such as their own before it
+   * is drawn (M11 plan, H5); with none, takes it away. The same figure again changes nothing.
+   */
+  default void preview(PlayerId viewer, java.util.Optional<Figure> figure) {}
+
+  /**
    * Shows a player exactly these outlines, seen by nobody else and never saved with the world; an
    * empty list takes away what they were shown.
    */

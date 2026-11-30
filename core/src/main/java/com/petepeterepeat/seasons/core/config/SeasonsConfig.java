@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.core.config;
 
+import com.petepeterepeat.seasons.core.hall.AnchorType;
 import com.petepeterepeat.seasons.core.log.DebugArea;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -133,9 +134,19 @@ public record SeasonsConfig(
           boolean moveOut,
       @Comment(
               "true: where a cell's bounds take in its walls, floor or roof (selected from outside rather than inside), its owner can't break them while decorating; only builders can.")
-          boolean protectShell) {
+          boolean protectShell,
+      @Comment(
+              "true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one.")
+          boolean placeholder,
+      @Comment(
+              "What every cell should have before it locks: figure, archive, plaque or entry. Owners are reminded of what's missing (/hof kit places it), and a trophy anchor too once they have an award or a first. Anything in the cell already, from a template or placed by an admin, counts.")
+          List<AnchorType> requiredAnchors,
+      @Comment(
+              "The item /hof kit gives owners while they decorate, taken back when they leave their cell.")
+          String kitItem) {
     public Cells {
       containers = List.copyOf(containers);
+      requiredAnchors = List.copyOf(requiredAnchors);
     }
   }
 
@@ -191,7 +202,48 @@ public record SeasonsConfig(
       @Comment("Links between the Hall and each season's spawn.") Links links,
       @Comment(
               "Players in creative mode build anywhere in the Hall, as holders of seasons.hof.bypass do.")
-          boolean creativeBuilds) {
+          boolean creativeBuilds,
+      @Comment(
+              "Players dropping and picking up items in the hub, to trade: never, after-homecoming or always. Never in a gallery or a cell, and never from the end countdown to launch; what is left on the hub's floor goes back to whoever dropped it.")
+          Exchange exchange,
+      @Comment(
+              "Harmless interactions in the Hall: where players may do each kind, any of hub, hallways (a wing outside its cells), own-cell (their own, locked or not), others-cells (someone else's that can be decorated now), locked-cells (someone else's, locked or with no owner) and museum. Builders, and an owner decorating their own cell, do as they like. Whatever would move an item (jukeboxes, bookshelves, pots, stands and frames) and whatever sets a respawn point is never allowed.")
+          Interactions interactions) {
+    /** Where in the Hall something is. */
+    public enum Place {
+      HUB,
+      HALLWAYS,
+      OWN_CELL,
+      OTHERS_CELLS,
+      LOCKED_CELLS,
+      MUSEUM
+    }
+
+    /** The interaction policy: a rule for each kind of harmless interaction. */
+    @ConfigSerializable
+    public record Interactions(
+        @Comment("Ring bells and play note blocks (left-click); never tune them.")
+            List<Place> sound,
+        @Comment(
+                "Ride a boat or minecart a builder placed. It can't be broken or taken out of the Hall.")
+            List<Place> ride,
+        @Comment("Read the book on a lectern; never take it.") List<Place> read,
+        @Comment("Press buttons and pull levers.") List<Place> redstone,
+        @Comment("Open doors, trapdoors and fence gates.") List<Place> doors,
+        @Comment("Sit on cushions.") List<Place> sit,
+        @Comment("Use a crafting table, stonecutter or loom with one's own items.")
+            List<Place> craft) {
+      public Interactions {
+        sound = List.copyOf(sound);
+        ride = List.copyOf(ride);
+        read = List.copyOf(read);
+        redstone = List.copyOf(redstone);
+        doors = List.copyOf(doors);
+        sit = List.copyOf(sit);
+        craft = List.copyOf(craft);
+      }
+    }
+
     /**
      * Links.
      *
@@ -554,6 +606,13 @@ public record SeasonsConfig(
     ALWAYS,
     /** Just leave. */
     NEVER
+  }
+
+  /** When players may drop and pick up items in the hub (M11 plan, H3). */
+  public enum Exchange {
+    NEVER,
+    AFTER_HOMECOMING,
+    ALWAYS
   }
 
   /** What {@code /hof leave} does with no saved spot (questions 246). */

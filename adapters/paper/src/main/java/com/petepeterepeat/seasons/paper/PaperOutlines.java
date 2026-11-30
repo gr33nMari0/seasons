@@ -2,11 +2,13 @@
 package com.petepeterepeat.seasons.paper;
 
 import com.petepeterepeat.seasons.core.port.Displays.Outline;
+import com.petepeterepeat.seasons.core.port.Figure;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
@@ -17,6 +19,7 @@ import org.bukkit.World;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
@@ -173,6 +176,49 @@ final class PaperOutlines implements Listener {
     return edge;
   }
 
+  /** Each player's preview figure, and what it shows. */
+  private final Map<UUID, Preview> previews = new HashMap<>();
+
+  private record Preview(Figure figure, Entity entity) {}
+
+  /** Shows a player a figure only they see (M11 plan, H5), dressed by {@code dress}. */
+  void preview(
+      PlayerId viewer,
+      Optional<Figure> figure,
+      java.util.function.BiConsumer<Mannequin, Figure> dress) {
+    Preview before = previews.get(viewer.uuid());
+    if (before != null
+        && before.entity().isValid()
+        && figure.equals(Optional.of(before.figure()))) {
+      return;
+    }
+    if (before != null) {
+      before.entity().remove();
+      previews.remove(viewer.uuid());
+    }
+    Player player = plugin.getServer().getPlayer(viewer.uuid());
+    if (player == null || figure.isEmpty()) {
+      return;
+    }
+    Location at = PaperPositions.toLocation(figure.get().at());
+    Mannequin shownTo =
+        at.getWorld()
+            .spawn(
+                at,
+                Mannequin.class,
+                spawned -> {
+                  prepare(spawned);
+                  dress.accept(spawned, figure.get());
+                });
+    player.showEntity(plugin, shownTo);
+    previews.put(viewer.uuid(), new Preview(figure.get(), shownTo));
+  }
+
+  /** Whether an entity is one of these, so a click on it does nothing. */
+  boolean isOurs(Entity entity) {
+    return entity.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+  }
+
   private void prepare(Entity entity) {
     entity.setVisibleByDefault(false);
     entity.setPersistent(false);
@@ -186,6 +232,10 @@ final class PaperOutlines implements Listener {
     Map<Outline, List<Entity>> gone = shown.remove(event.getPlayer().getUniqueId());
     if (gone != null) {
       gone.values().forEach(entities -> entities.forEach(Entity::remove));
+    }
+    Preview preview = previews.remove(event.getPlayer().getUniqueId());
+    if (preview != null) {
+      preview.entity().remove();
     }
   }
 
@@ -203,5 +253,7 @@ final class PaperOutlines implements Listener {
   void clear() {
     shown.values().forEach(boxes -> boxes.values().forEach(es -> es.forEach(Entity::remove)));
     shown.clear();
+    previews.values().forEach(preview -> preview.entity().remove());
+    previews.clear();
   }
 }

@@ -141,7 +141,9 @@ public final class CellFixes {
         cell.owners(),
         cell.imported(),
         cell.pose(),
-        cell.gateShut());
+        cell.gateShut(),
+        cell.placeholder(),
+        cell.card());
   }
 
   void move(CommandSource source, Arguments arguments) {
@@ -202,7 +204,9 @@ public final class CellFixes {
             cell.owners(),
             cell.imported(),
             cell.pose(),
-            cell.gateShut());
+            cell.gateShut(),
+            cell.placeholder(),
+            cell.card());
     save(
         source,
         gallery.withCell(next),
@@ -243,7 +247,9 @@ public final class CellFixes {
             cell.owners(),
             cell.imported(),
             cell.pose(),
-            cell.gateShut());
+            cell.gateShut(),
+            cell.placeholder(),
+            cell.card());
     // In its place in the file, so ordered assignment's order stays.
     List<Cell> cells = new ArrayList<>();
     for (Cell each : gallery.cells()) {

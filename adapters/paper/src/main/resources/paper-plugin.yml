@@ -24,6 +24,9 @@ permissions:
   seasons.hof.claim:
     description: Claim a free cell in galleries that use claim assignment
     default: true
+  seasons.hof.kit:
+    description: Place your figure and anchors in your own cell with /hof kit while you decorate
+    default: true
   seasons.hof.gate:
     description: Open or shut your own cell's gate with /hof gate
     default: true

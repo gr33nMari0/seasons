@@ -43,6 +43,32 @@ public interface HallGuard {
    */
   boolean allows(List<Position> blocks);
 
+  /**
+   * Whether an item a player drops now is dropped to trade in the hub, so it is marked with them
+   * (M11 plan, H3).
+   */
+  default boolean exchanging(PlayerId player) {
+    return false;
+  }
+
+  /**
+   * An item a player's closing menu had no room for, which the Hall doesn't let fall to the floor:
+   * it goes on their vault's Returned page. False if Seasons doesn't take it, so it stays refused.
+   */
+  default boolean overflow(PlayerId player, NeutralItem item) {
+    return false;
+  }
+
+  /**
+   * Whether a boat or minecart may cross from one block to another: nothing rides one out of the
+   * Hall or pushes it out, unless a builder is aboard.
+   *
+   * @param aboard the players riding it
+   */
+  default boolean vehicleMayMove(List<PlayerId> aboard, Position from, Position to) {
+    return true;
+  }
+
   /** The entities of a chunk have loaded, so the cells there can be reconciled. */
   void entitiesLoaded(String dimension, int chunkX, int chunkZ);
 }

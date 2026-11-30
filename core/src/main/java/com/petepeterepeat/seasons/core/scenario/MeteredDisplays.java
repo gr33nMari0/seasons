@@ -96,6 +96,11 @@ public final class MeteredDisplays implements Displays {
   }
 
   @Override
+  public void preview(PlayerId viewer, java.util.Optional<Figure> figure) {
+    platform.preview(viewer, figure);
+  }
+
+  @Override
   public void outline(PlayerId viewer, List<Outline> boxes) {
     meter.measure(Kind.DISPLAY, "outline", () -> platform.outline(viewer, boxes));
   }

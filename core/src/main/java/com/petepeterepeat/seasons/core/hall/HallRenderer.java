@@ -13,6 +13,7 @@ import com.petepeterepeat.seasons.core.port.NeutralItem;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import com.petepeterepeat.seasons.core.port.Position;
+import com.petepeterepeat.seasons.core.port.Skin;
 import com.petepeterepeat.seasons.core.season.Awards;
 import com.petepeterepeat.seasons.core.season.SeasonAwards;
 import com.petepeterepeat.seasons.core.store.SerialWriter;
@@ -64,11 +65,12 @@ public final class HallRenderer implements DisplayRenderer {
   @Override
   public CompletableFuture<Void> render(PlayerId player, int season) {
     return writer
-        .submit(() -> archives.read(player, season))
+        .submit(() -> read(player, season))
         .thenComposeAsync(
-            found -> {
+            read -> {
+              Optional<ArchiveRecord> found = read.archive();
               if (found.isEmpty()) {
-                return CompletableFuture.completedFuture(null);
+                return renderPlaceholder(player, season, read.skin());
               }
               Optional<HallService.CellRef> ref = hall.ensureArchivedCell(player, season);
               if (ref.isEmpty() || ref.get().cell().bounds().isEmpty()) {
@@ -81,18 +83,120 @@ public final class HallRenderer implements DisplayRenderer {
   }
 
   /**
+   * A player's archive, or without one the skin they were last archived in, for a placeholder.
+   *
+   * @param skin the latest skin archived, when there is no archive for the season
+   */
+  record Read(Optional<ArchiveRecord> archive, Optional<Skin> skin) {}
+
+  /** Reads what a cell is drawn from. Writer thread only. */
+  Read read(PlayerId player, int season) throws java.io.IOException {
+    Optional<ArchiveRecord> archive = archives.read(player, season);
+    if (archive.isPresent()) {
+      return new Read(archive, Optional.empty());
+    }
+    for (int earlier = season - 1; earlier >= 1; earlier--) {
+      Optional<Skin> skin = archives.read(player, earlier).flatMap(ArchiveRecord::skin);
+      if (skin.isPresent()) {
+        return new Read(archive, skin);
+      }
+    }
+    return new Read(archive, Optional.empty());
+  }
+
+  /** Draws an owner's placeholder, if their cell shows one now (M11 plan, H2). */
+  private CompletableFuture<Void> renderPlaceholder(
+      PlayerId player, int season, Optional<Skin> skin) {
+    Optional<HallService.CellRef> ref = hall.cellOf(player, season).filter(hall::placeholderShown);
+    if (ref.isEmpty() || ref.get().cell().bounds().isEmpty()) {
+      return CompletableFuture.completedFuture(null);
+    }
+    HallService.CellRef cell = ref.get();
+    return loaded(cell.cell().bounds().get())
+        .thenComposeAsync(
+            _ -> queue(cell, () -> draw(cell, season, now -> planPlaceholder(now, skin))),
+            serverThread);
+  }
+
+  /** What a cell shows while its owner isn't archived: their figure, bare, and a plaque. */
+  List<Planned> planPlaceholder(HallService.CellRef ref, Optional<Skin> skin) {
+    int season = ref.gallery().season();
+    Optional<PlayerId> owner = ref.cell().owner(season);
+    if (owner.isEmpty() || !hall.placeholderShown(ref)) {
+      return List.of();
+    }
+    Messages messages = config.get().messages();
+    String name = hall.nameOf(owner.get());
+    String seasonText = Integer.toString(season);
+    boolean stand =
+        ref.gallery().renderer() == FigureRenderer.ARMOUR_STAND
+            || !platform.capabilities().has(Capability.MANNEQUINS);
+    List<Planned> planned = new ArrayList<>();
+    ref.cell()
+        .anchor(AnchorType.FIGURE)
+        .ifPresent(anchor ->
+            planned.add(
+                new Planned.Shape(
+                    new Figure(
+                        HallService.standOn(anchor.at()),
+                        messages.get("hof.figure-name", "name", name, "season", seasonText),
+                        skin,
+                        List.of(),
+                        tag(ref, season, DisplayTag.PLACEHOLDER),
+                        stand ? Figure.Kind.ARMOUR_STAND : Figure.Kind.MANNEQUIN,
+                        stand ? Optional.empty() : ref.cell().pose(),
+                        owner))));
+    Message plaque =
+        messages.get(
+            ref.cell().placeholder() ? "hof.placeholder.kept" : "hof.placeholder.soon",
+            "name",
+            name,
+            "season",
+            seasonText);
+    ref.cell()
+        .anchor(AnchorType.PLAQUE)
+        .ifPresent(anchor ->
+            planned.add(
+                plaqueText(
+                    ref,
+                    anchor,
+                    written(plaque, ref.cell(), messages),
+                    tag(ref, season, DisplayTag.PLACEHOLDER_PLAQUE))));
+    return planned;
+  }
+
+  private static String tag(HallService.CellRef ref, int season, String kind) {
+    return new DisplayTag(ref.gallery().id(), ref.cell().id(), season, kind).toString();
+  }
+
+  /** A plaque with the lines an admin wrote under it, if any. */
+  private static Message written(Message plaque, Cell cell, Messages messages) {
+    if (cell.card().isEmpty()) {
+      return plaque;
+    }
+    List<Message> lines = new ArrayList<>(List.of(plaque));
+    cell.card().forEach(text -> lines.add(messages.get("hof.plaque-written", "text", text)));
+    return Message.lines(lines);
+  }
+
+  private CompletableFuture<Void> queue(HallService.CellRef ref, ArchiveRecord archive) {
+    return queue(ref, () -> draw(ref, archive));
+  }
+
+  /**
    * Queues a cell's drawing, noted as under way from its first step, the clearing, until its last
    * display is drawn. A cell's draws run one after another, so at most one is under way. On the
    * server thread.
    */
-  private CompletableFuture<Void> queue(HallService.CellRef ref, ArchiveRecord archive) {
+  private CompletableFuture<Void> queue(
+      HallService.CellRef ref, java.util.function.Supplier<List<Runnable>> steps) {
     String key = ref.key();
     CompletableFuture<Void> done = new CompletableFuture<>();
     var _ =
         drawing
             .submitSteps(() -> {
               underWay.put(key, done);
-              return draw(ref, archive);
+              return steps.get();
             })
             .whenComplete((drawn, failure) -> {
               underWay.remove(key, done);
@@ -158,6 +262,13 @@ public final class HallRenderer implements DisplayRenderer {
    * one display each, which the draw queue spreads over ticks.
    */
   List<Runnable> draw(HallService.CellRef queued, ArchiveRecord archive) {
+    return draw(queued, archive.season(), ref -> plan(ref, archive));
+  }
+
+  private List<Runnable> draw(
+      HallService.CellRef queued,
+      int season,
+      java.util.function.Function<HallService.CellRef, List<Planned>> planning) {
     // The cell as it is now: its gallery may have changed while the draw waited its turn.
     HallService.CellRef ref =
         hall.gallery(queued.gallery().id())
@@ -172,8 +283,8 @@ public final class HallRenderer implements DisplayRenderer {
         .removeTagged(
             bounds.min(),
             bounds.max(),
-            DisplayTag.prefix(ref.gallery().id(), ref.cell().id(), archive.season()));
-    List<Planned> planned = plan(ref, archive);
+            DisplayTag.prefix(ref.gallery().id(), ref.cell().id(), season));
+    List<Planned> planned = planning.apply(ref);
     if (planned.isEmpty()) {
       return List.of();
     }
@@ -290,8 +401,15 @@ public final class HallRenderer implements DisplayRenderer {
     }
     ref.cell()
         .anchor(AnchorType.PLAQUE)
-        .ifPresent(
-            anchor -> planned.add(plaqueText(ref, anchor, plaque(messages, archive, won), season)));
+        .ifPresent(anchor ->
+            planned.add(
+                plaqueText(
+                    ref,
+                    anchor,
+                    archive.imported().isPresent()
+                        ? written(plaque(messages, archive, won), ref.cell(), messages)
+                        : plaque(messages, archive, won),
+                    tag(ref, season, DisplayTag.PLAQUE))));
     if (archive.imported().isPresent()) {
       List<ImportedCell.Frame> frames = new ArrayList<>(archive.imported().get().frames());
       for (Anchor trophy : ref.cell().anchors(AnchorType.TROPHY)) {
@@ -316,9 +434,7 @@ public final class HallRenderer implements DisplayRenderer {
    * gallery file, once.
    */
   private Planned.Text plaqueText(
-      HallService.CellRef ref, Anchor anchor, Message text, int season) {
-    String tag =
-        new DisplayTag(ref.gallery().id(), ref.cell().id(), season, DisplayTag.PLAQUE).toString();
+      HallService.CellRef ref, Anchor anchor, Message text, String tag) {
     PlaqueFit.Placed placed =
         PlaqueFit.place(
             anchor.at(),

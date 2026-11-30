@@ -93,6 +93,16 @@ public final class AnchorDrag {
     tell(player, messages().get("hof.drag.holding", "cell", ref.key(), "type", anchor.type().id()));
   }
 
+  /** The key of the cell whose anchor a player holds. */
+  Optional<String> heldCell(PlayerId player) {
+    return Optional.ofNullable(held.get(player)).map(Held::cell);
+  }
+
+  /** Forgets what a player holds, without a word: it is where it was. */
+  void drop(PlayerId player) {
+    held.remove(player);
+  }
+
   /** Turns the held anchor by 45° a step. */
   public void turn(PlayerId player, int steps) {
     Held now = held.get(player);

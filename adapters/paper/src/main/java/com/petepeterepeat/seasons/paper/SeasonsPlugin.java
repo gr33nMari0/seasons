@@ -68,8 +68,11 @@ public final class SeasonsPlugin extends JavaPlugin {
             players,
             server.getWorldContainer().toPath().resolve(server.getWorlds().getFirst().getName()));
     PaperEntities entities = new PaperEntities(this, server, new NamespacedKey(this, "pet"));
+    PaperDroppedItems dropped =
+        new PaperDroppedItems(server, codec, new NamespacedKey(this, "exchange"));
     PaperEvents events =
-        new PaperEvents(this, text, inventories, players, displays, advancements, entities);
+        new PaperEvents(
+            this, text, inventories, players, displays, advancements, entities, dropped);
     PaperMenus menus = new PaperMenus(server, players, codec, text, archived);
     PaperStorage storage = new PaperStorage(this, server);
     Clock clock = Clock.systemUTC();
@@ -115,7 +118,8 @@ public final class SeasonsPlugin extends JavaPlugin {
                     .resolve(server.getWorlds().getFirst().getName())),
             storage,
             new PaperImports(this, server, codec),
-            new PaperTemplates(this, server, new NamespacedKey(this, "stamp")));
+            new PaperTemplates(this, server, new NamespacedKey(this, "stamp")),
+            dropped);
 
     server.getPluginManager().registerEvents(events, this);
     server.getPluginManager().registerEvents(events.hallGuard(), this);
@@ -123,6 +127,8 @@ public final class SeasonsPlugin extends JavaPlugin {
     server.getPluginManager().registerEvents(events.dragonEvents(), this);
     server.getPluginManager().registerEvents(dragonFight, this);
     server.getPluginManager().registerEvents(menus, this);
+    server.getPluginManager().registerEvents(dropped, this);
+    dropped.find();
     server.getPluginManager().registerEvents(advancements, this);
     server.getPluginManager().registerEvents(entities, this);
 

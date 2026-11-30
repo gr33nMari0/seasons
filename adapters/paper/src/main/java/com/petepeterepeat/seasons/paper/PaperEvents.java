@@ -125,6 +125,7 @@ final class PaperEvents implements Events, Listener {
   private final PaperDisplays displays;
   private final PaperAdvancements advancements;
   private final PaperEntities entities;
+  private final PaperDroppedItems dropped;
   private final PaperHallGuard hallGuard;
   private final PaperZoneGuard zoneGuard;
   private final PaperDragonEvents dragonEvents = new PaperDragonEvents();
@@ -144,8 +145,10 @@ final class PaperEvents implements Events, Listener {
       PaperPlayers players,
       PaperDisplays displays,
       PaperAdvancements advancements,
-      PaperEntities entities) {
+      PaperEntities entities,
+      PaperDroppedItems dropped) {
     this.plugin = plugin;
+    this.dropped = dropped;
     this.entities = entities;
     this.advancements = advancements;
     this.text = text;
@@ -361,7 +364,24 @@ final class PaperEvents implements Events, Listener {
       event.setCancelled(true);
       return;
     }
-    apply(event, event.getPlayer(), new Intent.DropItem(id(event.getPlayer())));
+    Player player = event.getPlayer();
+    boolean traded = hallGuard.guard().exchanging(id(player));
+    if (handler.decide(new Intent.DropItem(id(player))) instanceof Decision.Deny
+        && !inventories.fits(player, event.getItemDrop().getItemStack())) {
+      // Refused, the game would put it back in the inventory, which has no room for it, as when a
+      // crafting grid closes: it would be lost. It goes to the player's vault instead.
+      Item item = event.getItemDrop();
+      if (hallGuard.guard().overflow(id(player), inventories.neutral(item.getItemStack()))) {
+        item.setCanPlayerPickup(false);
+        item.setCanMobPickup(false);
+        item.getScheduler().run(plugin, task -> item.remove(), null);
+        return;
+      }
+    }
+    apply(event, player, new Intent.DropItem(id(player)));
+    if (traded && !event.isCancelled()) {
+      dropped.mark(event.getItemDrop(), player);
+    }
   }
 
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -465,6 +485,12 @@ final class PaperEvents implements Events, Listener {
         return;
       }
     }
+    if (event.getAction() == Action.LEFT_CLICK_BLOCK
+        && clicked != null
+        && player.getGameMode() == org.bukkit.GameMode.ADVENTURE) {
+      handler.decide(
+          new Intent.HitBlock(id(player), PaperPositions.toPosition(clicked.getLocation())));
+    }
     Intent intent =
         event.getAction() == Action.RIGHT_CLICK_BLOCK && clicked != null
             ? new Intent.UseBlock(
@@ -536,6 +562,10 @@ final class PaperEvents implements Events, Listener {
   @EventHandler(priority = EventPriority.LOW)
   void onInteractEntity(PlayerInteractEntityEvent event) {
     Player player = event.getPlayer();
+    if (displays.isOutline(event.getRightClicked())) {
+      event.setCancelled(true);
+      return;
+    }
     Optional<String> tag = displays.tagOf(event.getRightClicked());
     if (tag.isPresent()) {
       event.setCancelled(true);
@@ -606,7 +636,7 @@ final class PaperEvents implements Events, Listener {
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
   void onDamage(EntityDamageEvent event) {
     Entity entity = event.getEntity();
-    if (displays.tagOf(entity).isPresent()) {
+    if (displays.tagOf(entity).isPresent() || displays.isOutline(entity)) {
       event.setCancelled(true);
       return;
     }
@@ -743,6 +773,20 @@ final class PaperEvents implements Events, Listener {
       return;
     }
     Vehicle vehicle = event.getVehicle();
+    List<PlayerId> aboard =
+        vehicle.getPassengers().stream()
+            .filter(Player.class::isInstance)
+            .map(p -> id((Player) p))
+            .toList();
+    if (!hallGuard
+        .guard()
+        .vehicleMayMove(aboard, PaperPositions.toPosition(from), PaperPositions.toPosition(to))) {
+      // Nothing is ridden or pushed out of the Hall (M11 plan, H3).
+      vehicle.eject();
+      vehicle.setVelocity(new org.bukkit.util.Vector());
+      vehicle.teleport(from);
+      return;
+    }
     for (Entity passenger : vehicle.getPassengers()) {
       if (passenger instanceof Player player
           && handler.decide(
@@ -758,11 +802,34 @@ final class PaperEvents implements Events, Listener {
     }
   }
 
+  /** Taking a book off a lectern: in the Hall it is for reading. */
+  @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+  void onTakeBook(org.bukkit.event.player.PlayerTakeLecternBookEvent event) {
+    org.bukkit.block.Lectern lectern = event.getLectern();
+    if (lectern == null) {
+      return;
+    }
+    Player player = event.getPlayer();
+    apply(
+        event,
+        player,
+        new Intent.TakeBook(
+            id(player), PaperPositions.toPosition(lectern.getBlock().getLocation())));
+  }
+
   /** Riding or sitting: in the Hall, only a cushion is a seat. */
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
   void onMount(EntityMountEvent event) {
     if (event.getEntity() instanceof Player player) {
-      apply(event, player, new Intent.Mount(id(player), event.getMount() instanceof Cushion));
+      Entity mount = event.getMount();
+      apply(
+          event,
+          player,
+          new Intent.Mount(
+              id(player),
+              mount instanceof Cushion,
+              mount.getType().getKey().asString(),
+              PaperPositions.toPosition(mount.getLocation())));
     }
   }
 

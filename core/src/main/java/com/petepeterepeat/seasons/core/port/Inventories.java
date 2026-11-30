@@ -54,6 +54,28 @@ public interface Inventories {
   boolean giveWand(PlayerId player, String item, Message name, Message lore);
 
   /**
+   * Gives an online player a cell kit (M11 plan, H5): as {@link #giveWand}, and told apart from an
+   * admin's wand so it can be taken back.
+   */
+  default boolean giveKit(PlayerId player, String item, Message name, Message lore) {
+    return giveWand(player, item, name, lore);
+  }
+
+  /** Whether an online player has a cell kit anywhere on them. */
+  default boolean carriesKit(PlayerId player) {
+    return holdsWand(player);
+  }
+
+  /**
+   * Takes every cell kit off an online player, such as one whose cell has locked.
+   *
+   * @return how many were taken
+   */
+  default int takeKits(PlayerId player) {
+    return 0;
+  }
+
+  /**
    * Gives an online player link signs (M8): {@code count} of {@code item}, named and marked with
    * the link's id, which the adapter raises {@code PlaceLinkItem} for when one is placed. Whatever
    * doesn't fit is dropped at their feet.

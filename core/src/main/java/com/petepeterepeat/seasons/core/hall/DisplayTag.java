@@ -12,6 +12,16 @@ record DisplayTag(String gallery, String cell, int season, String kind) {
   static final String PLAQUE = "plaque";
   static final String TROPHY = "trophy";
 
+  /** A placeholder figure, for a player not archived yet (M11 plan, H2). */
+  static final String PLACEHOLDER = "placeholder";
+
+  static final String PLACEHOLDER_PLAQUE = "placeholder-plaque";
+
+  /** Whether a tag is on a placeholder's figure or plaque. */
+  static boolean isPlaceholder(String tag) {
+    return parse(tag).map(t -> t.kind().startsWith(PLACEHOLDER)).orElse(false);
+  }
+
   /** The prefix every display of one cell's season starts with. */
   static String prefix(String gallery, String cell, int season) {
     return gallery + "/" + cell + "/" + season + "/";
