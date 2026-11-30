@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.core.setup;
 
+import com.petepeterepeat.seasons.core.hall.Cell;
+import com.petepeterepeat.seasons.core.hall.Gallery;
+import com.petepeterepeat.seasons.core.hall.GalleryFiles;
 import com.petepeterepeat.seasons.core.store.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -11,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 /**
  * Copies of Seasons' files at a checkpoint (M11 plan, S2): its settings and Seasons Web's, and the
@@ -50,9 +54,33 @@ final class Checkpoints {
     return directory.resolve(name);
   }
 
-  /** Where the blocks changed after a checkpoint are written. */
-  Path blocks(String name) {
-    return folder(name).resolve("blocks.tsv");
+  /** Where every block changed in Setup is written; a checkpoint is a point of it. */
+  Path blocks() {
+    return world.resolve("setup").resolve("blocks.tsv");
+  }
+
+  /** The cells a checkpoint's galleries have imported, as {@code gallery:cell}. */
+  Set<String> imported(String name) throws IOException {
+    Set<String> found = new HashSet<>();
+    Path galleries = folder(name).resolve("world").resolve("galleries");
+    if (!Files.isDirectory(galleries)) {
+      return found;
+    }
+    try (Stream<Path> files = Files.list(galleries)) {
+      for (Path file : files.filter(f -> f.toString().endsWith(".yml")).toList()) {
+        String id = file.getFileName().toString().replaceFirst("\\.yml$", "");
+        try {
+          Gallery gallery =
+              GalleryFiles.read(id, YamlConfigurationLoader.builder().path(file).build().load());
+          gallery.cells().stream()
+              .filter(Cell::imported)
+              .forEach(cell -> found.add(id + ":" + cell.id()));
+        } catch (GalleryFiles.Invalid e) {
+          throw new IOException("the checkpoint's " + file.getFileName() + " doesn't load", e);
+        }
+      }
+    }
+    return found;
   }
 
   /** The live files a checkpoint covers, by their path inside it. */

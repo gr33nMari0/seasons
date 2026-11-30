@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
@@ -52,8 +53,11 @@ public final class Setup {
     /** Why a rollback is refused now, as a message key; empty if it isn't. */
     Optional<String> refusal();
 
-    /** Undoes an import; completes with why it couldn't, if it couldn't. */
-    CompletableFuture<Optional<String>> undoImport(String gallery, String actor);
+    /** The cells imported now, as {@code gallery:cell}. */
+    List<String> imported();
+
+    /** Undoes one cell's import; completes with why it couldn't, if it couldn't. */
+    CompletableFuture<Optional<String>> undoImport(String cell, String actor);
 
     /** Takes down every display in the Hall, before the files that say what they are go. */
     void clearDisplays();
@@ -80,7 +84,7 @@ public final class Setup {
             platform,
             writer,
             () -> state.setup() && !state.checkpoints().isEmpty(),
-            () -> checkpoints.blocks(state.checkpoints().getLast().name()));
+            checkpoints::blocks);
   }
 
   public void bind(World next) {
@@ -168,13 +172,13 @@ public final class Setup {
     return writer
         .submit(() -> {
           checkpoints.take(name);
-          return Boolean.TRUE;
+          return BlockLog.length(checkpoints.blocks());
         })
         .thenAcceptAsync(
-            taken -> {
+            length -> {
               List<SetupState.Checkpoint> next = new ArrayList<>(state.checkpoints());
               next.removeIf(c -> c.name().equals(name));
-              next.add(new SetupState.Checkpoint(name, clock.instant(), List.of()));
+              next.add(new SetupState.Checkpoint(name, clock.instant(), length));
               List<SetupState.Checkpoint> gone = new ArrayList<>();
               while (next.size() > MAX) {
                 gone.add(next.remove(1));
@@ -215,17 +219,13 @@ public final class Setup {
 
   /** Works out what putting a checkpoint back would change; completes on the server thread. */
   public CompletableFuture<Plan> plan(SetupState.Checkpoint to) {
-    List<Path> logs = new ArrayList<>();
-    boolean since = false;
-    for (SetupState.Checkpoint c : state.checkpoints()) {
-      since = since || c.name().equals(to.name());
-      if (since) {
-        logs.add(checkpoints.blocks(c.name()));
-      }
-    }
-    record Read(List<String> files, List<BlockLog.Change> blocks) {}
+    record Read(List<String> files, List<BlockLog.Change> blocks, Set<String> imported) {}
     return writer
-        .submit(() -> new Read(checkpoints.changes(to.name()), BlockLog.read(logs)))
+        .submit(() ->
+            new Read(
+                checkpoints.changes(to.name()),
+                BlockLog.read(checkpoints.blocks(), to.blocks()),
+                checkpoints.imported(to.name())))
         .thenComposeAsync(
             read ->
                 loaded(read.blocks())
@@ -240,7 +240,13 @@ public final class Setup {
                               touched.add(change.at());
                             }
                           }
-                          return new Plan(to, read.files(), read.blocks(), touched, to.imports());
+                          // Imports made since, by what the checkpoint's own galleries say, so one
+                          // that stopped part way or a crash finished counts too.
+                          List<String> since =
+                              world.map(World::imported).orElse(List.of()).stream()
+                                  .filter(cell -> !read.imported().contains(cell))
+                                  .toList();
+                          return new Plan(to, read.files(), read.blocks(), touched, since);
                         },
                         serverThread),
             serverThread);
@@ -303,7 +309,7 @@ public final class Setup {
                         }
                         return writer.submit(() -> {
                           checkpoints.restore(plan.to().name());
-                          Files.deleteIfExists(checkpoints.blocks(plan.to().name()));
+                          BlockLog.cut(checkpoints.blocks(), plan.to().blocks());
                           return Boolean.TRUE;
                         });
                       },
@@ -327,24 +333,15 @@ public final class Setup {
   static final String BEFORE = "before-rollback";
 
   private CompletableFuture<Optional<String>> undoImports(
-      World around, List<String> galleries, String actor) {
+      World around, List<String> cells, String actor) {
     CompletableFuture<Optional<String>> all = CompletableFuture.completedFuture(Optional.empty());
-    for (String gallery : galleries) {
+    for (String cell : cells) {
       all =
           all.thenComposeAsync(
               stopped ->
                   stopped.isPresent()
                       ? CompletableFuture.completedFuture(stopped)
-                      : around
-                          .undoImport(gallery, actor)
-                          .thenApplyAsync(
-                              why -> {
-                                if (why.isEmpty()) {
-                                  update(state.withoutImport(gallery));
-                                }
-                                return why;
-                              },
-                              serverThread),
+                      : around.undoImport(cell, actor),
               serverThread);
     }
     return all;
@@ -377,16 +374,6 @@ public final class Setup {
   /** Why a rollback is refused now, as a message key. */
   public Optional<String> refusal() {
     return world.flatMap(World::refusal);
-  }
-
-  /** An import finished, which a rollback to an earlier checkpoint undoes. */
-  public void imported(String gallery) {
-    update(state.withImport(gallery));
-  }
-
-  /** An import was undone. */
-  public void importUndone(String gallery) {
-    update(state.withoutImport(gallery));
   }
 
   /** Setup is finished: only the last checkpoint is kept, for a while. */

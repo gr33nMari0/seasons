@@ -429,10 +429,12 @@ public sealed interface ZoneShape {
     Extent e = found.get();
     double stepX = Math.max(1, (e.maxX() - e.minX()) / 256);
     double stepZ = Math.max(1, (e.maxZ() - e.minZ()) / 256);
+    java.util.Set<Integer> heights = new java.util.TreeSet<>(List.of(-64, 0, 64, 128, 256, 319));
+    addHeights(this, heights);
     long hits = 0;
     for (double x = e.minX(); x < e.maxX(); x += stepX) {
       for (double z = e.minZ(); z < e.maxZ(); z += stepZ) {
-        if (covers((int) Math.floor(x), (int) Math.floor(z))) {
+        if (covers((int) Math.floor(x), (int) Math.floor(z), heights)) {
           hits++;
         }
       }
@@ -440,9 +442,39 @@ public sealed interface ZoneShape {
     return OptionalLong.of(Math.round(hits * stepX * stepZ));
   }
 
-  /** Whether any block of a column is inside, at one of a few heights. */
-  private boolean covers(int x, int z) {
-    for (int y = -64; y <= 320; y += 32) {
+  /** Every height a shape starts or stops at, and the ones beside it. */
+  private static void addHeights(ZoneShape shape, java.util.Set<Integer> out) {
+    switch (shape) {
+      case Box b -> around(out, b.minY(), b.maxY());
+      case Cylinder c -> {
+        c.minY().ifPresent(y -> around(out, y, y));
+        c.maxY().ifPresent(y -> around(out, y, y));
+      }
+      case Polygon p -> {
+        p.minY().ifPresent(y -> around(out, y, y));
+        p.maxY().ifPresent(y -> around(out, y, y));
+      }
+      case YAbove above -> around(out, above.y(), above.y());
+      case YBelow below -> around(out, below.y(), below.y());
+      case Union u -> u.of().forEach(part -> addHeights(part, out));
+      case Difference d -> {
+        d.of().forEach(part -> addHeights(part, out));
+        d.minus().forEach(part -> addHeights(part, out));
+      }
+      case OutsideCircle _, OutsideBox _ -> {}
+    }
+  }
+
+  private static void around(java.util.Set<Integer> out, int low, int high) {
+    out.add(low - 1);
+    out.add(low);
+    out.add(high);
+    out.add(high + 1);
+  }
+
+  /** Whether any block of a column is inside, at one of the heights anything changes at. */
+  private boolean covers(int x, int z, java.util.Set<Integer> heights) {
+    for (int y : heights) {
       if (contains(x, y, z)) {
         return true;
       }

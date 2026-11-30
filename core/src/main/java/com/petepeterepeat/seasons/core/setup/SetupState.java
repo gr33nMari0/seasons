@@ -40,13 +40,9 @@ public record SetupState(
   /**
    * One checkpoint.
    *
-   * @param imports galleries imported since it was taken, which a rollback undoes first
+   * @param blocks how much of the block log there was when it was taken, in bytes
    */
-  public record Checkpoint(String name, Instant at, List<String> imports) {
-    public Checkpoint {
-      imports = List.copyOf(imports);
-    }
-  }
+  public record Checkpoint(String name, Instant at, long blocks) {}
 
   public SetupState {
     steps = Map.copyOf(steps);
@@ -96,31 +92,6 @@ public record SetupState(
     return new SetupState(setup, enforce, steps, answers, finishedAt, hinted, next);
   }
 
-  /** Notes an import on every checkpoint before it. */
-  public SetupState withImport(String gallery) {
-    List<Checkpoint> next = new ArrayList<>();
-    for (Checkpoint c : checkpoints) {
-      List<String> imports = new ArrayList<>(c.imports());
-      if (!imports.contains(gallery)) {
-        imports.add(gallery);
-      }
-      next.add(new Checkpoint(c.name(), c.at(), imports));
-    }
-    return withCheckpoints(next);
-  }
-
-  /** Forgets an import that was undone. */
-  public SetupState withoutImport(String gallery) {
-    return withCheckpoints(
-        checkpoints.stream()
-            .map(c ->
-                new Checkpoint(
-                    c.name(),
-                    c.at(),
-                    c.imports().stream().filter(g -> !g.equals(gallery)).toList()))
-            .toList());
-  }
-
   public Optional<Checkpoint> checkpoint(String name) {
     return checkpoints.stream().filter(c -> c.name().equals(name)).findFirst();
   }
@@ -137,13 +108,11 @@ public record SetupState(
     }
     List<Checkpoint> checkpoints = new ArrayList<>();
     for (ConfigurationNode c : node.node("checkpoints").childrenList()) {
-      List<String> imports = new ArrayList<>();
-      c.node("imports").childrenList().forEach(i -> imports.add(i.getString("")));
       checkpoints.add(
           new Checkpoint(
               c.node("name").getString(""),
               Instant.parse(c.node("at").getString(Instant.EPOCH.toString())),
-              imports));
+              c.node("blocks").getLong(0)));
     }
     String finished = node.node("finishedAt").getString();
     return new SetupState(
@@ -185,7 +154,7 @@ public record SetupState(
         ConfigurationNode at = node.node("checkpoints").appendListNode();
         at.node("name").set(c.name());
         at.node("at").set(c.at().toString());
-        at.node("imports").setList(String.class, c.imports());
+        at.node("blocks").set(c.blocks());
       }
       loader.save(node);
       return out.toString();

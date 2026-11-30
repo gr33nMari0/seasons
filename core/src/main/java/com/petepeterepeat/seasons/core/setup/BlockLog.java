@@ -7,6 +7,7 @@ import com.petepeterepeat.seasons.core.hall.Bounds;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.Position;
+import com.petepeterepeat.seasons.core.store.AtomicFiles;
 import com.petepeterepeat.seasons.core.store.SerialWriter;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,7 +25,7 @@ import org.slf4j.Logger;
 /**
  * The blocks Seasons itself changes in Setup, stamps and gates, each with what was there before and
  * what it left, so a rollback can put them back (M11 plan, S2). Read on the server thread; written
- * through the writer, one line a block, under the newest checkpoint.
+ * through the writer, one line a block, in one log that checkpoints are points of.
  */
 public final class BlockLog {
   private static final Logger LOG = SeasonsLog.get();
@@ -50,7 +51,7 @@ public final class BlockLog {
 
   /**
    * @param on whether changes are recorded now: in Setup, with a checkpoint
-   * @param file the newest checkpoint's block file
+   * @param file the block log
    */
   public BlockLog(
       @Nullable Platform platform,
@@ -127,30 +128,43 @@ public final class BlockLog {
   }
 
   /**
-   * The blocks changed, each with what it was before the first change and after the last, from some
-   * files oldest first. Writer thread.
+   * The blocks changed since a point of the log, each with what it was before the first change and
+   * after the last. Writer thread.
    */
-  static List<Change> read(List<Path> files) throws IOException {
+  static List<Change> read(Path file, long from) throws IOException {
+    if (Files.notExists(file)) {
+      return List.of();
+    }
+    byte[] all = Files.readAllBytes(file);
+    int start = (int) Math.min(Math.max(0, from), all.length);
     Map<Position, Change> found = new LinkedHashMap<>();
-    for (Path file : files) {
-      if (Files.notExists(file)) {
+    for (String line : new String(all, start, all.length - start, UTF_8).lines().toList()) {
+      String[] parts = line.split("\t", -1);
+      if (parts.length != 6) {
         continue;
       }
-      for (String line : Files.readAllLines(file, UTF_8)) {
-        String[] parts = line.split("\t", -1);
-        if (parts.length != 6) {
-          continue;
-        }
-        Position at =
-            Position.of(
-                parts[0],
-                Integer.parseInt(parts[1]),
-                Integer.parseInt(parts[2]),
-                Integer.parseInt(parts[3]));
-        Change earlier = found.get(at);
-        found.put(at, new Change(at, earlier == null ? parts[4] : earlier.before(), parts[5]));
-      }
+      Position at =
+          Position.of(
+              parts[0],
+              Integer.parseInt(parts[1]),
+              Integer.parseInt(parts[2]),
+              Integer.parseInt(parts[3]));
+      Change earlier = found.get(at);
+      found.put(at, new Change(at, earlier == null ? parts[4] : earlier.before(), parts[5]));
     }
     return List.copyOf(found.values());
+  }
+
+  /** How long the log is now, in bytes. Writer thread. */
+  static long length(Path file) throws IOException {
+    return Files.exists(file) ? Files.size(file) : 0;
+  }
+
+  /** Cuts the log back to a point of it, once what came after is put back. Writer thread. */
+  static void cut(Path file, long to) throws IOException {
+    if (Files.exists(file) && Files.size(file) > to) {
+      byte[] all = Files.readAllBytes(file);
+      AtomicFiles.write(file, java.util.Arrays.copyOf(all, (int) to));
+    }
   }
 }

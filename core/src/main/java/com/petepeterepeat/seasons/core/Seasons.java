@@ -883,19 +883,33 @@ public final class Seasons implements SeasonsApi {
           }
 
           @Override
+          public List<String> imported() {
+            List<String> cells = new ArrayList<>();
+            for (Gallery gallery : halls.galleries()) {
+              for (Cell cell : gallery.cells()) {
+                if (cell.imported()) {
+                  cells.add(gallery.id() + ":" + cell.id());
+                }
+              }
+            }
+            return cells;
+          }
+
+          @Override
           public java.util.concurrent.CompletableFuture<Optional<String>> undoImport(
-              String gallery, String actor) {
-            Optional<Gallery> found = halls.gallery(gallery);
-            if (found.isEmpty() || undoing.isEmpty()) {
-              return java.util.concurrent.CompletableFuture.completedFuture(Optional.empty());
+              String key, String actor) {
+            if (undoing.isEmpty()
+                || !(halls.resolve(key) instanceof HallService.Resolved.Found found)) {
+              return java.util.concurrent.CompletableFuture.completedFuture(
+                  Optional.of(key + "'s import can't be undone now"));
             }
             return undoing
                 .get()
-                .undo(found.get(), Optional.empty(), actor)
+                .undo(found.ref().gallery(), Optional.of(found.ref().cell().id()), actor)
                 .thenApply(result ->
                     result instanceof HallImporter.Result.Undone
                         ? Optional.empty()
-                        : Optional.of(gallery + "'s import couldn't be undone: " + result));
+                        : Optional.of(key + "'s import couldn't be undone: " + result));
           }
 
           @Override
@@ -1025,24 +1039,7 @@ public final class Seasons implements SeasonsApi {
             stamper,
             help);
     hallOf[0] = hallCommands;
-    hallCommands.bindImports(
-        new HallCommands.Imports() {
-          @Override
-          public java.util.concurrent.CompletableFuture<Void> before(String gallery) {
-            // A checkpoint's name has no room for every gallery's, which may have underscores.
-            return settingUp.checkpoint("before-import");
-          }
-
-          @Override
-          public void imported(String gallery) {
-            settingUp.imported(gallery);
-          }
-
-          @Override
-          public void undone(String gallery) {
-            settingUp.importUndone(gallery);
-          }
-        });
+    hallCommands.bindBeforeImport(() -> settingUp.checkpoint("before-import"));
     CellRows rows = new CellRows(platform, config, halls, cellEdits, wanding, clock, help);
     CellShrink shrinking = new CellShrink(platform, config, halls, cellEdits, clock);
     PlaqueScale plaques = new PlaqueScale(platform, config, halls, cellEdits);

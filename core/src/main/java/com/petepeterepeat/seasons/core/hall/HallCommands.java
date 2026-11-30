@@ -1681,8 +1681,8 @@ public final class HallCommands {
       return;
     }
     var _ =
-        imports
-            .before(gallery.id())
+        beforeImport
+            .get()
             .whenCompleteAsync(
                 (done, failure) -> {
                   if (failure != null) {
@@ -1701,41 +1701,16 @@ public final class HallCommands {
             .orElseThrow()
             .run(gallery, only, dryRun, actor(source))
             .whenComplete((result, failure) ->
-                platform
-                    .scheduler()
-                    .runGlobal(() -> {
-                      if (result instanceof HallImporter.Result.Imported) {
-                        imports.imported(gallery.id());
-                      }
-                      reply(source, gallery, result, failure);
-                    }));
+                platform.scheduler().runGlobal(() -> reply(source, gallery, result, failure)));
   }
 
-  /** What setup keeps of imports: a checkpoint before one, and which were done (M11 plan, S4). */
-  public interface Imports {
-    java.util.concurrent.CompletableFuture<Void> before(String gallery);
+  /** Takes a checkpoint before an import (M11 plan, S4). */
+  private java.util.function.Supplier<java.util.concurrent.CompletableFuture<Void>> beforeImport =
+      () -> java.util.concurrent.CompletableFuture.completedFuture(null);
 
-    void imported(String gallery);
-
-    void undone(String gallery);
-  }
-
-  private Imports imports =
-      new Imports() {
-        @Override
-        public java.util.concurrent.CompletableFuture<Void> before(String gallery) {
-          return java.util.concurrent.CompletableFuture.completedFuture(null);
-        }
-
-        @Override
-        public void imported(String gallery) {}
-
-        @Override
-        public void undone(String gallery) {}
-      };
-
-  public void bindImports(Imports next) {
-    this.imports = next;
+  public void bindBeforeImport(
+      java.util.function.Supplier<java.util.concurrent.CompletableFuture<Void>> next) {
+    this.beforeImport = next;
   }
 
   void importUndo(CommandSource source, Arguments arguments) {
@@ -1750,14 +1725,7 @@ public final class HallCommands {
             .get()
             .undo(gallery, only, actor(source))
             .whenComplete((result, failure) ->
-                platform
-                    .scheduler()
-                    .runGlobal(() -> {
-                      if (result instanceof HallImporter.Result.Undone && only.isEmpty()) {
-                        imports.undone(gallery.id());
-                      }
-                      reply(source, gallery, result, failure);
-                    }));
+                platform.scheduler().runGlobal(() -> reply(source, gallery, result, failure)));
   }
 
   private void reply(

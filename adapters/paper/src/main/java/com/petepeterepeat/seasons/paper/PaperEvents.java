@@ -371,10 +371,26 @@ final class PaperEvents implements Events, Listener {
       // Refused, the game would put it back in the inventory, which has no room for it, as when a
       // crafting grid closes: it would be lost. It goes to the player's vault instead.
       Item item = event.getItemDrop();
-      if (hallGuard.guard().overflow(id(player), inventories.neutral(item.getItemStack()))) {
+      if (hallGuard
+          .guard()
+          .overflow(
+              id(player),
+              inventories.neutral(item.getItemStack()),
+              // After this event, whatever happens: the item is in the world by then.
+              kept ->
+                  Bukkit.getGlobalRegionScheduler()
+                      .run(
+                          plugin,
+                          task -> {
+                            if (kept) {
+                              item.remove();
+                            } else {
+                              item.setCanPlayerPickup(true);
+                            }
+                          }))) {
         item.setCanPlayerPickup(false);
         item.setCanMobPickup(false);
-        item.getScheduler().run(plugin, task -> item.remove(), null);
+        item.setUnlimitedLifetime(true);
         return;
       }
     }

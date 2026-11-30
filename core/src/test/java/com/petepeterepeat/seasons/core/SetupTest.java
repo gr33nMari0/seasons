@@ -279,4 +279,40 @@ class SetupTest {
     assertThat(run("/season config upgrade"))
         .containsExactly("config.yml and messages.yml lack nothing.");
   }
+
+  @Test
+  void anEarlierCheckpointsBlocksOutliveALaterOneTakenAgain() throws IOException {
+    start(true);
+    run("/season setup checkpoint first");
+    run("/season setup checkpoint second");
+    Position at = Position.of("minecraft:overworld", 5, 70, 5);
+    BlockLog log = seasons.blockLog();
+    var before = log.before(List.of(at));
+    fake.setBlock(5, 70, 5, new BlockInfo("minecraft:iron_bars", true, false, false));
+    log.after(before);
+    run("/season setup checkpoint second");
+    assertThat(run("/season setup rollback second --dry-run"))
+        .anyMatch(l -> l.endsWith("files and 0 blocks."));
+    run("/season setup rollback first");
+    assertThat(run("/season setup rollback confirm")).containsExactly("Back at first.");
+    assertThat(fake.blockType(at)).isEqualTo("minecraft:air");
+  }
+
+  @Test
+  void aPastSeasonIsntRecordedOverOneStillToBeArchived() {
+    start(false);
+    run("/season init 1");
+    PlayerRef alex = fake.join("Alex");
+    fake.sessions.joined(alex, true);
+    fake.leave(alex);
+    run("/season end --now");
+    PlayerRef admin = fake.join("Admin");
+    fake.player(admin).position = Position.of("minecraft:overworld", 3000, 70, 3000);
+    TestCommands.run(
+        fake.commands.getFirst(), new TestSource(Optional.of(admin.id())), "/season spawn set");
+    run("/season launch");
+    run("/season end --now");
+    run("/season launch");
+    assertThat(run("/season setup past 1 Alex")).anyMatch(l -> l.startsWith("Not recorded: Alex"));
+  }
 }

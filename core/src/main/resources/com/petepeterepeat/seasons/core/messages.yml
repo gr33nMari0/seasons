@@ -1372,6 +1372,7 @@ setup:
   past:
     not-past: "<red>Season <season> isn't before the season in progress.</red>"
     unknown: "<yellow>Nobody called <names> has a record here: they need to have joined since Seasons was installed.</yellow>"
+    waiting: "<yellow>Not recorded: <names> still have an earlier season to be archived into at their next login.</yellow>"
     added: "<green>Recorded that <count> players played Season <season>.</green>"
     added-one: "<green>Recorded that 1 player played Season <season>.</green>"
   checkpoint:
@@ -1387,7 +1388,7 @@ setup:
     nothing: "<red>There is no rollback to confirm: run /season setup rollback first.</red>"
     would: "<gold>Going back to <name> changes <files> files and <blocks> blocks.</gold>"
     file: "  <file>"
-    import: "<gold>The import of <gallery> would be undone, its items put back.</gold>"
+    import: "<gold>The import of <cell> would be undone, its items put back.</gold>"
     conflicts: "<red><count> blocks Seasons placed have been changed since, or hold items. Put them back or empty them first:</red>"
     conflict: "  <x>, <y>, <z> in <dimension>"
     dry: "<gray>Nothing was changed.</gray>"

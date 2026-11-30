@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -183,7 +184,9 @@ public final class Exchange {
     PlayerId by = item.by();
     DroppedItems floor = platform.droppedItems();
     boolean here = platform.players().find(by).isPresent() && !held.test(by);
-    if (here && playing() && platform.inventories().fits(by, item.item())) {
+    // One read back from the world may be on the Returned page already, from before a crash: only
+    // that way, under its own id, does it go back no more than once.
+    if (item.fresh() && here && playing() && platform.inventories().fits(by, item.item())) {
       Optional<NeutralItem> taken = floor.take(item.id());
       if (taken.isEmpty()) {
         return;
@@ -222,13 +225,32 @@ public final class Exchange {
                 platform.scheduler()::runGlobal);
   }
 
-  /** An item a closing menu had no room for, which may not fall in the Hall. */
-  public boolean overflow(PlayerId by, NeutralItem item) {
+  /**
+   * An item a closing menu had no room for, which may not fall in the Hall: onto the Returned page.
+   *
+   * @param settled told whether it got there; until it is, the item lies locked where it fell
+   * @return false if Seasons doesn't take it
+   */
+  public boolean overflow(PlayerId by, NeutralItem item, Consumer<Boolean> settled) {
     // Never during an archive, which has the item already, nor outside play, which would skip one.
     if (held.test(by) || !playing() || platform.inventories().isArchived(item)) {
       return false;
     }
-    put(by, item, UUID.randomUUID(), "a closing menu had no room for it");
+    platform.players().saveData(by);
+    var _ =
+        returns
+            .put(by, item, "in the Hall: a closing menu had no room for it", ref(UUID.randomUUID()))
+            .whenCompleteAsync(
+                (done, failure) -> {
+                  if (failure != null) {
+                    LOG.error(
+                        "Can't put an item on {}'s Returned page; it lies there", by, failure);
+                  } else {
+                    returned(by, "a closing menu had no room for it");
+                  }
+                  settled.accept(failure == null);
+                },
+                platform.scheduler()::runGlobal);
     return true;
   }
 

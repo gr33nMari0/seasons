@@ -444,8 +444,10 @@ public final class HallRules implements HallGuard {
   }
 
   @Override
-  public boolean overflow(PlayerId player, NeutralItem item) {
-    return halls.inHall(platform.players().position(player)) && exchange.overflow(player, item);
+  public boolean overflow(
+      PlayerId player, NeutralItem item, java.util.function.Consumer<Boolean> settled) {
+    return halls.inHall(platform.players().position(player))
+        && exchange.overflow(player, item, settled);
   }
 
   @Override

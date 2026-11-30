@@ -42,7 +42,7 @@ export default {
     ctx.log(stamped)
 
     // Built on since: refused, with where. Put back: it goes.
-    const where = ctx.readFile('world/dimensions/minecraft/overworld/seasons/setup/checkpoints/before-hall/blocks.tsv').split('\n')[0].split('\t')
+    const where = ctx.readFile('world/dimensions/minecraft/overworld/seasons/setup/blocks.tsv').split('\n')[0].split('\t')
     const [, x, y, z, , after] = where
     await ctx.command(admin, `/setblock ${x} ${y} ${z} minecraft:gold_block`, /^Changed the block/)
     await ctx.command(admin, '/season setup rollback before-hall', [/^1 blocks Seasons placed have been changed since/, new RegExp(`^ +${x}, ${y}, ${z} in minecraft:overworld$`)])

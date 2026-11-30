@@ -577,12 +577,18 @@ public final class SetupCommands {
       return;
     }
     Set<String> unknown = new HashSet<>();
+    Set<String> waiting = new HashSet<>();
     int added = 0;
     for (String name : Words.of(arguments.string("players").replace(',', ' '))) {
       Optional<PlayerRecord> record =
           players.all().stream().filter(r -> r.lastName().equalsIgnoreCase(name)).findFirst();
       if (record.isEmpty()) {
         unknown.add(name);
+      } else if (record.get().seasons().keySet().stream()
+          .anyMatch(s -> s > record.get().archivedThrough() && s <= number)) {
+        // What they carry is of a season they played and aren't archived into yet: that comes
+        // first.
+        waiting.add(record.get().lastName());
       } else if (!record.get().played(number)) {
         // Marked archived into it too: there is nothing of it left on them to archive.
         players.put(record.get().withPast(number, clock.instant()));
@@ -591,6 +597,9 @@ public final class SetupCommands {
     }
     if (!unknown.isEmpty()) {
       source.reply(messages().get("setup.past.unknown", "names", String.join(", ", unknown)));
+    }
+    if (!waiting.isEmpty()) {
+      source.reply(messages().get("setup.past.waiting", "names", String.join(", ", waiting)));
     }
     audit.record(
         actor(source), "setup", "past", "ok", "Season " + number + ": " + added + " players");
@@ -712,8 +721,7 @@ public final class SetupCommands {
                   "blocks",
                   Integer.toString(plan.blocks().size())));
       plan.files().forEach(f -> source.reply(messages().get("setup.rollback.file", "file", f)));
-      plan.imports()
-          .forEach(g -> source.reply(messages().get("setup.rollback.import", "gallery", g)));
+      plan.imports().forEach(c -> source.reply(messages().get("setup.rollback.import", "cell", c)));
     }
     if (plan.conflicts()) {
       pending.remove(source.player());
