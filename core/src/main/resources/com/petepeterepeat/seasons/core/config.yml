@@ -74,6 +74,10 @@ cells:
   # their skin with no gear, saying they are arriving soon; their login archives them and draws the
   # real one.
   placeholder: true
+  # Who sees the ender chest sealed with an archive, view-only and as it was when it was archived,
+  # as an extra page of its cell's archive view: never, owner (and curators) or everyone. The items
+  # stay in the owner's vault. One of `never`, `owner`, `everyone`.
+  showVault: never
   # What every cell should have before it locks: figure, archive, plaque or entry. Owners are
   # reminded of what's missing (/hof kit places it), and a trophy anchor too once they have an award
   # or a first. Anything in the cell already, from a template or placed by an admin, counts.

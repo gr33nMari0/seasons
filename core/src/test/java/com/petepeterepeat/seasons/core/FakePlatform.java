@@ -60,6 +60,14 @@ import org.jspecify.annotations.Nullable;
  */
 public final class FakePlatform {
   public final List<PlayerRef> online = new ArrayList<>();
+
+  /** Players the server has seen, whether or not Seasons has a record of them. */
+  final java.util.List<PlayerRef> remembered = new java.util.ArrayList<>();
+
+  void remember(PlayerRef player) {
+    remembered.add(player);
+  }
+
   public final List<Message> broadcasts = new ArrayList<>();
   public final List<Sent> sent = new ArrayList<>();
   public final List<Bar> bars = new ArrayList<>();
@@ -594,7 +602,18 @@ public final class FakePlatform {
 
           @Override
           public Optional<String> knownName(PlayerId id) {
-            return online.stream().filter(p -> p.id().equals(id)).map(PlayerRef::name).findFirst();
+            return java.util.stream.Stream.concat(online.stream(), remembered.stream())
+                .filter(p -> p.id().equals(id))
+                .map(PlayerRef::name)
+                .findFirst();
+          }
+
+          @Override
+          public Optional<PlayerId> knownByName(String name) {
+            return remembered.stream()
+                .filter(p -> p.name().equalsIgnoreCase(name))
+                .map(PlayerRef::id)
+                .findFirst();
           }
 
           @Override

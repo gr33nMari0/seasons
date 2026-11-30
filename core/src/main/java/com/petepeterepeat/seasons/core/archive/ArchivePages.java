@@ -2,6 +2,7 @@
 package com.petepeterepeat.seasons.core.archive;
 
 import com.petepeterepeat.seasons.core.config.SeasonsConfig.EnderChestPolicy;
+import com.petepeterepeat.seasons.core.message.Message;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.NeutralItem;
 import com.petepeterepeat.seasons.core.port.PagedView;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Lays an archive out as the pages of its archive view. Pure.
@@ -121,20 +123,52 @@ public final class ArchivePages {
 
   /** The view, with titles and buttons from messages.yml. */
   public static PagedView view(ArchiveRecord archive, Messages messages) {
-    List<List<Optional<NeutralItem>>> pages = pages(archive);
-    List<com.petepeterepeat.seasons.core.message.Message> labels = new ArrayList<>();
+    return view(List.of(archive), one -> false, messages);
+  }
+
+  /**
+   * The view of a cell: its owner's archive, the ender chest sealed with it where the viewer may
+   * see it, then the same for each of the owner's alts. Each extra page says whose it is.
+   * View-only, as it was when it was archived: the vault itself isn't read.
+   *
+   * @param archives at least one, the owner's first
+   * @param ender whose sealed ender chests to show
+   */
+  public static PagedView view(
+      List<ArchiveRecord> archives, Predicate<ArchiveRecord> ender, Messages messages) {
+    ArchiveRecord first = archives.getFirst();
+    List<List<Optional<NeutralItem>>> pages = new ArrayList<>();
+    List<Optional<Message>> notes = new ArrayList<>();
+    for (ArchiveRecord archive : archives) {
+      for (List<Optional<NeutralItem>> page : pages(archive)) {
+        pages.add(page);
+        notes.add(
+            archive.player().equals(first.player())
+                ? Optional.empty()
+                : Optional.of(messages.get("view.alt", "name", archive.name())));
+      }
+      if (archive.enderChestPolicy() == EnderChestPolicy.VAULT
+          && archive.inventory().enderChest().stream().anyMatch(Optional::isPresent)
+          && ender.test(archive)) {
+        List<Optional<NeutralItem>> chest = archive.inventory().enderChest();
+        pages.add(chest.subList(0, Math.min(chest.size(), PagedView.PAGE_SIZE)));
+        notes.add(Optional.of(messages.get("view.ender", "name", archive.name())));
+      }
+    }
+    List<Message> labels = new ArrayList<>();
     for (int i = 0; i < pages.size(); i++) {
-      labels.add(
+      Message number =
           messages.get(
               "view.page",
               "page",
               Integer.toString(i + 1),
               "pages",
-              Integer.toString(pages.size())));
+              Integer.toString(pages.size()));
+      labels.add(notes.get(i).map(note -> Message.lines(List.of(number, note))).orElse(number));
     }
     return new PagedView(
         messages.get(
-            "view.title", "name", archive.name(), "season", Integer.toString(archive.season())),
+            "view.title", "name", first.name(), "season", Integer.toString(first.season())),
         pages,
         messages.get("view.previous"),
         messages.get("view.next"),

@@ -482,6 +482,22 @@ class AwardsTest {
   }
 
   @Test
+  void anAltWinsNothingAndIsArchivedAllTheSame() {
+    start();
+    run("/season init 2");
+    PlayerRef alex = join("Alex");
+    fake.player(alex).statistics.put("minecraft:deaths", 1L);
+    PlayerRef alt = join("Alt");
+    fake.player(alt).statistics.put("minecraft:deaths", 9L);
+    run("/season alt add Alt Alex");
+
+    run("/season end --now");
+
+    assertThat(run("/season firsts")).contains("Most deaths: Alex (1)");
+    assertThat(dir.resolve("world/seasons/data/archives/s2/" + alt.id() + ".dat")).exists();
+  }
+
+  @Test
   void theSlayerWinsBeforeTheyAreArchived() {
     SeasonFirst slain =
         new SeasonFirst(2, FirstsTracker.DRAGON, "", id("Pat"), "Pat", Instant.EPOCH);

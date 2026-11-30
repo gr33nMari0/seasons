@@ -288,6 +288,13 @@ public final class ApiService {
 
   // Events from elsewhere in Seasons
 
+  private java.util.function.Predicate<PlayerId> excluded = player -> false;
+
+  /** Accounts left off the leaderboards: alts (questions 407). */
+  public void exclude(java.util.function.Predicate<PlayerId> accounts) {
+    this.excluded = accounts;
+  }
+
   /** A player joined: an event, and who's online is refreshed at the next tick. */
   public void joined(PlayerRef player) {
     refreshSoon = true;
@@ -472,7 +479,10 @@ public final class ApiService {
     if (cached != null && now.isBefore(cached.at().plus(BOARDS_FOR))) {
       return cached.boards();
     }
-    List<PlayerRecord> played = players.all().stream().filter(r -> r.played(seasonNumber)).toList();
+    List<PlayerRecord> played =
+        players.all().stream()
+            .filter(r -> r.played(seasonNumber) && !excluded.test(r.id()))
+            .toList();
     CompletableFuture<Leaderboards> worked =
         statistics(played, List.of(seasonNumber))
             .thenApply(stats -> {

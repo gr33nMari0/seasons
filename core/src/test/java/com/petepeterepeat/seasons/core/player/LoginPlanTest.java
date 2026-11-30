@@ -10,6 +10,7 @@ import com.petepeterepeat.seasons.core.season.SeasonState;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -76,5 +77,34 @@ class LoginPlanTest {
   void someoneNewIsANewPlayer() {
     assertThat(LoginPlan.decide(Optional.empty(), false, LAUNCHED))
         .isEqualTo(new Plan.NewPlayer(3));
+  }
+
+  @Test
+  void aReturningPlayersSeasonIsTheOneAnAdminSaid() {
+    assertThat(LoginPlan.decide(Optional.empty(), true, LAUNCHED, OptionalInt.of(1)))
+        .isEqualTo(new Plan.Archive(1, true));
+    // Season 1 is over while Season 2, the one recorded, is still played.
+    assertThat(LoginPlan.decide(Optional.empty(), true, INIT_ACTIVE, OptionalInt.of(1)))
+        .isEqualTo(new Plan.Archive(1, true));
+    assertThat(LoginPlan.decide(Optional.empty(), true, LAUNCHED, OptionalInt.of(3)))
+        .isEqualTo(new Plan.Play());
+  }
+
+  @Test
+  void aFirstArchiveThatDidNotGoThroughIsTriedAgain() {
+    PlayerRecord begun = PlayerRecord.create(ALEX, "Alex");
+
+    assertThat(LoginPlan.decide(Optional.of(begun), true, LAUNCHED, OptionalInt.of(2)))
+        .isEqualTo(new Plan.Archive(2, true));
+    assertThat(
+            LoginPlan.decide(Optional.of(begun.withArchived(2)), true, LAUNCHED, OptionalInt.of(2)))
+        .isEqualTo(new Plan.EnterSeason(3));
+    assertThat(
+            LoginPlan.decide(
+                Optional.of(begun.withEntered(3, java.util.Map.of())),
+                true,
+                LAUNCHED,
+                OptionalInt.of(2)))
+        .isEqualTo(new Plan.Play());
   }
 }

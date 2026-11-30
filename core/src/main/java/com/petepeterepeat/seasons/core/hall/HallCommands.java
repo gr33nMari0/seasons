@@ -2039,7 +2039,7 @@ public final class HallCommands {
     try {
       return Optional.of(new PlayerId(UUID.fromString(name)));
     } catch (IllegalArgumentException e) {
-      return Optional.empty();
+      return platform.players().knownByName(name);
     }
   }
 

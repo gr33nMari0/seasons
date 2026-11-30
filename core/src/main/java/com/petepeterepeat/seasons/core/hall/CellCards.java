@@ -7,12 +7,11 @@ import com.petepeterepeat.seasons.core.command.CommandNode;
 import com.petepeterepeat.seasons.core.command.CommandSource;
 import com.petepeterepeat.seasons.core.config.ConfigHolder;
 import com.petepeterepeat.seasons.core.message.Messages;
-import com.petepeterepeat.seasons.core.player.PlayerRecord;
+import com.petepeterepeat.seasons.core.player.PlayerLookup;
 import com.petepeterepeat.seasons.core.player.PlayerStore;
 import com.petepeterepeat.seasons.core.port.Menus;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
-import com.petepeterepeat.seasons.core.port.PlayerRef;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -162,20 +161,49 @@ public final class CellCards {
               .get("hof.placeholder.owned", "cell", ref.key(), "name", hall.nameOf(owner.get())));
       return;
     }
-    if (players.find(player.get()).map(r -> r.archivedThrough() >= season).orElse(false)
-        && players.find(player.get()).map(r -> r.played(season)).orElse(false)) {
+    PlayerId shown = player.get();
+    var _ =
+        hall.hasArchive(shown, season)
+            .whenCompleteAsync(
+                (archived, failure) -> {
+                  if (failure != null) {
+                    source.reply(messages().get("hof.why.unreadable", "name", name));
+                  } else if (archived) {
+                    source.reply(
+                        messages()
+                            .get(
+                                "hof.placeholder.archived",
+                                "name",
+                                hall.nameOf(shown),
+                                "season",
+                                Integer.toString(season)));
+                  } else {
+                    place(source, ref.key(), shown);
+                  }
+                },
+                platform.scheduler()::runGlobal);
+  }
+
+  /** Gives a cell to a player who has no archive for its season, and shows their placeholder. */
+  private void place(CommandSource source, String key, PlayerId player) {
+    if (!(hall.resolve(key) instanceof HallService.Resolved.Found(HallService.CellRef ref))) {
+      source.reply(messages().get("hof.no-cell", "cell", key));
+      return;
+    }
+    Gallery gallery = ref.gallery();
+    int season = gallery.season();
+    if (edits.held(source, gallery)) {
+      return;
+    }
+    Optional<PlayerId> owner = ref.cell().owner(season);
+    if (owner.isPresent() && !owner.get().equals(player)) {
       source.reply(
           messages()
-              .get(
-                  "hof.placeholder.archived",
-                  "name",
-                  hall.nameOf(player.get()),
-                  "season",
-                  Integer.toString(season)));
+              .get("hof.placeholder.owned", "cell", ref.key(), "name", hall.nameOf(owner.get())));
       return;
     }
     // A player owns one cell a season: any other cell of theirs is freed.
-    Optional<HallService.CellRef> other = hall.cellOf(player.get(), season);
+    Optional<HallService.CellRef> other = hall.cellOf(player, season);
     if (other.isPresent() && !other.get().key().equals(ref.key())) {
       renderer.clear(other.get());
       var _ = hall.assign(other.get(), season, Optional.empty());
@@ -184,10 +212,10 @@ public final class CellCards {
     Cell next =
         now.cell(ref.cell().id())
             .orElse(ref.cell())
-            .withOwner(season, player)
+            .withOwner(season, Optional.of(player))
             .withPlaceholder(true);
     var save = hall.save(now.withCell(next));
-    var _ = renderer.render(player.get(), season);
+    var _ = renderer.render(player, season);
     edits.saved(
         source,
         save,
@@ -197,7 +225,7 @@ public final class CellCards {
                 "cell",
                 ref.key(),
                 "name",
-                hall.nameOf(player.get()),
+                hall.nameOf(player),
                 "season",
                 Integer.toString(season)));
   }
@@ -332,13 +360,7 @@ public final class CellCards {
   }
 
   private Optional<PlayerId> player(String name) {
-    Optional<PlayerRef> online = platform.players().findByName(name);
-    return online.isPresent()
-        ? Optional.of(online.get().id())
-        : players.all().stream()
-            .filter(r -> r.lastName().equalsIgnoreCase(name))
-            .findFirst()
-            .map(PlayerRecord::id);
+    return new PlayerLookup(platform, players).find(name);
   }
 
   private Messages messages() {

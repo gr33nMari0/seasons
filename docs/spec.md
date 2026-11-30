@@ -309,6 +309,9 @@ All four ways write the same gallery file.
 - **Figure, default mannequin:** a profile with the skin textures captured at archive time, named "Peter · Season 2", standing pose (configurable per cell), immovable, invulnerable, no gravity, silent.
 - **Figure fallback, armour stand:** arms shown, all equipment slots disabled, invulnerable, wearing the player head. Used on game versions without mannequins, or by config.
 - **Placeholder:** once a season has ended, the cell of an owner who isn't archived yet shows a figure in their skin with no gear and a plaque saying they are arriving soon (`cells.placeholder: true`, M11). Their login catch-up replaces it in the same step. `/hof cell placeholder` shows one for a player who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
+- **Absent players:** `/hof cell placeholder` also takes a player Seasons has no record of, by a name the server remembers or their UUID, so a wing is complete before everyone is back (1.6.2).
+- **Alts:** `/season alt add <alt> <main>` links a person's other account to their main one (1.6.2). An alt's items, archive, vault and pets stay its own, and the rules of zones and rollover are everyone's. It earns no cell, award, first or place on the leaderboards; its archives open from the main account's cells, after the main's pages. Links are an admin's alone: nothing is guessed from addresses or anything else.
+- **Ender chests in cells:** `cells.showVault` (`never` as installed, `owner`, `everyone`) adds the ender chest sealed with an archive to its cell's archive view, view-only and as it was when it was archived. Nothing leaves the vault (1.6.2).
 - Both renderers sit behind one `FigureRenderer` interface, so switching is a config change.
 - **Plaque text size:** 1.0 by default, 0.25 to 4. An admin holding the wand sneaks and scrolls while looking at a plaque to resize it, or uses `/hof cell plaque <cell> scale <n>` or `/hof gallery plaque <gallery> scale <n>`; it is kept in the gallery file.
 - Every display entity carries a `seasons:display` tag plus gallery, cell and season ids. Every interaction with one is cancelled.
@@ -822,6 +825,8 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season spawn record <season> [position] [yaw]` | Record a past season's spawn, for links to it (M8); refused for the season in progress, later ones and the Hall |
 | `/season list` | Every season on record: its phase, spawn, galleries and archived players |
 | `/season players [season] [online\|archived\|pending]` | Players' records: last name, seasons played, archive status, cell |
+| `/season alt add <alt> <main>` / `remove <alt>` / `list` | Link a person's other accounts to their main one (1.6.2) |
+| `/season returning set <player> <season>` / `clear <player>` / `list` | Which season a player away since before Seasons played last, so their login archives what they carry into it rather than the season `/season init` recorded (1.6.2) |
 | `/season schedule show` / `clear` | Show or clear the planned end |
 | `/season tp spawn [season]` / `candidate <name>` / `marker <set> <name>` | Go to a season's spawn, a candidate or a waypoint, with no entry checks |
 | `/season unlock homecoming` | Homecoming, when the group votes |
@@ -965,6 +970,7 @@ cells:
   containers: [chest, barrel, shulker_box, decorated_pot]
   gates: open                    # open (shut only on purpose) or auto (shut while the cell is locked)
   moveOut: false                 # never move anyone out of a cell
+  showVault: never               # never, owner, everyone: the sealed ender chest in a cell's archive view
 decorating:
   opensBefore: 7d
   lockAtEnd: true

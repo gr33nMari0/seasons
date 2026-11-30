@@ -4,6 +4,21 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-01
+
+### Added
+
+- `/season alt add <alt> <main>`, `remove` and `list`: link a person's other accounts to their main one. An alt keeps its own items, archive, vault and pets, and has no cell, awards, firsts or place on the leaderboards; its archives open from the main account's cells.
+- `/season returning set <player> <season>`, `clear` and `list`: which season a player away since before Seasons played last. Their login archives what they carry into it, instead of the season `/season init` recorded.
+- `/hof cell placeholder` takes a player Seasons has no record of, by name or UUID, so someone who hasn't returned can be seen in their cell. `/hof cell assign`, `/hof why` and `/hof player` find them by name too.
+- `cells.showVault`: `owner` or `everyone` adds the ender chest sealed with an archive to its cell's archive view, view-only and as it was at the season's end. `never`, as installed, changes nothing.
+
+### Fixed
+
+- `/hof why` says when no cell can be given because the unowned ones have no figure anchor, instead of that none is free.
+- `/hof cell placeholder` no longer refuses a player only recorded with `/season setup past`.
+- A player from before Seasons whose first archive didn't go through is archived at a later try or login, instead of going on to the next season with everything they carried.
+
 ## [1.6.1] - 2026-11-30
 
 ### Fixed

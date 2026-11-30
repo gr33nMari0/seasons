@@ -140,6 +140,28 @@ They are archived when they next log in, and until then their cell shows a **pla
 
 `/hof cell card <cell>` shows what is written there; `/hof cell card <cell> edit` with no text opens a form in game, and `/hof cell card <cell> clear` clears it. The lines go on the plaque and the season card, and only imported and placeholder cells have them: everyone else's come from their archive. `/hof cell placeholder <cell> none` takes the placeholder off. A player first archived after the season ended still gets a free cell, and admins are told which.
 
+The player doesn't need a Seasons record: anyone the server remembers can have a placeholder, by name or UUID, even if they last played before you installed Seasons. If their name isn't found, use their UUID.
+
+### A player who last played an earlier season
+
+Someone away since before you installed Seasons is archived into the season you recorded with `/season init` when they next log in. If what they carry is from an earlier one, say so first:
+
+```
+/season returning set Alex 1
+```
+
+`/season returning list` shows who is set, and `/season returning clear Alex` forgets it. It only works before they come back. A season without a gallery keeps the archive and draws nothing; `/hof curate Alex 1` opens it.
+
+## Alts
+
+Link a person's other accounts to their main one:
+
+```
+/season alt add AlexAlt Alex
+```
+
+An alt keeps its own items, archive, vault and pets, and follows the same rules as everyone. It gets no cell, awards, firsts or place on the leaderboards. Its archives open from the main account's cells, on the pages after the main's. If it already owns a cell, the command says which; `/hof cell unassign <cell>` frees it. `/season alt list` shows the links and `/season alt remove AlexAlt` undoes one. Seasons never guesses who is an alt.
+
 ## Why does a cell look like that?
 
 `/hof why <cell or player>` goes through everything drawing a cell needs and says which step is missing and what to run: no owner, not archived yet, no figure anchor, a block in the way, a chunk nobody has loaded. `/hof player <name>` lists a player's cells, archives and figures across seasons. `/hof cell render <cell>` draws one cell now.
