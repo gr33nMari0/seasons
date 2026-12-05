@@ -27,6 +27,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.6.2 Alts and returning players | Released as 1.6.2 (#61) | `m11-alts`; unit tests for alts, returning players, placeholders and ender chests in cells |
 | 1.7.0 Event night | Released as 1.7.0 (#66) | A99 to A101; see 1.7.0, below |
 | 1.8.0 What's coming | Released as 1.8.0 (#67) | A102, A103; see 1.8.0, below |
+| 1.8.1 Links for ops, dependencies | Released as 1.8.1 (plan in `docs/plans/patch-1.8.1-link-ops.md`) | A104 (`a104-link-ops-anytime`); unit: `LinkWhenTest`; Dependabot #62 to #65 applied with the verification metadata refreshed |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 

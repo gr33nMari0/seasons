@@ -53,6 +53,9 @@ permissions:
   seasons.link.op:
     description: Take Hall links whose access is op
     default: op
+  seasons.link.anytime:
+    description: Take any Hall link whatever its when (such as after-homecoming), unless it is --strict
+    default: op
   seasons.link.place:
     description: Place link signs from /hof link item
     default: op

@@ -497,6 +497,9 @@ public final class HallVisits {
       tell(player, refused.get());
       return;
     }
+    if (checks != LinkChecks.NONE && links().passedOnlyAsOp(player, link)) {
+      tell(player, "hof.link.ops-only");
+    }
     if (link.to().isEmpty()) {
       tell(player, "hof.link.nowhere");
       return;

@@ -10,8 +10,8 @@ The roadmap and one plan per milestone. Work follows `roadmap.md`'s order; a pla
 | [m9-design-overhaul.md](m9-design-overhaul.md) | 1.4.0 | Built: one design system for site, docs and dashboard |
 | [m10-rich-dashboard.md](m10-rich-dashboard.md) | 1.5.0 | Built: the rich dashboard and web operations |
 | [m11-setup-and-hall.md](m11-setup-and-hall.md) | 1.6.0 | Built: the setup wizard, zone tools, Hall and museum fixes |
-| [patch-1.8.1-link-ops.md](patch-1.8.1-link-ops.md) | 1.8.1 | **Next**: ops pass any link's `when`; Dependabot PRs resolved |
-| M12, in the roadmap | 1.9.0 | Outline: season recaps, history and export |
+| [patch-1.8.1-link-ops.md](patch-1.8.1-link-ops.md) | 1.8.1 | Built: ops pass any link's `when`; Dependabot PRs resolved |
+| M12, in the roadmap | 1.9.0 | **Next**, outline: season recaps, history and export |
 | [m13-votes-and-season-picker.md](m13-votes-and-season-picker.md) | 1.10.0 | Proposed: votes, events, and the season picker on BlueMap |
 | [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | Proposed: live galleries, cells that move, live displays |
 | M15, in the roadmap | 1.12.0 | Outline: reach |

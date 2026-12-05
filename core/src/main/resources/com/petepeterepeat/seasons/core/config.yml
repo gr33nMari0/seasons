@@ -163,6 +163,10 @@ hof:
   links:
     # /hof leave after a link to the Hall goes back to that link.
     returnToLink: true
+    # Ops, and holders of seasons.link.anytime, take any link whatever its when (such as
+    # after-homecoming), unless the link's when is --strict. Who may take it still applies, and so
+    # do locked zones.
+    opsSkipWhen: true
   # Players in creative mode build anywhere in the Hall, as holders of seasons.hof.bypass do.
   creativeBuilds: true
   # Players dropping and picking up items in the hub, to trade: never, after-homecoming or always.
