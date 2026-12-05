@@ -4,7 +4,7 @@ description: Keep a hand-built Hall of Fame exactly as it is as a legacy gallery
 art: chest
 audience: owners
 sidebar:
-  order: 2
+  order: 4
 ---
 
 If your server already has a hand-built Hall of Fame, such as cells with an armour stand wearing each player's gear and chests of the rest, you have two choices.

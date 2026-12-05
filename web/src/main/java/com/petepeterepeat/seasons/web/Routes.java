@@ -17,6 +17,7 @@ import com.petepeterepeat.seasons.api.PlayerProfile;
 import com.petepeterepeat.seasons.api.SeasonSummary;
 import com.petepeterepeat.seasons.api.SeasonView;
 import com.petepeterepeat.seasons.api.SeasonsApi;
+import com.petepeterepeat.seasons.api.UpcomingView;
 import com.petepeterepeat.seasons.api.WaypointView;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -549,12 +550,42 @@ final class Routes {
         JsonObject zone = new JsonObject();
         zone.addProperty("name", z.name());
         zone.addProperty("mode", z.mode());
+        z.dimension().ifPresent(v -> zone.addProperty("dimension", v));
+        z.group().ifPresent(v -> zone.addProperty("group", v));
+        z.afterUnlock().ifPresent(v -> zone.addProperty("afterUnlock", v));
+        z.opens().ifPresent(v -> zone.add("opens", upcoming(v)));
         zones.add(zone);
       }
       o.add("zones", zones);
+      // What's coming, as the game says it (1.8.0); the banner shows it.
+      JsonArray coming = new JsonArray();
+      if (sees("next", viewer)) {
+        for (UpcomingView u : s.upcoming()) {
+          coming.add(upcoming(u));
+        }
+      }
+      o.add("upcoming", coming);
     }
     o.addProperty("now", clock.instant().toString());
     return Reply.ok(o);
+  }
+
+  /** A moment coming, as the dashboard reads it. */
+  static JsonObject upcoming(UpcomingView u) {
+    JsonObject o = new JsonObject();
+    o.addProperty("kind", u.kind());
+    o.addProperty("target", u.target());
+    if (!u.name().isEmpty()) {
+      o.addProperty("name", u.name());
+    }
+    o.addProperty("when", u.when());
+    u.at().ifPresent(v -> o.addProperty("at", v.toString()));
+    u.from().ifPresent(v -> o.addProperty("from", v.toString()));
+    u.after().ifPresent(v -> o.addProperty("afterSeconds", v.toSeconds()));
+    if (u.players() > 0) {
+      o.addProperty("players", u.players());
+    }
+    return o;
   }
 
   private Reply online(Viewer viewer) {

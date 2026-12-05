@@ -4,7 +4,7 @@ description: "A gallery with no owners for one-off trophies and each season's dr
 art: egg
 audience: admins
 sidebar:
-  order: 7
+  order: 8
 ---
 
 A museum has no owners and no season, and each of its cells is a **plinth** that shows one item, display-only, forever. It's the home of one-off trophies, and of each season's dragon egg. Nothing becomes a museum on its own: you make each one.

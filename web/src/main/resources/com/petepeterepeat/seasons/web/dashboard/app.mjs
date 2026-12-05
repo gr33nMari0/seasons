@@ -14,6 +14,7 @@ import { helpPage, helpWidget } from './help.mjs'
 import * as L from './layout.mjs'
 import * as data from './data.mjs'
 import * as live from './live.mjs'
+import * as next from './next.mjs'
 import { openLogin } from './login.mjs'
 import * as pages from './pages.mjs'
 import { shareButton } from './share.mjs'
@@ -115,6 +116,7 @@ const app = {
 }
 
 let shown = []
+let bar = null
 let stream = null
 let wake = null
 let notice = null
@@ -271,6 +273,8 @@ async function render () {
   for (const w of shown) main.append(w.node)
   main.dataset.count = String(shown.length)
   liveRegion = el('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' })
+  // What's coming, along the top of every page but the editor (1.8.0).
+  bar = app.editing && r.page === 'home' ? null : next.banner(app)
   const editing = app.editing && r.page === 'home'
   replace(document.body,
     el('a', { class: 'skip', href: '#main' }, app.t('nav.skip')),
@@ -278,6 +282,7 @@ async function render () {
     notice,
     screen ? el('div', { class: 'notice rotate', data: { notice: 'rotate' } }, app.t('notice.rotate')) : null,
     editing ? editorBar(app, editorContext()) : null,
+    bar ? bar.node : null,
     main,
     liveRegion)
   if (items && (r.page === 'home' || screen)) applyPlacement(main, items)
@@ -293,7 +298,7 @@ async function render () {
   }
   if (screen) startWake()
   else stopWake()
-  await Promise.allSettled(shown.map((w) => w.refresh()))
+  await Promise.allSettled([...shown.map((w) => w.refresh()), bar ? bar.refresh() : null])
   document.body.dataset.ready = 'true'
 }
 
@@ -396,7 +401,7 @@ function stopWake () {
 }
 
 function event (type, data) {
-  if (type === 'join' || type === 'first' || type === 'dragon' || type === 'zone' || type === 'phase' || type === 'homecoming' || type === 'archived') {
+  if (['join', 'first', 'dragon', 'zone', 'phase', 'homecoming', 'archived', 'zone-open', 'countdown', 'decorating', 'egg'].includes(type)) {
     const text = live.feedLine(app, type, data)
     if (text) {
       app.feed.unshift({ type, at: data.at ?? new Date(app.clock.now()).toISOString(), text })
@@ -404,6 +409,8 @@ function event (type, data) {
     }
   }
   for (const w of shown) if (w.event) w.event(type, data)
+  if (bar) bar.event(type, data)
+  next.toast(app, type, data)
 }
 
 function startStream () {
@@ -439,7 +446,7 @@ async function catchUp () {
     await render()
     return
   }
-  if (!app.editing) await Promise.allSettled(shown.map((w) => w.refresh()))
+  if (!app.editing) await Promise.allSettled([...shown.map((w) => w.refresh()), bar ? bar.refresh() : null])
 }
 
 async function loggedIn () {
@@ -479,13 +486,20 @@ async function start () {
   startStream()
   await render()
   // Every second the countdowns; every refresh period everything else, and who this viewer is.
-  setInterval(() => { for (const w of shown) if (w.tick) w.tick() }, 1000)
+  setInterval(() => {
+    for (const w of shown) if (w.tick) w.tick()
+    if (bar) bar.tick()
+  }, 1000)
   let seconds = 0
   setInterval(() => {
     seconds += 10
     const period = app.config.refresh ?? 30
     if (seconds % period === 0) catchUp()
-    else if (!app.editing) for (const w of shown) if (w.every && seconds % w.every === 0) w.refresh()
+    else if (!app.editing) {
+      for (const w of shown) if (w.every && seconds % w.every === 0) w.refresh()
+      // What's coming, every ten seconds, so a change in game reaches the banner soon (1.8.0).
+      if (bar) bar.refresh()
+    }
   }, 10_000)
 }
 

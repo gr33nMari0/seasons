@@ -177,8 +177,15 @@ public final class ApiService {
             SeasonViews.of(
                 s,
                 zonesOnServer.get(),
-                config.get().season(s.season()).map(SeasonFile::homecoming)));
-    changes(seen, now, clock.instant()).forEach(events::publish);
+                config.get().season(s.season()).map(SeasonFile::homecoming),
+                upcomingOnServer.get()));
+    Map<String, String> names = new HashMap<>();
+    for (Zones.InForce zone : zonesOnServer.get()) {
+      names.put(zone.zone().id(), zone.zone().displayName());
+      zone.zone().group().ifPresent(g -> names.put(g, zone.zone().displayName()));
+    }
+    changes(seen, now, clock.instant(), id -> names.getOrDefault(id, id.replace('-', ' ')))
+        .forEach(events::publish);
     seen = now;
     Instant at = clock.instant();
     if (!at.isBefore(nextCatalogue)) {
@@ -242,6 +249,19 @@ public final class ApiService {
    */
   static List<SeasonsEvent> changes(
       Optional<SeasonState> before, Optional<SeasonState> after, Instant at) {
+    return changes(before, after, at, id -> id.replace('-', ' '));
+  }
+
+  /**
+   * The events between two looks at the season state.
+   *
+   * @param zoneName a zone's or group's name as players read it, by id
+   */
+  static List<SeasonsEvent> changes(
+      Optional<SeasonState> before,
+      Optional<SeasonState> after,
+      Instant at,
+      java.util.function.Function<String, String> zoneName) {
     if (after.isEmpty()) {
       return List.of();
     }
@@ -283,7 +303,61 @@ public final class ApiService {
           new SeasonsEvent.DragonSlain(
               k.at(), is.season(), k.slayer().map(p -> new PlayerName(p.uuid(), k.name()))));
     }
+    if (!sameSeason || before.isEmpty()) {
+      return out;
+    }
+    SeasonState was = before.get();
+    // Zones unlocked on their own, a group once (1.8).
+    Set<String> opened = new HashSet<>();
+    for (Map.Entry<String, Boolean> zone : is.zones().unlocked().entrySet()) {
+      if (zone.getValue()
+          && !Boolean.TRUE.equals(was.zones().unlocked().get(zone.getKey()))
+          && opened.add(zoneName.apply(zone.getKey()))) {
+        out.add(new SeasonsEvent.ZoneUnlocked(at, is.season(), zoneName.apply(zone.getKey())));
+      }
+    }
+    for (Map.Entry<String, com.petepeterepeat.seasons.core.season.ZoneState.Countdown> countdown :
+        is.zones().countdowns().entrySet()) {
+      if (!was.zones().countdowns().containsKey(countdown.getKey())) {
+        String target =
+            countdown.getKey().equals("homecoming")
+                ? "homecoming"
+                : zoneName.apply(countdown.getKey());
+        out.add(
+            new SeasonsEvent.CountdownStarted(
+                countdown.getValue().from(), is.season(), target, countdown.getValue().at()));
+      }
+    }
+    if (is.decorating().open() && !was.decorating().open()) {
+      out.add(
+          new SeasonsEvent.DecoratingOpened(is.decorating().openedAt().orElse(at), is.season()));
+    }
+    Optional<DragonState.Kill> wasKill = was.dragon().kill();
+    if (kill.isPresent()
+        && kill.get().slayer().isPresent()
+        && held(kill.get().egg())
+        && !wasKill.map(k -> held(k.egg())).orElse(false)) {
+      DragonState.Kill k = kill.get();
+      out.add(
+          new SeasonsEvent.EggHeld(
+              at, is.season(), new PlayerName(k.slayer().get().uuid(), k.name())));
+    }
     return out;
+  }
+
+  private static boolean held(DragonState.Egg egg) {
+    return egg == DragonState.Egg.RETURNED || egg == DragonState.Egg.GIVEN;
+  }
+
+  // What's coming (1.8.0)
+
+  private Supplier<List<com.petepeterepeat.seasons.core.zone.Upcoming.Moment>> upcomingOnServer =
+      List::of;
+
+  /** What is coming this season, read on the server thread with the rest of the snapshot. */
+  public void bindUpcoming(
+      Supplier<List<com.petepeterepeat.seasons.core.zone.Upcoming.Moment>> upcoming) {
+    this.upcomingOnServer = upcoming;
   }
 
   // Events from elsewhere in Seasons
@@ -503,6 +577,33 @@ public final class ApiService {
   }
 
   /**
+   * Everyone who played a season, alts left out, best first by {@code cells.rankBy}: {@code
+   * play-time}, {@code deaths}, {@code travelled}, {@code mob-kills} or a General-tab statistic id.
+   * Anything else ranks by play time. Players hidden from the leaderboards are ranked too; nothing
+   * shows the number behind their place.
+   */
+  public CompletableFuture<List<PlayerId>> ranking(int seasonNumber, String by) {
+    List<PlayerRecord> played =
+        players.all().stream()
+            .filter(r -> r.played(seasonNumber) && !excluded.test(r.id()))
+            .toList();
+    java.util.function.ToLongFunction<Map<String, Long>> measure = Boards.measure(by);
+    return statistics(played, List.of(seasonNumber))
+        .thenApply(stats ->
+            played.stream()
+                .sorted(
+                    java.util.Comparator.<PlayerRecord>comparingLong(r ->
+                            -measure.applyAsLong(
+                                stats.getOrDefault(new Key(r.id(), seasonNumber), Map.of())))
+                        .thenComparing(r ->
+                            java.util.Optional.ofNullable(r.seasons().get(seasonNumber))
+                                .map(PlayerRecord.SeasonPlay::firstSeen)
+                                .orElse(Instant.MAX)))
+                .map(PlayerRecord::id)
+                .toList());
+  }
+
+  /**
    * {@code /web privacy}: saved in the player's record on the server thread, which alone changes
    * records.
    */
@@ -659,15 +760,23 @@ public final class ApiService {
   /** A season's galleries as a floor plan: in blocks from each gallery's own corner. */
   public CompletableFuture<Optional<com.petepeterepeat.seasons.api.HallPlan>> hallPlan(
       int seasonNumber) {
+    com.petepeterepeat.seasons.core.hall.HallLayout hall = config.get().hall();
     return CompletableFuture.supplyAsync(
         () -> {
           List<Gallery> galleries = galleries(seasonNumber);
           if (galleries.isEmpty()) {
             return Optional.empty();
           }
-          return Optional.of(Plans.of(seasonNumber, galleries, this::name));
+          return Optional.of(Plans.of(seasonNumber, galleries, this::name, hall));
         },
         worker);
+  }
+
+  /** The whole Hall seen from above (since 1.8). */
+  public CompletableFuture<com.petepeterepeat.seasons.api.HallMap> hallMap() {
+    com.petepeterepeat.seasons.core.hall.HallLayout hall = config.get().hall();
+    List<Gallery> all = List.copyOf(config.get().allGalleries());
+    return CompletableFuture.supplyAsync(() -> Plans.map(all, this::name, hall), worker);
   }
 
   // Reference (Seasons API 1.3)

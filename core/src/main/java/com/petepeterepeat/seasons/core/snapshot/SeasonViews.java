@@ -2,15 +2,20 @@
 package com.petepeterepeat.seasons.core.snapshot;
 
 import com.petepeterepeat.seasons.api.SeasonView;
+import com.petepeterepeat.seasons.api.UpcomingView;
 import com.petepeterepeat.seasons.core.season.Phase;
 import com.petepeterepeat.seasons.core.season.SeasonState;
 import com.petepeterepeat.seasons.core.season.Stage;
 import com.petepeterepeat.seasons.core.zone.UnlockCondition;
+import com.petepeterepeat.seasons.core.zone.Upcoming;
 import com.petepeterepeat.seasons.core.zone.ZoneMode;
 import com.petepeterepeat.seasons.core.zone.Zones;
+import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /** The season state as Seasons API shows it. */
@@ -28,7 +33,34 @@ public final class SeasonViews {
    */
   public static SeasonView of(
       SeasonState state, List<Zones.InForce> zones, Optional<UnlockCondition> homecoming) {
+    return of(state, zones, homecoming, List.of());
+  }
+
+  /**
+   * The season state as Seasons API shows it, with what is coming (since 1.8): each locked zone
+   * says when it opens, and a Homecoming waiting a while after the dragon is planned.
+   */
+  public static SeasonView of(
+      SeasonState state,
+      List<Zones.InForce> zones,
+      Optional<UnlockCondition> homecoming,
+      List<Upcoming.Moment> upcoming) {
     Phase phase = state.phase();
+    Map<String, Upcoming.Moment> opens = new HashMap<>();
+    for (Upcoming.Moment m : upcoming) {
+      if (m.kind() == Upcoming.Kind.ZONE) {
+        opens.put(m.target(), m);
+      }
+    }
+    Optional<Instant> planned =
+        homecoming
+            .flatMap(
+                h -> ApiReference.plannedHomecoming(h, state.launchedAt(), state.homecomingAt()))
+            .or(() ->
+                upcoming.stream()
+                    .filter(m -> m.kind() == Upcoming.Kind.HOMECOMING && m.timed())
+                    .findFirst()
+                    .flatMap(Upcoming.Moment::at));
     return new SeasonView(
         state.season(),
         phase(phase),
@@ -38,10 +70,30 @@ public final class SeasonViews {
         state.launchedAt(),
         state.homecomingAt(),
         zones.stream()
-            .map(z -> new SeasonView.ZoneView(z.zone().displayName(), mode(z.now())))
+            .map(z ->
+                new SeasonView.ZoneView(
+                    z.zone().displayName(),
+                    mode(z.now()),
+                    Optional.of(z.zone().dimension()),
+                    z.zone().group(),
+                    Optional.of(mode(z.zone().afterUnlock())),
+                    Optional.ofNullable(opens.get(z.zone().region())).map(SeasonViews::view)))
             .toList(),
-        homecoming.flatMap(
-            h -> ApiReference.plannedHomecoming(h, state.launchedAt(), state.homecomingAt())));
+        planned,
+        upcoming.stream().map(SeasonViews::view).toList());
+  }
+
+  /** A moment coming, as Seasons API shows it. */
+  static UpcomingView view(Upcoming.Moment m) {
+    return new UpcomingView(
+        m.kind().name().toLowerCase(Locale.ROOT),
+        m.target(),
+        m.name(),
+        m.when().name().toLowerCase(Locale.ROOT).replace('_', '-'),
+        m.at(),
+        m.from(),
+        m.after(),
+        m.players());
   }
 
   /** The phase's name in the API. */

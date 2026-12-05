@@ -432,6 +432,26 @@ final class Web implements AutoCloseable {
             o.add("player", Routes.player(e.player()));
             yield "archived";
           }
+          case SeasonsEvent.ZoneUnlocked e -> {
+            o.addProperty("season", e.season());
+            o.addProperty("zone", e.zone());
+            yield "zone-open";
+          }
+          case SeasonsEvent.CountdownStarted e -> {
+            o.addProperty("season", e.season());
+            o.addProperty("target", e.target());
+            o.addProperty("endsAt", e.endsAt().toString());
+            yield "countdown";
+          }
+          case SeasonsEvent.DecoratingOpened e -> {
+            o.addProperty("season", e.season());
+            yield "decorating";
+          }
+          case SeasonsEvent.EggHeld e -> {
+            o.addProperty("season", e.season());
+            o.add("player", Routes.player(e.player()));
+            yield "egg";
+          }
         };
     o.addProperty("type", type);
     hub.publish("event-feed", type, o);

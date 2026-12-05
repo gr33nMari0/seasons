@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.core.snapshot;
 
+import com.petepeterepeat.seasons.api.HallMap;
 import com.petepeterepeat.seasons.api.HallPlan;
 import com.petepeterepeat.seasons.api.PlayerName;
 import com.petepeterepeat.seasons.core.hall.Bounds;
 import com.petepeterepeat.seasons.core.hall.Cell;
 import com.petepeterepeat.seasons.core.hall.Gallery;
+import com.petepeterepeat.seasons.core.hall.HallLayout;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,12 +23,86 @@ final class Plans {
   private Plans() {}
 
   static HallPlan of(int season, List<Gallery> galleries, Function<PlayerId, PlayerName> names) {
+    return of(season, galleries, names, HallLayout.NONE);
+  }
+
+  /**
+   * A season's plan, each wing placed relative to the hub's centre (or the Hall spawn without a
+   * hub) when the Hall has either, in the hub's dimension (since 1.8).
+   */
+  static HallPlan of(
+      int season, List<Gallery> galleries, Function<PlayerId, PlayerName> names, HallLayout hall) {
+    Optional<int[]> origin = origin(hall);
     List<HallPlan.Wing> wings = new ArrayList<>();
     for (Gallery gallery : galleries) {
+      wing(gallery, season, names, origin, hall.dimension()).ifPresent(wings::add);
+    }
+    return new HallPlan(season, wings, hub(hall, origin));
+  }
+
+  /** Every gallery and museum, oldest season first and museums last, relative to the hub. */
+  static HallMap map(
+      List<Gallery> galleries, Function<PlayerId, PlayerName> names, HallLayout hall) {
+    Optional<int[]> origin = origin(hall);
+    List<HallMap.Gallery> out = new ArrayList<>();
+    List<Gallery> sorted =
+        galleries.stream()
+            .sorted(
+                java.util.Comparator.<Gallery>comparingInt(
+                        g -> g.kind() == Gallery.Kind.MUSEUM ? 1 : 0)
+                    .thenComparingInt(Gallery::season)
+                    .thenComparing(Gallery::id))
+            .toList();
+    for (Gallery gallery : sorted) {
+      boolean museum = gallery.kind() == Gallery.Kind.MUSEUM;
+      wing(gallery, gallery.season(), names, origin, hall.dimension())
+          .ifPresent(w ->
+              out.add(
+                  new HallMap.Gallery(
+                      gallery.kind().name().toLowerCase(java.util.Locale.ROOT),
+                      museum
+                          ? java.util.OptionalInt.empty()
+                          : java.util.OptionalInt.of(gallery.season()),
+                      w)));
+    }
+    return new HallMap(hub(hall, origin), out);
+  }
+
+  /** The hub's centre, or the Hall spawn's block, as whole x and z. */
+  private static Optional<int[]> origin(HallLayout hall) {
+    if (hall.hub().isPresent()) {
+      Bounds b = hall.hub().get();
+      return Optional.of(
+          new int[] {
+            Math.floorDiv(b.minX() + b.maxX() + 1, 2), Math.floorDiv(b.minZ() + b.maxZ() + 1, 2)
+          });
+    }
+    return hall.spawn().map(p -> new int[] {p.blockX(), p.blockZ()});
+  }
+
+  private static Optional<HallPlan.Area> hub(HallLayout hall, Optional<int[]> origin) {
+    if (hall.hub().isEmpty() || origin.isEmpty()) {
+      return Optional.empty();
+    }
+    Bounds b = hall.hub().get();
+    return Optional.of(area(b, origin.get()));
+  }
+
+  private static HallPlan.Area area(Bounds b, int[] origin) {
+    return new HallPlan.Area(b.minX() - origin[0], b.minZ() - origin[1], width(b), depth(b));
+  }
+
+  private static Optional<HallPlan.Wing> wing(
+      Gallery gallery,
+      int season,
+      Function<PlayerId, PlayerName> names,
+      Optional<int[]> origin,
+      String hubDimension) {
+    {
       List<Bounds> cells = gallery.cells().stream().flatMap(c -> c.bounds().stream()).toList();
       Optional<Bounds> outline = gallery.bounds().or(() -> around(cells));
       if (outline.isEmpty()) {
-        continue;
+        return Optional.empty();
       }
       Bounds wing = outline.get();
       List<HallPlan.Tile> tiles = new ArrayList<>();
@@ -44,9 +120,11 @@ final class Plans {
         }
         tiles.add(new HallPlan.Tile(cell.id(), x, z, width, depth, cell.owner(season).map(names)));
       }
-      wings.add(new HallPlan.Wing(gallery.id(), width(wing), depth(wing), tiles));
+      // Placed only beside a hub in its own dimension: a museum elsewhere is drawn on its own.
+      Optional<HallPlan.Area> placed =
+          origin.filter(o -> wing.dimension().equals(hubDimension)).map(o -> area(wing, o));
+      return Optional.of(new HallPlan.Wing(gallery.id(), width(wing), depth(wing), tiles, placed));
     }
-    return new HallPlan(season, wings);
   }
 
   private static int width(Bounds b) {

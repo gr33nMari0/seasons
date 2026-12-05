@@ -4,7 +4,7 @@ description: "Lock old land until Homecoming with zones you draw: block, no-buil
 art: house
 audience: owners
 sidebar:
-  order: 4
+  order: 3
 ---
 
 Zones are how Seasons locks the old world. Seasons doesn't know where your old land is, so you draw it. **Until a zone covers a piece of land, nothing locks it:** links, `/tp`, walking and portals all get through.
@@ -95,27 +95,15 @@ Drafts are kept until the server restarts.
 
 ## Opening the End together
 
-Lock the End before the dragon fight, gather everyone at the portal, and open it with a countdown so you all jump in at once. Lock it while the season is still in its Frontier stage, before Homecoming.
+To lock the End before the dragon fight and open it for everyone at once with a countdown, draw a zone over the whole End from anywhere:
 
-1. Lock it from anywhere, before anyone goes in:
+```text
+/season zone add end y-above -64 --in the_end --now
+/season zone until end manual
+/season zone message end <gold>The End opens at 8pm. Meet at the portal!</gold>
+```
 
-   ```text
-   /season zone add end y-above -64 --in the_end --now
-   /season zone until end manual
-   /season zone message end <gold>The End opens at 8pm. Meet at the portal!</gold>
-   ```
-
-   Anyone already in the End is sent back. A portal into the End is refused with your message.
-2. When everyone is there:
-
-   ```text
-   /season unlock end --countdown 10s
-   ```
-
-   Everyone hears "The end opens in 10 seconds!", sees a boss bar and the last seconds as titles, then **Go!**
-3. Afterwards, `/season zone remove end`.
-
-Walk into the portal yourself to test it. Ops don't bypass zones; only `seasons.zone.bypass` does.
+Then `/season unlock end --countdown 10s` when everyone is there. The whole evening, from the lock to Homecoming and decorating, is in [Running an event night](/docs/guides/event-night/).
 
 ## Groups
 
@@ -129,7 +117,7 @@ Walk into the portal yourself to test it. Ops don't bypass zones; only `seasons.
 | `/season zone info <id>` | One zone in detail |
 | `/season zone mode <id> <mode>` | What it stops while locked |
 | `/season zone after <id> off\|no-build` | What it becomes after Homecoming |
-| `/season zone until <id> <condition>` | When it unlocks by itself: `manual`, `homecoming`, `dragon [15m]`, `date <time>`, `after <time>` or `players-in-end <n>` |
+| `/season zone until <id> <condition>` | When it unlocks by itself: see [Unlock conditions](/docs/reference/unlock-conditions/) |
 | `/season zone message <id> <text\|none>` | What a player kept out reads |
 | `/season zone add <id> … --in <dimension>` | Draw a zone in another dimension, or from the console |
 | `/season zone remove <id>` | Remove it |

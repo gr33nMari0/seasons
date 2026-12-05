@@ -4,6 +4,7 @@
 // widgets. Each is { node, refresh(), tick?(), event?(type, data) }; the page refreshes them on a
 // timer and passes on the feed's events.
 import { get } from './api.mjs'
+import { say, timed } from './next.mjs'
 import { parseCoordinate, toNether, toOverworld } from './convert.mjs'
 import { el, head, icon, px, replace } from './dom.mjs'
 import { barChart, ringChart, sparklineChart } from './charts.mjs'
@@ -64,10 +65,18 @@ export function season (app) {
     } else {
       lines.push(el('p', { class: 'phase' }, app.t(`phase.${data.phase}`)))
     }
+    const homecoming = (data.upcoming ?? []).find((m) => m.kind === 'homecoming')
     if (data.plannedHomecoming) {
       lines.push(el('p', {}, counter('season.homecoming-in', data.plannedHomecoming)))
     } else if (data.homecomingAt) {
       lines.push(el('p', {}, app.t('season.homecoming-came', { date: date(data.homecomingAt) })))
+    } else if (homecoming) {
+      // What Homecoming waits for, as the game says it, such as 15m after the dragon falls (1.8.0).
+      lines.push(el('p', {}, say(app, homecoming)))
+    }
+    const decorating = (data.upcoming ?? []).find((m) => m.kind === 'decorating')
+    if (decorating && (decorating.when === 'open' || decorating.when === 'homecoming' || timed(decorating))) {
+      lines.push(el('p', { class: 'quiet' }, timed(decorating) ? counter(null, decorating) : say(app, decorating)))
     }
     if (data.launchedAt) lines.push(el('p', { class: 'quiet' }, app.t('season.launched', { date: date(data.launchedAt) })))
     replace(body, el('p', { class: 'big' }, app.t('season.number', { season: data.season })), lines)
@@ -76,7 +85,8 @@ export function season (app) {
 
   function tick () {
     for (const c of counters) {
-      c.span.textContent = app.t(c.key, { time: countdown(app.clock.until(c.iso)) })
+      // A moment counts down in its own words; a key, in messages.yml's.
+      c.span.textContent = c.key === null ? say(app, c.iso) : app.t(c.key, { time: countdown(app.clock.until(c.iso)) })
     }
   }
 
@@ -94,7 +104,7 @@ export function season (app) {
     refresh,
     tick,
     event (type) {
-      if (type === 'phase' || type === 'homecoming') refresh()
+      if (['phase', 'homecoming', 'countdown', 'decorating', 'dragon', 'zone-open'].includes(type)) refresh()
     }
   }
 }
@@ -188,6 +198,10 @@ export function feedLine (app, type, d) {
     case 'phase': return app.t(`feed.phase-${d.phase}`, { season: d.season, next: d.season + 1 })
     case 'homecoming': return app.t('feed.homecoming', { season: d.season })
     case 'archived': return app.t('feed.archived', { name, season: d.season })
+    case 'zone-open': return app.t('feed.zone-open', { zone: d.zone })
+    case 'countdown': return d.target === 'homecoming' ? app.t('feed.homecoming-countdown') : app.t('feed.countdown', { zone: d.target })
+    case 'decorating': return app.t('feed.decorating', { season: d.season })
+    case 'egg': return app.t('feed.egg', { name, season: d.season })
     default: return null
   }
 }
@@ -328,9 +342,35 @@ export function links (app) {
 
 // Rules and zones
 
+/** A dimension in words, from its id. */
+function dimensionName (app, id) {
+  const key = { 'minecraft:overworld': 'rules.overworld', 'minecraft:the_nether': 'rules.nether', 'minecraft:the_end': 'rules.end' }[id]
+  return key ? app.t(key) : String(id ?? '').replace(/^minecraft:/, '').replace(/_/g, ' ')
+}
+
+/**
+ * Every zone in force (1.8.0): its name, where it is, what it stops now, what it becomes once
+ * unlocked, and when it unlocks in words, with a date and a live countdown when it has one; then
+ * Homecoming and the decorating window the same way. Never where a zone's edges are.
+ */
 export function rules (app) {
   const body = el('div', {})
   const node = card('rules', app.t('rules.title'), body)
+  const counters = []
+
+  function when (m) {
+    if (!m) return null
+    if (!timed(m)) return el('span', { class: 'opens' }, say(app, m))
+    const span = el('span', { class: 'opens count' }, say(app, m))
+    counters.push({ span, m })
+    return [span, ' ', el('time', { class: 'quiet', datetime: m.at }, say(app, m, { live: false }))]
+  }
+
+  /** Sooner first: counting down, then the rest. */
+  function order (m) {
+    if (!m) return Number.MAX_SAFE_INTEGER
+    return timed(m) ? new Date(m.at).getTime() : Number.MAX_SAFE_INTEGER - 1
+  }
 
   async function refresh () {
     const [s, l] = await Promise.all([
@@ -338,23 +378,46 @@ export function rules (app) {
       app.sees('links') ? get('/api/v1/links') : Promise.resolve({ status: 0 })
     ])
     if (s.status !== 200) return
-    const zones = s.json.zones ?? []
-    let homecoming
-    if (s.json.homecomingAt) homecoming = app.t('rules.homecoming-came')
-    else if (s.json.plannedHomecoming) homecoming = app.t('rules.homecoming-date', { date: date(s.json.plannedHomecoming) })
-    else homecoming = app.t('rules.homecoming-vote')
+    app.clock.sync(s.json.now)
+    counters.length = 0
+    const upcoming = s.json.upcoming ?? []
+    const zones = [...(s.json.zones ?? [])].sort((a, b) => order(a.opens) - order(b.opens) || a.name.localeCompare(b.name))
+    const homecoming = upcoming.find((m) => m.kind === 'homecoming')
+    const decorating = upcoming.find((m) => m.kind === 'decorating')
+    let homecomingLine = null
+    if (s.json.homecomingAt) homecomingLine = app.t('rules.homecoming-came')
+    else if (homecoming) homecomingLine = when(homecoming)
+    else if (s.json.plannedHomecoming) homecomingLine = app.t('rules.homecoming-date', { date: date(s.json.plannedHomecoming) })
     const ruleLinks = l.status === 200 ? l.json.links.filter((x) => /rule/i.test(x.label)) : []
     replace(body,
       zones.length === 0
         ? empty(app.t('rules.none'))
-        : el('ul', { class: 'zones' }, zones.map((z) => el('li', {},
-          el('span', { class: 'name' }, z.name), ' ',
-          el('span', { class: `mode mode-${z.mode}` }, app.t(`zone.${z.mode}`))))),
-      s.json.season === null ? null : el('p', {}, homecoming),
+        : el('ul', { class: 'zones' }, zones.map((z) => el('li', { class: 'zone', data: { mode: z.mode } },
+          el('div', { class: 'zone-head' },
+            el('span', { class: 'name' }, z.name),
+            el('span', { class: `mode mode-${z.mode}` }, app.t(`zone.${z.mode}`)),
+            z.dimension ? el('span', { class: 'badge' }, dimensionName(app, z.dimension)) : null),
+          z.opens
+            ? el('p', { class: 'zone-when' },
+              when(z.opens),
+              z.afterUnlock ? el('span', { class: 'quiet' }, ' · ', app.t(`rules.after-${z.afterUnlock}`)) : null)
+            : null))),
+      s.json.season === null
+        ? null
+        : el('dl', { class: 'season-rules' },
+          homecomingLine ? [el('dt', {}, app.t('rules.homecoming')), el('dd', {}, homecomingLine)] : null,
+          decorating ? [el('dt', {}, app.t('rules.decorating')), el('dd', {}, when(decorating))] : null),
       ruleLinks.map((x) => el('p', {}, el('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), x.label))))
   }
 
-  return { node, refresh }
+  return {
+    node,
+    refresh,
+    tick () { for (const c of counters) c.span.textContent = say(app, c.m) },
+    event (type) {
+      if (['phase', 'homecoming', 'zone-open', 'countdown', 'decorating', 'dragon'].includes(type)) refresh()
+    }
+  }
 }
 
 // Shared waypoints

@@ -5,7 +5,7 @@ art: map
 audience: owners
 since: 1.2.0
 sidebar:
-  order: 15
+  order: 16
 ---
 
 Seasons Web is a second, optional plugin that turns your server into a live dashboard for phones, tablets and second monitors: the season clock, who's online and where (never coordinates), the event feed, your map, leaderboards, profiles, the Hall of Fame and the museum, and a second-screen mode for a tablet on a stand. Players lay out their own dashboards, too.
@@ -45,7 +45,7 @@ The dashboard shows a one-time code, such as `K7QX-2M`; the player types `/web l
 
 | Level | Who | Sees by default |
 | --- | --- | --- |
-| Public | Anyone with the address, when `public: true` | The season clock, who's online and the area they're in, the event feed, the map, the Hall and museum, history, waypoints, links, the firsts board, the server at a glance, notices |
+| Public | Anyone with the address, when `public: true` | What's coming (the banner and its toasts), the season clock, who's online and the area they're in, the event feed, the map, the Hall and museum, history, waypoints, links, the firsts board, the server at a glance, notices |
 | Player | Logged in with `/web link` | Everything public, plus leaderboards, full profiles and archived gear as text, the biome explorer, checklists, My goals, My season, and others' counts |
 | Admin | Players with `seasons.web.admin` (nobody by default) | Server health, pending players, the audit log, the setup checklist |
 
@@ -66,6 +66,27 @@ visibility:
 ```
 
 Players can hide themselves from leaderboards with `/web privacy`.
+
+## What's coming
+
+A banner along the top of every page counts down to the next thing coming, such as "The end opens in 1h 42m" or "Homecoming in 12m 40s", with its date. When nothing has a time yet, it says what Homecoming waits for: "Homecoming 15m after the dragon falls". It never says "when an admin opens it". The second screen shows it too, in large type.
+
+When something comes, a toast says so for a few seconds: a zone opening, a countdown starting, Homecoming, decorating opening, the dragon slain, and who holds the egg. They are in the event feed as well.
+
+The **Rules and zones** widget lists each zone in force with where it is (Overworld, Nether or End), what it stops now, what it becomes once unlocked, and when it opens, with a live countdown when it has a time; then when Homecoming comes and when decorating opens. Zones' edges are never shown. The season clock and **Server at a glance** say the same about Homecoming and decorating.
+
+All of it follows what the plugin is set to: see [Unlock conditions](/docs/reference/unlock-conditions/) and [Decorating and cells](/docs/owners/decorating/). The banner and toasts have a visibility setting of their own, `next`, public by default:
+
+```yaml
+visibility:
+  next: players
+```
+
+## The Hall of Fame page
+
+The Hall of Fame page opens on the season being played (in the Intermission, the one that just ended), not a gallery built ahead for the next season; the tabs pick another.
+
+Above them, a **map of the whole Hall** shows the hub and every season's gallery and the museum where they stand relative to one another, north up; each gallery's cells are tiles, and clicking a gallery opens its plan. Each season's **floor plan** is turned to lie flat, its long side left to right with the end nearest the hub on the left, and a **Hub** marker shows which way the hub is. Only positions relative to the hub are sent, never where in the world the Hall is.
 
 ## Notices
 

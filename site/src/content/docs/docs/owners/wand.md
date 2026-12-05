@@ -4,7 +4,7 @@ description: Selecting boxes, placing anchors, making links anywhere, nudging fa
 art: shield
 audience: admins
 sidebar:
-  order: 9
+  order: 10
 ---
 
 `/hof wand` gives Hall admins the wand: a blaze rod marked as Seasons' own (`wand.item`), so a plain one does nothing. It does four jobs.

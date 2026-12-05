@@ -757,3 +757,73 @@ body.screen .head img.hat { left: -160px; }
 .plan-cell { fill: var(--surface); stroke: var(--border-soft); stroke-width: 1; }
 .plan-cell.owned { fill: var(--chart-1); fill-opacity: 0.35; stroke: var(--chart-1); }
 .plan-label { fill: var(--text); font: 700 12px var(--font-mono); }
+
+/* What's coming (1.8.0): the banner along the top, its toasts, and the rules' zone lines */
+
+.next-bar {
+  margin: 0 var(--gutter) var(--gutter);
+  padding: 8px 14px;
+  background: var(--surface);
+  border: var(--border-width) solid var(--accent);
+  box-shadow: var(--shadow-chip);
+}
+.next-bar[hidden] { display: none; }
+.next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.next-item { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; color: var(--text); font-weight: 600; }
+.next-item .px { color: var(--accent-text); }
+.next-text { font-variant-numeric: tabular-nums; }
+.next-date { font-weight: 400; font-size: 0.85em; }
+body.screen .next-bar { font-size: 1.4rem; }
+
+.toasts {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 2 * var(--gutter)));
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--accent);
+  box-shadow: var(--shadow-card);
+}
+.toast p { margin: 0; flex: 1; font-weight: 600; }
+.toast-close { width: 32px; height: 32px; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: toast-in var(--speed) ease-out; }
+}
+@keyframes toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.zones .zone { padding: 6px 0; border-bottom: 1px solid var(--border-soft); }
+.zones .zone:last-child { border-bottom: 0; }
+.zone-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.zone-head .badge { margin-left: 0; }
+.zone-when { margin: 2px 0 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.zone-when .opens { color: var(--text); }
+.zones .mode-block { color: var(--danger); }
+.zones .mode-no-build { color: var(--warning); }
+.zones .mode-off { color: var(--success); }
+.season-rules { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 10px 0 0; }
+.season-rules dt { font-weight: 700; color: var(--text); }
+.season-rules dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* The Hall's plans and map (1.8.0): the hub marked, and every gallery where it lies */
+
+.plan-hub-box { fill: var(--surface-2); stroke: var(--accent); stroke-width: 2; }
+.plan-hub-arrow { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 4; }
+.hall-map { margin: 0 0 14px; }
+.map-svg { display: block; width: 100%; max-height: 320px; }
+.map-hub { fill: var(--accent); fill-opacity: 0.25; stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map-wing { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map-wing.on { stroke: var(--accent); stroke-width: 3; }
+.map-cell { fill: var(--surface); stroke: var(--border-soft); stroke-width: 0.5; vector-effect: non-scaling-stroke; }
+.map-cell.owned { fill: var(--chart-1); fill-opacity: 0.35; }
+.map-label { fill: var(--text); font-family: var(--font-mono); font-weight: 700; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.hall-map a:hover .map-wing, .hall-map a:focus-visible .map-wing { stroke: var(--accent); }

@@ -103,4 +103,39 @@ class ApiEventsTest {
         .contains(
             new SeasonsEvent.DragonSlain(NOW, 3, Optional.of(new PlayerName(alex.uuid(), "Alex"))));
   }
+
+  /** A zone opening, a countdown, the decorating window and the egg's holder (1.8.0). */
+  @Test
+  void zonesCountdownsDecoratingAndTheEggAreEvents() {
+    SeasonState was = SeasonState.start(3, Stage.FRONTIER, Optional.of(NOW));
+    SeasonState is =
+        was.withZones(
+                was.zones()
+                    .with("the-end", true)
+                    .withCountdown(
+                        "homecoming",
+                        new com.petepeterepeat.seasons.core.season.ZoneState.Countdown(
+                            NOW, NOW.plusSeconds(30))))
+            .withDecorating(was.decorating().opened(NOW))
+            .withDragon(
+                was.dragon()
+                    .withKill(
+                        new DragonState.Kill(
+                            Optional.of(alex),
+                            "Alex",
+                            NOW,
+                            DragonState.Egg.GIVEN,
+                            Optional.empty(),
+                            Optional.empty())));
+    List<SeasonsEvent> events =
+        ApiService.changes(Optional.of(was), Optional.of(is), NOW, id -> id.replace('-', ' '));
+    assertThat(events)
+        .contains(
+            new SeasonsEvent.ZoneUnlocked(NOW, 3, "the end"),
+            new SeasonsEvent.CountdownStarted(NOW, 3, "homecoming", NOW.plusSeconds(30)),
+            new SeasonsEvent.DecoratingOpened(NOW, 3),
+            new SeasonsEvent.EggHeld(NOW, 3, new PlayerName(alex.uuid(), "Alex")));
+    // Looking again finds nothing new.
+    assertThat(ApiService.changes(Optional.of(is), Optional.of(is), NOW)).isEmpty();
+  }
 }

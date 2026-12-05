@@ -43,7 +43,8 @@ links: []
 # Who sees each widget or field: public, players (logged in), admins (seasons.web.admin, or the one
 # child of it for that widget, such as seasons.web.admin.audit for audit-log) or
 # hidden. Anything not listed keeps its default:
-#   season: public          online: public           online.dimension: public
+#   season: public          next: public             online: public
+#   online.dimension: public
 #   online.region: public   online.afk: public       event-feed: public
 #   map: public             hall: public             hall.gear: players
 #   museum: public          history: public          waypoints: public

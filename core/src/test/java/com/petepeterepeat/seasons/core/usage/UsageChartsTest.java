@@ -54,6 +54,7 @@ class UsageChartsTest {
     SeasonsConfig.Cells changed =
         new SeasonsConfig.Cells(
             assignment,
+            cells.rankBy(),
             cells.minPlaytime(),
             access,
             cells.containers(),

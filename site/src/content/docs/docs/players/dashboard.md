@@ -21,6 +21,12 @@ Go to the [connect page](/connect/) and type the address you play on, such as `p
 
 You stay logged in on that device for 30 days. `/web sessions` lists your devices; `/web logout` ends one, and `/web logout all` ends them all.
 
+## What's coming
+
+The banner along the top counts down to what's next: the End opening, Homecoming, decorating, the season's end. When it comes, a toast pops up in the corner. The **Rules and zones** widget lists every locked zone and when it opens.
+
+The **Hall of Fame** page opens on this season. A map of the whole Hall shows where each season's gallery is from the hub; each season's plan lies flat with the hub marked, so you can find your cell before you go.
+
 ## What to do next
 
 - **Biome explorer.** A tile for each biome Adventuring Time needs, grouped by climate and ticked when you've been there: "38 of 53 biomes · 15 to go". Choose **To go** to see only the ones left, and the **(i)** on a tile says where to find it. It also says how far the leader has got, without saying which biomes they've seen.
@@ -28,7 +34,7 @@ You stay logged in on that device for 30 days. `/web sessions` lists your device
 - **Season firsts.** Every first there is this season: claimed (who and when), up for grabs, and yours, with a count of how many are claimed. **Up for grabs** lists the ones nobody has, closest for you first. A first lights up the moment someone claims it.
 - **My goals.** Press **☆** on a biome, a checklist or a first to pin it. My goals lists your pins with how they're going, and ticks off each one once it's done or someone else claims it. Goals are kept in this browser only. **Copy a link with these goals** gives a link that adds them on another device.
 - **My season.** Your play time, distance, deaths and mobs killed, each with a line of how it went over the last week and what it was last season, plus your advancements, cell, firsts and awards so far.
-- **Server at a glance.** How many players were online over the last day or week, the busiest hours in your time, how far into the season you are, Homecoming, the dragon, and who reached the Nether and the End first.
+- **Server at a glance.** How many players were online over the last day or week, the busiest hours in your time, how far into the season you are, when Homecoming and decorating come, the dragon, and who reached the Nether and the End first.
 - **Notices.** What the admins have pinned, such as a rollover party.
 
 Your counts, how many biomes and advancements you have, are seen by other logged-in players, as the leaderboards are. Which biomes and which steps you have are yours alone: nobody else sees them but the admins.

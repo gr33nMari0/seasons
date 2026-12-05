@@ -3,7 +3,7 @@
 // opened again after 1 s, then 2, 4 and so on up to 30 s between tries, and `onOpen` is told each
 // time it opens, so the page can catch up on what it missed.
 
-export const TYPES = ['join', 'first', 'dragon', 'zone', 'phase', 'homecoming', 'archived']
+export const TYPES = ['join', 'first', 'dragon', 'zone', 'phase', 'homecoming', 'archived', 'zone-open', 'countdown', 'decorating', 'egg']
 
 /** The wait before try `n` (0 for the first retry): 1 s doubling, at most 30 s. */
 export function backoff (n) {

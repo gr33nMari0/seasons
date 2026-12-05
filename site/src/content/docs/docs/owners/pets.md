@@ -4,7 +4,7 @@ description: Registering tamed pets to travel to the next season's spawn, the li
 art: house
 audience: everyone
 sidebar:
-  order: 11
+  order: 12
 ---
 
 Players can bring tamed animals into the new season. Everything else alive stays in the old world.

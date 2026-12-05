@@ -4,7 +4,7 @@ description: Each player's season card, the awards at the end of a season, seaso
 art: firework
 audience: everyone
 sidebar:
-  order: 13
+  order: 14
 ---
 
 Seasons takes a snapshot of every player's vanilla statistics when a season starts and compares it when they're archived. The difference, plus advancements and the furthest block placed, becomes a season card, the awards and the season firsts.

@@ -4,6 +4,26 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-05
+
+### Added
+
+- `decorating.opens`: `before-end` (as before), `homecoming` or `manual`. With `homecoming`, the decorating window opens the moment Homecoming happens. Opening it, by itself or by command, now tells everyone in chat and on Discord.
+- `cells.assignment: ranked` and `cells.rankBy` (`play-time`): the best on the leaderboard gets the cell nearest the hub, the next best the next nearest.
+- What's coming, said the same way in game and on the dashboard: `/season info` and a line when players join say when Homecoming comes (such as "15 minutes after the dragon falls"), when decorating opens and when the season ends.
+- `/season status` warns while there aren't cells enough for everyone who played.
+- The dashboard's banner along the top counts down to the next thing coming, and toasts say when a zone opens, a countdown starts, Homecoming comes, decorating opens, the dragon dies and who holds the egg. Visibility key `next`.
+- The Rules and zones widget shows each zone's dimension, what it stops, what it becomes and when it opens, with a live countdown, then Homecoming and decorating.
+- A map of the whole Hall on the Hall of Fame page: the hub and every gallery and museum where they stand, each linking to its plan.
+- Seasons API 1.8: what's coming (`SeasonView.upcoming()`), each zone's details and when it opens, `hallMap()`, the hub's place in a hall plan, and the events `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened` and `EggHeld`. `GET /api/v1/hall/map`.
+- Docs: Decorating and cells, Running an event night, and Unlock conditions pages; the owners' pages in the order a season runs.
+
+### Fixed
+
+- The dashboard said "No Homecoming planned yet", and the rules "when the group votes", when Homecoming was set to come after the dragon or by any condition but a date.
+- A season's floor plan whose hallway runs north to south was drawn as a thin vertical strip; every plan now lies flat, the end nearest the hub on the left, with the hub marked.
+- The Hall of Fame page opened on the newest gallery, such as one built ahead for next season, instead of the season being played.
+
 ## [1.7.0] - 2026-12-05
 
 ### Added

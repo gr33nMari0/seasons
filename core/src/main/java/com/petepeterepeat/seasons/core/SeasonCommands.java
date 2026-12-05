@@ -313,6 +313,10 @@ final class SeasonCommands {
     state.ifPresent(current -> playerStatus(source, messages, current));
     if (state.isPresent()) {
       services.dragon().status().forEach(source::reply);
+      int shortOf = services.hall().cellsShort(state.get().season());
+      if (shortOf > 0 && !state.get().decorating().open()) {
+        source.reply(messages.get("status.cells-short", "count", Integer.toString(shortOf)));
+      }
       services
           .zones()
           .countdowns()
@@ -381,6 +385,15 @@ final class SeasonCommands {
                   messages.get("info.cell", "cell", ref.cell().id(), "gallery", ref.gallery().id()))
               .orElseGet(() -> messages.get("info.no-cell")));
       archiveStatus(source.player().get(), current).ifPresent(source::reply);
+    }
+    // What's coming, as the join message and the dashboard say it (1.8.0).
+    List<com.petepeterepeat.seasons.core.zone.Upcoming.Moment> coming =
+        services.zones().upcoming().stream()
+            .filter(m -> m.kind() != com.petepeterepeat.seasons.core.zone.Upcoming.Kind.END)
+            .toList();
+    if (!coming.isEmpty()) {
+      source.reply(messages.get("coming.header"));
+      coming.forEach(m -> source.reply(services.zones().say(m)));
     }
   }
 
@@ -630,6 +643,9 @@ final class SeasonCommands {
                           season(),
                           "count",
                           Integer.toString(opened.owners())));
+      case HallService.OpenResult.Ranking ranking ->
+          source.reply(
+              messages().get("decorate.opened-ranking", "season", season(), "by", ranking.by()));
       case HallService.OpenResult.Refused refused ->
           source.reply(messages().get(refused.messageKey(), "season", season()));
     }

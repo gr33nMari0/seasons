@@ -63,6 +63,8 @@ final class Visibility {
   static {
     Map<String, Level> d = new LinkedHashMap<>();
     d.put("season", Level.PUBLIC);
+    // The banner of what's coming along the top, and its toasts (1.8.0).
+    d.put("next", Level.PUBLIC);
     d.put("online", Level.PUBLIC);
     d.put("online.dimension", Level.PUBLIC);
     d.put("online.region", Level.PUBLIC);

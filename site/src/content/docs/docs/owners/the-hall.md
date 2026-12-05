@@ -4,7 +4,7 @@ description: The hub, galleries and cells, how cells are given out, how visitors
 art: trophy
 audience: owners
 sidebar:
-  order: 5
+  order: 6
 ---
 
 The Hall is a **hub** with **galleries** leading off it; galleries hold **cells**, and cells hold typed [anchors](/docs/owners/anchors/). Seasons draws each player's displays at those anchors from their archive, so it works with any build: a hub with wings, a castle, a row of plinths in a field.
@@ -58,19 +58,7 @@ Mistakes are fixed in place: `/hof cell swap`, `move`, `rename`, `redefine` and 
 
 ## Who gets which cell
 
-`cells.assignment` decides, when the decorating window opens:
-
-| Mode | How |
-| --- | --- |
-| `random` (default) | Everyone who played gets a random free cell, and is told which. Anyone who first plays later gets one at their next login. |
-| `claim` | Players pick a free cell with `/hof claim` during the window. |
-| `ordered` | The free cells in the order they were tagged, by name or first join. |
-| `manual` | Admins assign every cell with `/hof cell assign <cell> <player>`. |
-
-- Any play time earns a cell (`cells.minPlaytime`, default 0).
-- `/hof cell assign` before the window opens keeps those cells out of the draw, such as cells near the hub for your leaders.
-- Two players swap cells by agreement: both run `/hof swap <player>` within 60 seconds.
-- With no free cell left, a player is archived without displays and admins are alerted. `/season end --dry-run` warns about a shortfall in advance.
+Cells are handed out when the decorating window opens: at random, ranked by the leaderboard with the best nearest the hub, claimed by players, in the order they were tagged, or by hand. See [Decorating and cells](/docs/owners/decorating/#who-gets-which-cell).
 
 ## Getting into cells
 
@@ -86,13 +74,7 @@ Nobody is ever teleported out of a cell: a gate waits until its cell and doorway
 
 ## Decorating
 
-- During the window, owners are in survival inside their own cell and decorate with their own blocks.
-- An owner can't break a wall, floor or roof that their cell's bounds take in (`cells.protectShell`); see [Select the inside of a cell](#select-the-inside-of-a-cell-not-its-walls).
-- Containers are allowed as decoration: chests, barrels, shulker boxes and decorated pots (`cells.containers`). Only the owner opens them while decorating; anyone else sees a view-only copy. Owners can't place hoppers, droppers, dispensers, crafters or ender chests.
-- Cells lock when the season ends, before anyone is archived. Whatever was placed becomes protected Hall, and every container opens as a view-only copy from then on, so items left in one are on display forever. A stash gains nothing.
-- After archiving, owners get `decorating.afterArchive` (15 minutes) to arrange their cell around their new figure.
-- **The cell kit.** An owner standing in their cell runs `/hof kit` for a wand that works in that cell alone. Right-click a block to put the figure, plaque, archive or entry there; left-click one to pick it up, sneak and scroll to turn it. They see their figure as it will stand, in what they wear now, and nobody else does. They can't remove an anchor, put one outside the cell or touch its gate, and no item ever moves. The kit is taken back when they leave the cell or it locks.
-- **What every cell needs.** `cells.requiredAnchors` (figure, archive, plaque and entry) lists what owners are reminded of: when the window opens, on the action bar while something is missing, and 5 minutes before the cell locks. An owner with an award or a first needs a trophy anchor too. Whatever a template or an admin placed already counts.
+Owners decorate their own cell in survival while the decorating window is open, with `/hof kit` to place their figure, plaque, archive and entry, and their cell locks when the season ends. See [Decorating and cells](/docs/owners/decorating/).
 
 ## Protection
 

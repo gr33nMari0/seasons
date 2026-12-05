@@ -918,9 +918,79 @@ public final class Zones implements ZoneGuard, Milestones {
           "season " + state().map(SeasonState::season).orElse(0),
           "ok",
           "every zone to its after-unlock mode");
-      service.afterSave(this::celebrate);
+      service.afterSave(() -> {
+        celebrate();
+        onHomecoming.run();
+      });
     }
     return transition;
+  }
+
+  private Runnable onHomecoming = () -> {};
+
+  /** Told once Homecoming is on disk, after the celebration: the decorating window may open. */
+  public void onHomecoming(Runnable listener) {
+    this.onHomecoming = listener;
+  }
+
+  // What's coming (1.8.0)
+
+  /** Everything coming this season, soonest first: none between seasons. */
+  public List<Upcoming.Moment> upcoming() {
+    Optional<SeasonState> current = state();
+    if (current.isEmpty()) {
+      return List.of();
+    }
+    SeasonState s = current.get();
+    return Upcoming.soonestFirst(
+        Upcoming.of(
+            s, config.get().season(s.season()), config.get().config(), map().zones(), facts(s)));
+  }
+
+  /**
+   * What's coming, as lines a player reads: the season's end, Homecoming and the decorating window,
+   * and with {@code zones} every locked zone too.
+   */
+  public List<Message> nextLines(boolean zones) {
+    List<Message> lines = new ArrayList<>();
+    for (Upcoming.Moment moment : upcoming()) {
+      if (moment.kind() == Upcoming.Kind.ZONE && !zones) {
+        continue;
+      }
+      lines.add(say(moment));
+    }
+    return lines;
+  }
+
+  /** One moment, as a player reads it. */
+  public Message say(Upcoming.Moment moment) {
+    Messages messages = config.get().messages();
+    String key =
+        "coming."
+            + moment.kind().name().toLowerCase(Locale.ROOT)
+            + "."
+            + moment.when().name().toLowerCase(Locale.ROOT).replace('_', '-');
+    String time =
+        moment.at().map(at -> HumanTime.time(at.atZone(ZoneId.systemDefault()))).orElse("");
+    String left =
+        moment.at().map(at -> HumanTime.clock(Duration.between(clock.instant(), at))).orElse("");
+    String after =
+        moment.after().map(d -> d.isZero() ? "" : HumanTime.duration(messages, d)).orElse("");
+    if (moment.when() == Upcoming.When.DRAGON && after.isEmpty()) {
+      key = key + "-now";
+    }
+    return messages.get(
+        key,
+        "name",
+        moment.name(),
+        "time",
+        time,
+        "left",
+        left,
+        "after",
+        after,
+        "players",
+        Integer.toString(moment.players()));
   }
 
   private void celebrate() {

@@ -10,6 +10,7 @@ import { el, replace } from './dom.mjs'
 import { date, duration, group, time } from './format.mjs'
 import { GOALS_KEY, fromShareCode, merge, parseGoals, pinned, serialiseGoals, shareCode, state, toggle } from './goals.mjs'
 import { card, empty, link, scrolling } from './live.mjs'
+import { say } from './next.mjs'
 import { tipped } from './tooltip.mjs'
 
 const TIME = 'minecraft:adventure/adventuring_time'
@@ -403,7 +404,15 @@ export function serverGlance (app) {
       const now = Date.parse(s.json.now)
       if (s.json.launchedAt) facts.push(app.t('glance.days-in', { days: Math.max(0, Math.floor((now - Date.parse(s.json.launchedAt)) / 86_400_000)) }))
       if (s.json.plannedEnd) facts.push(app.t('glance.days-left', { days: Math.max(0, Math.ceil((Date.parse(s.json.plannedEnd) - now) / 86_400_000)) }))
-      facts.push(s.json.homecomingAt ? app.t('glance.homecoming-came', { date: date(s.json.homecomingAt) }) : s.json.plannedHomecoming ? app.t('glance.homecoming-planned', { date: date(s.json.plannedHomecoming) }) : app.t('glance.homecoming-none'))
+      // Homecoming as the game says it: when it came, the date it's planned for, or what it waits
+      // for, such as 15m after the dragon falls; "not planned" only when an admin opens it (1.8.0).
+      const homecoming = (s.json.upcoming ?? []).find((m) => m.kind === 'homecoming')
+      if (s.json.homecomingAt) facts.push(app.t('glance.homecoming-came', { date: date(s.json.homecomingAt) }))
+      else if (s.json.plannedHomecoming) facts.push(app.t('glance.homecoming-planned', { date: date(s.json.plannedHomecoming) }))
+      else if (homecoming && homecoming.when !== 'manual') facts.push(say(app, homecoming, { live: false }))
+      else facts.push(app.t('glance.homecoming-none'))
+      const decorating = (s.json.upcoming ?? []).find((m) => m.kind === 'decorating')
+      if (decorating && decorating.when !== 'manual' && decorating.when !== 'before-end') facts.push(say(app, decorating, { live: false }))
     }
     if (board.status === 200) {
       const first = (key) => board.json.claimed.find((f) => f.key === key)

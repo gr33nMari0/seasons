@@ -4,7 +4,7 @@ description: Prune the End's untouched outer islands with MCA Selector so cities
 art: egg
 audience: owners
 sidebar:
-  order: 1
+  order: 3
 ---
 
 Seasons never trims or regenerates chunks, and the End has no zones: its main island is shared every season. To bring back end cities and elytras for a new season, delete the outer-island chunks nobody really used, with [MCA Selector](https://github.com/Querz/mcaselector), while the server is stopped. The game regenerates them as players explore.

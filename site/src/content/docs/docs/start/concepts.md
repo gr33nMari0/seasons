@@ -21,7 +21,7 @@ Seasons runs a season format on one world that never resets. Every rule follows 
 ## A season, start to finish
 
 1. **Frontier.** Everyone starts at a fresh spawn far out in unexplored land. The old world is locked and ender chests are sealed.
-2. **Open.** When the group votes for it, an admin runs `/season unlock homecoming`. The whole world opens: old bases, chests and items are playable again.
+2. **Open.** Homecoming: when an admin runs `/season unlock homecoming`, or by itself on a date or a while after the dragon falls (see [Unlock conditions](/docs/reference/unlock-conditions/)). The whole world opens: old bases, chests and items are playable again.
 3. **Ending.** The group votes to end; an admin sets a date at least a week out. Reminders count down to it. At a live event, `/season end` starts a countdown, then archives everyone online into their cell.
 4. **Intermission.** Everyone wakes up in the Hall. Awards and season firsts are announced. Anyone who was offline is archived when they next log in.
 5. **Launch.** `/season launch` sends everyone, with their registered pets, to the new spawn. The next season begins in its Frontier stage.

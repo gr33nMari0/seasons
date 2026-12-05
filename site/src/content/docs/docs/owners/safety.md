@@ -4,7 +4,7 @@ description: "How Seasons makes sure every item exists exactly once: the journal
 art: shield
 audience: owners
 sidebar:
-  order: 16
+  order: 17
 ---
 
 Seasons moves a lot of items: everyone's gear at the end of a season, ender chests into vaults, withdrawals, museum items, curation. It is built so that **a crash at any moment leaves every item exactly once**: archived or still carried, never both and never lost.

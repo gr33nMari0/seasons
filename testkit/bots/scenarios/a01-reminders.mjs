@@ -27,7 +27,8 @@ export default {
       const post = await discord.waitFor(reminder, 15 * SECOND)
       assert(JSON.stringify(post.allowed_mentions) === '{"parse":[]}', `the ${label} post allows no mentions`)
     }
-    const posted = discord.posts.map((p) => p.content)
+    // The decorating window opens 7 days before the end and is posted too (1.8.0); A20 covers it.
+    const posted = discord.posts.map((p) => p.content).filter((c) => !c.startsWith('Decorating is open!'))
     assert(posted.length === REMINDERS.length, `one post per reminder, got ${JSON.stringify(posted)}`)
 
     // The planned time passes with autoEnd false: no countdown, no archiving, still Active.
@@ -36,6 +37,6 @@ export default {
     await ctx.sync(admin, [player], 20)
     assert(ctx.bossBars(player).length === 0, `no countdown boss bar, saw ${ctx.bossBars(player)}`)
     await ctx.command(player, '/season info', /^Phase: Active, Open stage$/)
-    assert(discord.posts.length === REMINDERS.length, 'nothing more was posted at the planned time')
+    assert(discord.posts.filter((p) => !p.content.startsWith('Decorating is open!')).length === REMINDERS.length, 'nothing more was posted at the planned time')
   }
 }

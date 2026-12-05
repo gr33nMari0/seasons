@@ -5,7 +5,7 @@ art: map
 audience: admins
 since: 1.3.0
 sidebar:
-  order: 8
+  order: 9
 ---
 
 A **link** is one destination with any number of **triggers**: blocks players click or stand on, areas they walk or fly through, and floating text they click. Seasons takes over the click, so a button sends no redstone and no command blocks are needed.

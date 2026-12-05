@@ -746,3 +746,12 @@ Readings 412 to 418.
 | A101: the status line before the kill, and who holds the egg after it | `a37-dragon-egg.mjs` (widened); unit: `DragonTest` (the flag cleared again when the End comes back with it, left set after the kill) |
 | Past seasons' firsts filling their egg plinths; an older trophy's season and credit | unit: `MuseumTest` |
 | The end credits reset with the other resets, or kept | unit: `ArchivingTest` |
+
+## 1.8.0: what's coming, decorating at Homecoming, ranked cells and the Hall map (branch `feat/whats-next-1.8.0`)
+
+Readings 419 to 426.
+
+| Scenario | Test |
+| --- | --- |
+| A102: Homecoming after the dragon brings decorating, cells ranked by deaths with the best nearest the hub | `a102-decorating-at-homecoming.mjs`; unit: `RankedCellsTest` (by play time, by another measure, with Homecoming, a shortfall in status), `UpcomingTest` |
+| A103: the banner, the Rules and zones widget, the glance and a toast in a browser; the Hall page on the season being played, its plan flat with the hub, under the Hall map | `a103-dashboard-coming.mjs`; JS: `next.test.mjs` (words for every moment, the banner's pick, toasts, turning a plan); unit: `ApiEventsTest` (the new events) |
