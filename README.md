@@ -68,7 +68,8 @@ Next, in order ([full roadmap](docs/plans/roadmap.md)):
 4. **The live Hall**: live galleries during a season, cells that move, podiums and leaderboards in game.
 5. **Reach**: PlaceholderAPI, LuckPerms contexts, more map plugins, translations.
 6. **The admin web console** (2.0): links, zones and setup from the dashboard.
-7. **Platforms and formats**: new drops, Folia, Fabric, Geyser, and a new world each season.
+7. **Platforms**: new drops, Folia, Fabric, Geyser.
+8. **Worlds** (3.0, long term): move on to a new world with the Hall and everyone's history, realms, an optional SeasonsMultiverse, and a new world each season.
 
 ## Project documents
 

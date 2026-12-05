@@ -2,7 +2,7 @@
 
 Status: **approved**, 2026-11-27; **reordered** 2026-12-05 by the owner (see "Renumbered"). Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
 
-Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` (next); `docs/plans/m13-votes-and-season-picker.md`, `docs/plans/m14-live-hall.md` and `docs/plans/m16-admin-web-console.md`. M12, M15 and M17 are outlined here and get a full plan when they are next.
+Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` (next); `docs/plans/m13-votes-and-season-picker.md`, `docs/plans/m14-live-hall.md`, `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M12, M15 and M17 are outlined here and get a full plan when they are next.
 
 ## Renumbered (2026-12-05)
 
@@ -12,7 +12,7 @@ The owner reordered the roadmap and merged milestones that belong together:
 - The per-player season recap comes next, then in-game votes, then the live Hall.
 - The web link manager joins the admin web console.
 - Live galleries, cells that move and live displays are one milestone.
-- Platforms and other season formats are one architectural track at the end.
+- Platforms are a track of their own; other season formats join M18, worlds.
 
 Documents written before this date (the M10 and M11 plans, `docs/progress.md`, `docs/questions.md`) use the old numbers:
 
@@ -24,7 +24,8 @@ Documents written before this date (the M10 and M11 plans, `docs/progress.md`, `
 | (new) | **M14** | The live Hall: live galleries, cells that move, live displays |
 | M14 | M15 | Reach |
 | M15, and the new link manager | M16 | Admin web console, with the link manager and drawing zones on the map |
-| M16 and M17 | M17 | Platforms and other season formats |
+| M16 | M17 | Platforms |
+| M17's format research, and moving worlds (new) | M18 | Worlds: moving to a new world, realms, SeasonsMultiverse, a new world each season, networks |
 
 ## Where Seasons is today (1.8.0)
 
@@ -88,7 +89,8 @@ Each milestone should move at least one of these forward and must not set back t
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
 | M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
-| M17 | ongoing, research | Platforms and other season formats: drops, Folia, Fabric, Geyser, a new world each season, networks | 4 |
+| M17 | ongoing | Platforms: new drops, Folia, Fabric, NeoForge, Geyser | 4 |
+| M18 | 3.0.0 (long term) | Worlds: moving to a new world with the Hall and everyone's history, realms, data apart from worlds, SeasonsMultiverse; a new world each season and networks | 3, 4, 1 |
 | Track | every release | Maintenance: drops, dependencies, performance, security review | 5, 3 |
 
 The order puts **player value (M10)** and **setup pain (M11)** first. Those are what decide whether a new server keeps Seasons. M16 is late on purpose: web writes are the biggest security change since v1, and M11's wizard works without them.
@@ -102,7 +104,8 @@ The order puts **player value (M10)** and **setup pain (M11)** first. Those are 
 - **The larger architectural changes come last:**
   - reach (M15), which touches many integrations;
   - the admin console (M16), the first web writes and a major version;
-  - platforms and formats (M17), which change what Seasons runs on or assumes.
+  - platforms (M17), which change what Seasons runs on;
+  - worlds (M18), the longest-term: moving to a new world with the Hall and everyone's history, which changes what Seasons assumes.
 
 The link manager lives in M16. Its paste-a-code mode needs no web writes and could come forward on its own if wanted, but it belongs with the rest of the console.
 
@@ -182,21 +185,29 @@ See `docs/plans/m16-admin-web-console.md`.
   - Hall and live-Hall controls.
 - **A major version,** because the spec's "read-only in v1" decision ends here. It needs its own threat model in `docs/security-review.md`.
 
-### M17: Platforms and other season formats (ongoing, research)
+### M17: Platforms (ongoing)
 
-Everything that changes what Seasons runs on, or what it assumes about a server, in one architectural track.
-
-**Platforms (ongoing):**
 - **Every drop**: a version bump, the full scenario suite, and a release within a week of Paper. Automate the drop check with nightly runs against Paper's newest builds.
 - **Folia**, if servers ask: the region-thread model touches every world change.
 - **Fabric, then NeoForge** adapters, per the spec, when a real server asks.
 - **Geyser**, after checking how mannequins and the archive view look to Bedrock players.
 
-**Other season formats (research):** these would make Seasons fit many more servers, but each is a new product decision.
-- **A new world each season.** Many SMPs reset to a fresh world. Seasons would archive into the Hall (in a persistent hub world), keep old worlds visitable and read-only or unlockable, and carry pets across. The archive, Hall and web layers are reused; zones become "old worlds".
-- **Networks** (Velocity): the Hall on a lobby server, seasons on a survival server, and one shared store.
+### M18: Worlds (3.0.0, long term)
 
-A research spike first: what would change in the spec, and is the demand real? The data source is bStats plus the Hangar and Modrinth comments.
+See `docs/plans/m18-worlds.md`. When the world grows too big or the group wants a fresh map, move on to a new world without starting Seasons over.
+
+- **Seasons' data moves out of the world folder** (`plugins/Seasons/data/`), with a one-time migration.
+- **Seasons are played in realms:** an overworld with its Nether and End. Zones, spawns and the dragon belong to a realm.
+- **The Hall can live in any world.**
+- **`/season world move`, at a rollover:**
+  - the old realm is kept visitable read-only, reachable by link only, or archived;
+  - the Hall stays and is bridged by links, or is copied block for block (M14's journalled moves);
+  - new galleries go to the new world or the Hall;
+  - records, archives, cards, firsts, awards, the museum and vaults all come along.
+- **Seasons bundles** export and import the same between servers.
+- **SeasonsMultiverse,** an optional add-on, fits it all to Multiverse: worlds, destinations for portals, and Multiverse-Inventories groups, so archiving takes the right inventory.
+- **The former M17 research moves here,** as presets on the same model: a new world every season, and networks.
+- **A research spike first,** ending in a written proposal, because it changes the spec's core premise: one persistent world becomes one persistent world at a time, with the Hall and everyone's history forever.
 
 ### Continuous maintenance track
 
@@ -226,7 +237,8 @@ What would make Seasons easier to use, more useful, or fit more servers. Each on
 | English only | Excludes many communities | M15 |
 | No API events | Other plugins can't react to Seasons | Largely done in 1.8.0; the rest in M15 |
 | Dashboard can't change anything | Fine for players. Admins juggle chat commands | M16 (commands to paste, then opt-in writes) |
-| A fresh world each season isn't supported | Probably the most common "season" style | M17 (decision) |
+| A fresh world each season isn't supported | Probably the most common "season" style | M18 (decision) |
+| No way to move on from a world that has grown too big | Seasons would have to start over, losing the Hall and everyone's history | M18 |
 | **Licence vs. "commercial"** | Many SMPs take donations or sell ranks. It's unclear whether that's "commercial use" under PolyForm Noncommercial, and the doubt may stop adoption | **Decision for the owner**: state a position in the FAQ, for example "donations that cover hosting are fine". Get legal advice if needed |
 | No demo | People can't try the dashboard before installing | M10 (a demo dashboard on the site with sample data) |
 | No practice world | Admins learn on their live world | M11 (sandbox) |
@@ -254,7 +266,7 @@ The owner made the first four decisions on 2026-11-26. On 2026-11-27 the owner d
 | Default Hall preset | Friendly for new installs |
 | Sandbox | Built from the owner's Hall, exported as structure templates with names, skins and signs removed |
 | Vision and principles | As written: trust before features, in game as the authority until M16, privacy by default. These follow the spec's design principles 2 to 4 |
-| Order | Replaced 2026-12-05 by the owner: 1.8.1 (the op fix and Dependabot) at once, then recaps (M12), votes (M13), the live Hall (M14), reach (M15), the admin console with the link manager (M16), and platforms and formats (M17). Cheap reach items from M15 (PlaceholderAPI, translations of `messages.yml`) may still come forward into any release that has room, since they touch no spec decision. M16 stays late, because web writes are the largest security change since v1 |
-| Formats (M17) | A research spike only, after M15, ending in a written proposal. Nothing is built for it without the owner's go-ahead, since a new world each season changes the spec's core premise (one persistent world) |
+| Order | Replaced 2026-12-05 by the owner: 1.8.1 (the op fix and Dependabot) at once, then recaps (M12), votes (M13), the live Hall (M14), reach (M15), the admin console with the link manager (M16), platforms (M17), and, long term, worlds (M18). Cheap reach items from M15 (PlaceholderAPI, translations of `messages.yml`) may still come forward into any release that has room, since they touch no spec decision. M16 stays late, because web writes are the largest security change since v1 |
+| Formats (M18) | A research spike only, after M17, ending in a written proposal. Nothing is built for it without the owner's go-ahead, since a new world each season changes the spec's core premise (one persistent world) |
 | Licence position | Proposed FAQ wording: "Running Seasons on your server is noncommercial use even if players donate or buy cosmetic ranks to cover costs. Selling Seasons, selling access to its features, or bundling it in a paid product or hosting plan needs a commercial licence." Peter is the licensor, so he can grant this reading in writing. Before it is published, a quick legal check is worth having. Until then it stays in this plan and isn't on the site |
 | Next rollover | No date, so 1.4.1 is treated as urgent and comes first |

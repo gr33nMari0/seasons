@@ -16,6 +16,7 @@ The roadmap and one plan per milestone. Work follows `roadmap.md`'s order; a pla
 | [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | Proposed: live galleries, cells that move, live displays |
 | M15, in the roadmap | 1.12.0 | Outline: reach |
 | [m16-admin-web-console.md](m16-admin-web-console.md) | 2.0.0 | Proposed: the admin web console, with the link manager |
-| M17, in the roadmap | ongoing | Outline: platforms and other season formats |
+| M17, in the roadmap | ongoing | Outline: platforms |
+| [m18-worlds.md](m18-worlds.md) | 3.0.0 | Proposed, long term: moving to a new world, realms, SeasonsMultiverse |
 
 1.7.0 and 1.8.0 were built without a separate plan; what they built is in `docs/progress.md`, and their readings are 412 to 426 in `docs/questions.md`.
