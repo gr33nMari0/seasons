@@ -1,0 +1,21 @@
+# Plans
+
+The roadmap and one plan per milestone. Work follows `roadmap.md`'s order; a plan's spec amendments go into `docs/spec.md` once the owner approves it. Plans written before 2026-12-05 use the milestone numbers of their day: see "Renumbered" in the roadmap.
+
+| Plan | Release | Status |
+| --- | --- | --- |
+| [roadmap.md](roadmap.md) | | Vision, pillars, principles and every milestone in order |
+| [m7-dashboard.md](m7-dashboard.md) | 1.2.0 | Built: Seasons Web's dashboard and connect page |
+| [m8-reliable-links.md](m8-reliable-links.md) | 1.3.0 | Built: links from anything to anywhere |
+| [m9-design-overhaul.md](m9-design-overhaul.md) | 1.4.0 | Built: one design system for site, docs and dashboard |
+| [m10-rich-dashboard.md](m10-rich-dashboard.md) | 1.5.0 | Built: the rich dashboard and web operations |
+| [m11-setup-and-hall.md](m11-setup-and-hall.md) | 1.6.0 | Built: the setup wizard, zone tools, Hall and museum fixes |
+| [patch-1.8.1-link-ops.md](patch-1.8.1-link-ops.md) | 1.8.1 | **Next**: ops pass any link's `when`; Dependabot PRs resolved |
+| M12, in the roadmap | 1.9.0 | Outline: season recaps, history and export |
+| [m13-votes-and-season-picker.md](m13-votes-and-season-picker.md) | 1.10.0 | Proposed: votes, events, and the season picker on BlueMap |
+| [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | Proposed: live galleries, cells that move, live displays |
+| M15, in the roadmap | 1.12.0 | Outline: reach |
+| [m16-admin-web-console.md](m16-admin-web-console.md) | 2.0.0 | Proposed: the admin web console, with the link manager |
+| M17, in the roadmap | ongoing | Outline: platforms and other season formats |
+
+1.7.0 and 1.8.0 were built without a separate plan; what they built is in `docs/progress.md`, and their readings are 412 to 426 in `docs/questions.md`.

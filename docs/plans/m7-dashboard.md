@@ -1,5 +1,7 @@
 # M7 part 2 Dashboard and connect page: plan
 
+Status: **built**, released as 1.2.0 (#36, #37).
+
 Branch `m7-dashboard`, from `main` at `70960bb` (1.2.0-SNAPSHOT, M7 part 1, #36, merged). Nothing here is built yet. Once the owner agrees the plan, slice 1's first commit writes the readings below into `docs/questions.md`, numbered straight after the last entry on `main` when it lands (302 today; `docs/plans/m8-reliable-links.md` also claims 303 on, so whichever branch merges second renumbers its own).
 
 With this part A48 passes in full and M7's two scenarios (A48, A49) are done, so M7 is done.

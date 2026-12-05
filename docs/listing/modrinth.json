@@ -1,7 +1,7 @@
 {
   "project": {
     "title": "Seasons",
-    "description": "Run your server in seasons on one world that never resets. Gear goes into a Hall of Fame, everyone restarts at a fresh spawn, and the old world unlocks at Homecoming.",
+    "description": "Run your Minecraft server in seasons on one world that never resets: a Hall of Fame for every season, fresh spawns, and a locked old world that reopens at Homecoming.",
     "categories": ["management", "game-mechanics", "social"],
     "additional_categories": ["utility"],
     "client_side": "unsupported",
@@ -35,7 +35,7 @@
     {
       "file": "docs/images/gallery-3-old-world.png",
       "title": "The old world waits",
-      "description": "Zones lock old seasons' land until the group votes for Homecoming, while the new spawn is far out in unexplored land.",
+      "description": "Zones lock old seasons' land until Homecoming, by command, on a date or after the dragon, while the new spawn is far out in unexplored land.",
       "featured": false
     },
     {

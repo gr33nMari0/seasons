@@ -1,6 +1,8 @@
 # Seasons — specification
 
-Nov 17, 2026 · @Peter Woodhead
+Nov 17, 2026 · @Peter Woodhead · updated Dec 5, 2026, for 1.8.0
+
+This is the design, and the source of truth for every rule, setting and command. What's built is in `docs/progress.md`, what comes next in `docs/plans/roadmap.md`, and the user docs in `site/`.
 
 ## Summary
 
@@ -1920,8 +1922,9 @@ Season 3 needs M0 to M3. The rest can follow during the season. Each milestone i
 12. **M9 Design overhaul.** One design system for the public site, the docs and the dashboard; full public docs; finding a dashboard from the game address; rich previews; customisable layouts (plan in `docs/plans/m9-design-overhaul.md`). Released as 1.4.0.
 13. **M10 Rich dashboard and web operations** (plan in `docs/plans/m10-rich-dashboard.md`, for 1.5.0). The biome explorer and checklists for multi-step advancements, the firsts board, goals kept in the browser, history charts, a map that fills its card, scrollable widgets, finer admin permissions, `/web reload`, `/web check` and `/web upgrade`, and DNS and hosting guides that start without Cloudflare.
 14. **M11 Setup wizard, zone tools, Hall and museum fixes** (plan in `docs/plans/m11-setup-and-hall.md`, for 1.6.0, with the Hall fixes first in 1.4.1). A Setup phase with a wizard, checkpoints and rollback, presets, and safe import of past seasons. Polygon zones, union and difference zones, zone groups, drafts and drawing tools. A configurable interaction policy and item exchange in the Hall, protected cell shells, placeholder figures for late returners, `/hof why`, owner-placed figures and anchors, and text that doesn't clip. Museums by command, with `/museum` to visit them. A practice world. Released as 1.6.0; drawing zones on the dashboard's map moved to M15.
-15. **M12 and beyond** (outline in `docs/plans/roadmap.md`). M12: votes, events and notifications. M13: season recaps, history and export. M14: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations, API events). M15: the admin web console. M16: platforms. M17: research into other season formats.
-16. **Later: Seasons Adapters.** Fabric, then NeoForge, when a real server asks, each passing the same scenario suite. Bedrock players through Geyser if TheRanch wants them, after checking how mannequins and the archive view look to them.
+15. **Between M11 and M12: 1.7.0 and 1.8.0.** Unlock countdowns, Homecoming after the dragon, End events, past seasons' firsts and the egg-flag fix (1.7.0); what's coming in game and on the dashboard, decorating at Homecoming, ranked cells and the Hall map (1.8.0).
+16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12**: season recaps, history and export. **M13**: votes, events, notifications and the season picker, a seed-safe shared map on BlueMap for choosing the next spawn (`docs/plans/m13-votes-and-season-picker.md`). **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15**: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations). **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms and other season formats.
+17. **Later: Seasons Adapters.** Fabric, then NeoForge, when a real server asks, each passing the same scenario suite. Bedrock players through Geyser if TheRanch wants them, after checking how mannequins and the archive view look to them.
 
 **Open decisions**
 

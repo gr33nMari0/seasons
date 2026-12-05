@@ -1,6 +1,7 @@
 # Seasons: instructions for coding agents
 - docs/spec.md is the source of truth. Don't change a decision in it. If something is ambiguous, take the safest reading, note it in docs/questions.md, and carry on.
-- Build milestone by milestone, M0 to M7. A milestone is done when its acceptance scenarios pass in CI.
+- Where things are: the design in docs/spec.md; the order of work in docs/plans/roadmap.md, with a plan per milestone in docs/plans/ (patch-*.md and m*.md); what each release built in docs/progress.md; readings of the spec in docs/questions.md; user-facing docs in site/. Read the roadmap and the next milestone's plan before starting work.
+- Build in the roadmap's order: a patch or milestone at a time, from its approved plan. A milestone is done when its acceptance scenarios pass in CI. A plan's spec amendments go into docs/spec.md when the owner approves the plan.
 - Branch per milestone or feature, small commits with conventional messages, a pull request into main. Never push to main directly.
 - Commands: ./gradlew build, ./gradlew scenarioTest, ./gradlew :adapters:paper:runServer.
 - While working, run the unit tests and only the scenarios you touch (./gradlew scenarioTest -Pscenarios=<name>,<prefix>-*). Run the full suite once in the background before pushing. Don't wait for CI after pushing.

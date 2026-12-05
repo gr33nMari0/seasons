@@ -1,6 +1,6 @@
 # M9: Dashboard and docs design overhaul
 
-Status: **draft for review**. No code is written until this is approved. Ships in **1.4.0**.
+Status: **built**, released as 1.4.0 (#42, #43, #44).
 
 M9 rebuilds three things on one design system:
 
