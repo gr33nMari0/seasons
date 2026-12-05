@@ -2,7 +2,7 @@
 
 Status: **approved**, 2026-11-27; **reordered** 2026-12-05 by the owner (see "Renumbered"). Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
 
-Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` (next); `docs/plans/m14-live-hall.md` and `docs/plans/m16-admin-web-console.md`. M12, M13, M15 and M17 are outlined here and get a full plan when they are next.
+Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` (next); `docs/plans/m13-votes-and-season-picker.md`, `docs/plans/m14-live-hall.md` and `docs/plans/m16-admin-web-console.md`. M12, M15 and M17 are outlined here and get a full plan when they are next.
 
 ## Renumbered (2026-12-05)
 
@@ -20,7 +20,7 @@ Documents written before this date (the M10 and M11 plans, `docs/progress.md`, `
 | --- | --- | --- |
 | (new) | **1.8.1** | Ops pass any link's `when`; Dependabot PRs resolved |
 | M13 | **M12** | Season recaps, history and export |
-| M12 | **M13** | Votes, events and notifications |
+| M12, and the new season picker | **M13** | Votes, events, notifications and the season picker |
 | (new) | **M14** | The live Hall: live galleries, cells that move, live displays |
 | M14 | M15 | Reach |
 | M15, and the new link manager | M16 | Admin web console, with the link manager and drawing zones on the map |
@@ -84,7 +84,7 @@ Each milestone should move at least one of these forward and must not set back t
 | (none) | 1.7.0, 1.8.0 | Event night, what's coming, decorating at Homecoming, ranked cells, the Hall map (done) | 2, 1 |
 | **Patch** | 1.8.1 | Ops pass any link's `when`; every Dependabot PR resolved (ASAP) | 1, 5 |
 | **M12** | 1.9.0 | Season recaps, history and export | 2 |
-| **M13** | 1.10.0 | Votes, events and notifications | 2, 1 |
+| **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) | 2, 1, 3 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
 | M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
@@ -97,7 +97,7 @@ The order puts **player value (M10)** and **setup pain (M11)** first. Those are 
 
 - **1.8.1** is a patch, not a milestone: it fixes what hurts now (ops refused a link's `when`) and clears the Dependabot backlog, so each milestone after starts clean.
 - **The recap (M12)** comes first because a season's end is the moment players are most engaged, and a recap they can share is the best word-of-mouth for a server.
-- **Votes (M13)** next: the format runs on group votes, and they still happen on Discord.
+- **Votes and the season picker (M13)** next: the format runs on group votes, which still happen on Discord, and picking the next spawn should be a social event that sets up the new season by itself.
 - **The live Hall (M14)** makes the Hall worth visiting during a season. Its parts share one renderer, so they're one milestone.
 - **The larger architectural changes come last:**
   - reach (M15), which touches many integrations;
@@ -129,15 +129,18 @@ The next rollover's date isn't fixed, so the patch is treated as urgent: it's th
 - **History views.** Every past season side by side, records across seasons, and a player's career across seasons.
 - **Data export.** A player can download their own archive as JSON or text; admins can export the whole season. This is also a backup of record.
 
-### M13: Votes, events and notifications (1.10.0)
+### M13: Votes, events and the season picker (1.10.0)
 
-The spec decides that the group votes on most things: the end date, Homecoming and the spawn. Today those votes happen outside Seasons.
+See `docs/plans/m13-votes-and-season-picker.md`.
 
-- `/season vote` with kinds `end`, `homecoming`, `spawn` (on the candidates, with BlueMap previews) and `custom`. Each vote has a quorum, a deadline and anonymous or open ballots. Results appear on the dashboard, and the admin still acts by hand (the spec's manual end is kept). A passed vote can *offer* the command to the admin, never run it.
-- An **events calendar** in `web.yml` (rollover party, build contest), shown on the dashboard, with an `.ics` feed and in-game reminders.
-- **Scheduled announcements**, the reminder system generalised to any message.
-- **Dashboard notifications.** The dashboard becomes an installable PWA with opt-in Web Push: "season ends in 1 hour", "Homecoming!", "you claimed a first", built on 1.8.0's what's-coming model and events. VAPID keys go in `secrets.yml`, and push signing uses the JDK only (ADR needed).
-- **Deeper Discord.** Optional Discord login for the dashboard (the spec says "may come later") and vote posts with results.
+- **The season picker** is its centrepiece: choosing the next season's spawn as a social event. A seed-safe map like Chunkbase, drawn on the server:
+  - past seasons' land in red, good land in green, and the strongholds marked;
+  - a verdict for any spot ("Good start", "Too close to Season 2", "Stronghold 7,200 blocks away"), warnings only, never blocks.
+  Players pin and vote from their own phones while a moderator streams the presenter view on Discord, Jackbox-style; in-game commands and Discord posts work too. The winner becomes the spawn on an admin's confirmation in game, with the season's old-world zones drafted for them.
+- **The seed is a secret:** detected from the world or set in `secrets.yml` (which detection never overwrites), and never sent to a browser, a log or Discord. That's why Chunkbase, which needs the seed in the browser, isn't used.
+- **Votes:** `/season vote` with kinds `end`, `homecoming`, `spawn` (the picker) and `custom`, with a quorum, a deadline and anonymous or open ballots. A passed vote offers its command to the admin, never runs it.
+- **Events and notifications:** an events calendar with an `.ics` feed, scheduled announcements, Web Push from an installable dashboard (an ADR is needed), and Discord vote posts and login.
+- **Pins and ballots are the dashboard's first writes,** limited to a player's own choices. World changes stay in game until M16.
 
 ### M14: The live Hall (1.11.0)
 
@@ -204,6 +207,7 @@ What would make Seasons easier to use, more useful, or fit more servers. Each on
 | Cells can't be rearranged without rebuilding them | Reordering by rank, or fixing a layout, means hand work | M14 |
 | No leaderboards or podiums in the game itself | The Hall is where players go; the numbers are only on the web | M14 |
 | No in-game voting, though the format runs on group votes | Saves a Discord poll every time and keeps the record | M13 |
+| Choosing the next spawn means an admin flying out to candidates and a Discord poll | The season's start should be an event, not a chore, and the seed must stay secret | M13 (the season picker) |
 | No notifications | Players miss Homecoming and the end countdown | M13 (the dashboard's banner and toasts arrived in 1.8.0) |
 | No season recap or shareable history | Recaps are the best word-of-mouth for a server and for Seasons | M12 |
 | No PlaceholderAPI or LuckPerms contexts | Common on SMPs. Scoreboards and tab lists want the countdown | M15 |
