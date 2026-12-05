@@ -1,6 +1,6 @@
 # 1.8.1: ops pass any link's `when`, and dependencies brought up to date (patch plan)
 
-Status: **proposed**, 2026-12-05. An ASAP patch, before M12. Pillars: 1 (effortless operation).
+Status: **built**, released as 1.8.1. An ASAP patch, before M12. Pillars: 1 (effortless operation).
 
 ## The problem
 

@@ -4,6 +4,16 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-05
+
+### Fixed
+
+- An op was refused a link whose `when` wasn't met yet, such as `after-homecoming` before Homecoming, though they may take it: admins couldn't walk their own links to test them. Ops, and holders of the new `seasons.link.anytime`, now take any link whatever its `when`, and are told when players can't yet. `/hof link when <link> <condition> --strict` makes ops wait too, and `hof.links.opsSkipWhen: false` brings back the old behaviour. Who may take a link, and locked land, still apply.
+
+### Dependencies
+
+- Error Prone 2.53.0, MockBukkit 4.126.1, Spotless 8.12.0 and the Gradle wrapper 9.9.3 (Dependabot #62 to #65), with the dependency verification metadata refreshed.
+
 ## [1.8.0] - 2026-12-05
 
 ### Added
