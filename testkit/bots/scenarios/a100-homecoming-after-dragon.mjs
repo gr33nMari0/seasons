@@ -7,7 +7,7 @@ import { FLOOR } from '../lib/hall.mjs'
 import { box, launchFrontier, waitForTitle, zoneList } from '../lib/zones.mjs'
 
 export default {
-  name: 'ev-dragon-homecoming',
+  name: 'a100-homecoming-after-dragon',
   async run (ctx) {
     const admin = await ctx.admin()
     const pat = await ctx.join('Pat')

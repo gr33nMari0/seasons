@@ -10,7 +10,7 @@ const PORTAL = { x: SPAWN.x + 12, y: FLOOR, z: SPAWN.z }
 const AWAY = { x: SPAWN.x + 6, y: FLOOR, z: SPAWN.z }
 
 export default {
-  name: 'ev-end-unlock',
+  name: 'a99-end-unlock',
   async run (ctx) {
     const admin = await ctx.admin()
     const pat = await ctx.join('Pat')

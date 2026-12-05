@@ -1804,9 +1804,9 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A93. `hall.yml`'s copied links survive Hall edits for the previous Seasons; a change made to them there is reported and can be imported, undone or forgotten; the 1.2 commands reply as before; `seasons.admin.hof` alone runs link commands.
 - A94. Every anchor nearby, a link's trigger and landing and a point have outlines and labels for an admin holding the wand, none for a visitor; the action bar says what the wand cell has and lacks.
 - A95. An anchor is picked up from the wand's menu, turned and put down inside its cell, as one undoable edit; another cell or outside is refused; anchors are listed, moved and removed one of several by number.
-- A96. The End, locked with a zone drawn from the overworld (`--in the_end`), refuses a real end portal with the zone's own message; `/season unlock end --countdown 5s` shows the broadcast, the bar and the last seconds, then "Go!", and the same portal leads in (1.7.0).
-- A97. With `homecoming.unlock: { dragonKilled: 1m }`, the dragon's death announces the wait and shows a bar while the old world stays locked; Homecoming comes by itself when the minute is up (1.7.0).
-- A98. Before the season's first kill, `/season status` says the next kill drops an egg; after it, a broadcast and a Discord post say the slayer holds the egg (1.7.0).
+- A99. The End, locked with a zone drawn from the overworld (`--in the_end`), refuses a real end portal with the zone's own message; `/season unlock end --countdown 5s` shows the broadcast, the bar and the last seconds, then "Go!", and the same portal leads in (1.7.0).
+- A100. With `homecoming.unlock: { dragonKilled: 1m }`, the dragon's death announces the wait and shows a bar while the old world stays locked; Homecoming comes by itself when the minute is up (1.7.0).
+- A101. Before the season's first kill, `/season status` says the next kill drops an egg; after it, a broadcast and a Discord post say the slayer holds the egg (1.7.0).
 
 **Performance**
 
