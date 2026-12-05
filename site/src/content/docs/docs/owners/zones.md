@@ -45,7 +45,7 @@ Only holders of `seasons.zone.bypass` ignore zones. **Nobody has it by default, 
 3. In the Nether, do the same at an eighth of the radius, up to y 127 so the roof stays open: `/season zone add old-nether cylinder <radius/8> --max-y 127`.
 4. Keep the next season's spawn outside every zone. Seasons refuses a spawn set inside one; leave a margin of 2,000 blocks or more.
 
-Once confirmed, new zones are `block` until Homecoming and `off` after it, so that is usually all you need. The End has no zones: its main island is shared every season. To freshen the outer End, see [Regenerating the End](/docs/guides/end-regeneration/).
+Once confirmed, new zones are `block` until Homecoming and `off` after it, so that is usually all you need. The End normally has no zones: its main island is shared every season. To freshen the outer End, see [Regenerating the End](/docs/guides/end-regeneration/); to open it for everyone at once, see [Opening the End together](#opening-the-end-together).
 
 ## Shapes
 
@@ -93,6 +93,30 @@ Drafts are kept until the server restarts.
 
 `/season zone code shore` gives a code to click and copy; `/season zone paste shore <code>` drafts it, on this server or another. A code that was cut short is refused.
 
+## Opening the End together
+
+Lock the End before the dragon fight, gather everyone at the portal, and open it with a countdown so you all jump in at once. Lock it while the season is still in its Frontier stage, before Homecoming.
+
+1. Lock it from anywhere, before anyone goes in:
+
+   ```text
+   /season zone add end y-above -64 --in the_end --now
+   /season zone until end manual
+   /season zone message end <gold>The End opens at 8pm. Meet at the portal!</gold>
+   ```
+
+   Anyone already in the End is sent back. A portal into the End is refused with your message.
+2. When everyone is there:
+
+   ```text
+   /season unlock end --countdown 10s
+   ```
+
+   Everyone hears "The end opens in 10 seconds!", sees a boss bar and the last seconds as titles, then **Go!**
+3. Afterwards, `/season zone remove end`.
+
+Walk into the portal yourself to test it. Ops don't bypass zones; only `seasons.zone.bypass` does.
+
 ## Groups
 
 `/season zone group east-town old-town` puts a zone in a group. `/season unlock old-town` and `/season lock old-town` then change the whole group at once, with one announcement; entering any of its zones is announced as one place; and BlueMap shows them all under the group's name. `/season zone group east-town none` takes it out.
@@ -105,8 +129,12 @@ Drafts are kept until the server restarts.
 | `/season zone info <id>` | One zone in detail |
 | `/season zone mode <id> <mode>` | What it stops while locked |
 | `/season zone after <id> off\|no-build` | What it becomes after Homecoming |
+| `/season zone until <id> <condition>` | When it unlocks by itself: `manual`, `homecoming`, `dragon [15m]`, `date <time>`, `after <time>` or `players-in-end <n>` |
+| `/season zone message <id> <text\|none>` | What a player kept out reads |
+| `/season zone add <id> … --in <dimension>` | Draw a zone in another dimension, or from the console |
 | `/season zone remove <id>` | Remove it |
 | `/season unlock <id>` / `/season lock <id>` | Unlock or relock one zone by hand |
+| `/season unlock <id> --countdown 10s` | Unlock after a countdown everyone sees; `--now` skips it, `--cancel` stops it |
 | `/season unlock homecoming` | Unlock every zone at once (see [Homecoming](/docs/owners/homecoming/)) |
 
 With BlueMap installed, locked zones show as areas on your map, and as no-build areas after Homecoming where that applies.

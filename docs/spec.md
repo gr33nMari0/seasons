@@ -6,7 +6,7 @@ Nov 17, 2026 · @Peter Woodhead
 
 **Seasons** is a server-side Paper plugin that runs a season format on one persistent Minecraft world, and players install nothing. When the group votes to end a season, an admin sets a date at least a week out and ends it by hand at a live event. Seasons then archives everything each player carries into their own Hall of Fame cell: a mannequin wearing their gear in that season's skin, a view-only chest of the rest, and a season card with their stats, advancement count, firsts and awards. It resets XP, advancements and beds, seals ender chests into a vault, and at launch moves everyone, with their registered pets, to a fresh spawn 16,000 to 23,000 blocks out in land nobody has explored.
 
-Nothing in the old world is wiped. Until the group votes for Homecoming, the old world is locked: nobody can enter old seasons' land, change it or take anything from it, and ender chests stay sealed. Homecoming unlocks the whole world at once, so old bases, chests and items are all playable again and megaprojects carry on. Everywhere else there is no distance limit on exploring. Along the way Seasons gives each season's dragon slayer a new egg with a fanfare, keeps a museum, announces season firsts, posts to Discord, publishes markers to a public BlueMap, and lets players visit the Hall from any bed and come back safely. Settings are YAML, editable by hand or in-game. Every item move is journalled, so crashes and game updates lose nothing.
+Nothing in the old world is wiped. Until Homecoming (at TheRanch, 15 minutes after the season's dragon is killed), the old world is locked: nobody can enter old seasons' land, change it or take anything from it, and ender chests stay sealed. Homecoming unlocks the whole world at once, so old bases, chests and items are all playable again and megaprojects carry on. Everywhere else there is no distance limit on exploring. Along the way Seasons gives each season's dragon slayer a new egg with a fanfare, keeps a museum, announces season firsts, posts to Discord, publishes markers to a public BlueMap, and lets players visit the Hall from any bed and come back safely. Settings are YAML, editable by hand or in-game. Every item move is journalled, so crashes and game updates lose nothing.
 
 **Products**
 
@@ -105,7 +105,7 @@ Every rule in this spec follows from four scopes. What you carry becomes a troph
 | Phase | Where the server is in the lifecycle: Active, Ending or Intermission. Launch is the instant switch back to Active. |
 | Stage | Within Active: Frontier (old world locked, ender chests sealed), then Open (after Homecoming). |
 | Planned end | The time reminders count down to. The season ends when an admin runs `/season end`. |
-| Homecoming | The moment the old world opens for everyone: vaults unseal and every zone switches to its after-Homecoming mode. At TheRanch, when the group votes for it. |
+| Homecoming | The moment the old world opens for everyone: vaults unseal and every zone switches to its after-Homecoming mode. At TheRanch, 15 minutes after the season's dragon is killed, or earlier by command. |
 | Rollover | Season end, then Intermission, then Launch. |
 | Archive | The stored record of a player's gear, advancements and stats for one season. It can never be withdrawn. |
 | Display | What the world shows of an archive: figure, trophies, plaque, archive view. Rebuilt from the archive at any time. |
@@ -138,7 +138,7 @@ The top row is server-wide and moves only on an admin's command. The bottom row 
 
 | Phase | What happens | Ends when |
 | --- | --- | --- |
-| Active: Frontier stage | Play from the new spawn anywhere outside the old world, which is locked; ender chests are sealed | An admin runs `/season unlock homecoming` after the group votes |
+| Active: Frontier stage | Play from the new spawn anywhere outside the old world, which is locked; ender chests are sealed | Homecoming's condition comes true (TheRanch: 15 minutes after the dragon dies), or an admin runs `/season unlock homecoming` |
 | Active: Open stage | The whole world unlocks: old bases, chests and items are playable again; the decorating window opens 7 days before the planned end | An admin runs `/season end` at the live event |
 | Ending | Boss-bar countdown (default 10 minutes; `--now` skips it), then every online player is archived and sent to their cell. Owners get decorating.afterArchive (TheRanch: 15 minutes) to arrange their cell, then every gallery locks | The last online player is archived |
 | Intermission | Everyone is in the Hall, awards and season firsts are announced, late joiners are archived on login | An admin runs `/season launch` |
@@ -209,6 +209,7 @@ With a mannequin figure, the helmet stays on the figure's head. With the armour 
 | Setting | Default | Options |
 | --- | --- | --- |
 | `xp` | reset | reset, keep |
+| `credits` | reset (each season's first trip home from the End plays the end credits; 1.7.0) | reset, keep |
 | `enderChest` | vault | vault, archive, keep |
 | `respawnPoint` | clear | clear, keep |
 | `effects` | clear | clear, keep |
@@ -437,7 +438,7 @@ The old world has two states. Until Homecoming it is locked: nobody can enter it
 | The Nether below the roof: one `old-nether` circle at an eighth of the radius, up to y 127 | Locked (`block`) | Unlocked (`off`) |
 | The nether roof (y 128 and up) | Not locked | Not locked |
 | Ender chests | Sealed in the ender vault, read-only | Everything withdrawable |
-| The End | No zones: the main island is shared, and untouched outer islands are regenerated | Same |
+| The End | No zones: the main island is shared, and untouched outer islands are regenerated. For a server-wide opening, an admin may lock it with a zone for the event and unlock it with a countdown (1.7.0) | Same |
 
 An admin draws `old-world` standing at 0,0 with `/season zone add old-world cylinder <radius>`, with the radius just past the furthest Season 1 or 2 build (BlueMap shows it, and players list far-off builds in questionnaire Q18). Any build outside the circle gets its own box with the wand and `/season zone add <id> box`. Then `old-nether` the same way in the Nether with `--max-y 127`, so the roof stays open. Every new zone defaults to mode `block` until Homecoming and `off` after it. The new spawn must sit outside every zone, which validation checks; leave at least 2,000 blocks between the circle's edge and the spawn. The Hall at 0,0 is exempt, so `/hof` still works, and leaving the Hall's bounds sends a visitor back where they came from. The End has no zones: its main island is shared every season, and only untouched outer islands are regenerated (see the runbook).
 
@@ -469,13 +470,18 @@ An admin draws `old-world` standing at 0,0 with `/season zone add old-world cyli
 
 | Kind | Example |
 | --- | --- |
-| Manual (TheRanch: when the group votes) | `/season unlock homecoming` |
+| Manual (always works as an override) | `/season unlock homecoming` |
 | Fixed date | `date: 2027-01-10T19:00+11:00` |
 | Time after launch | `after: 21d` |
-| Milestone | `dragonKilled`, `playersReachedEnd: 3` |
+| Milestone | `dragonKilled: true`, `playersReachedEnd: 3` |
+| A while after the dragon (1.7.0) | `dragonKilled: 15m`: that long after the season's first kill. A kill recorded before 1.7.0, whose time Seasons doesn't know, counts as long ago |
 | Combination | `any: [...]`, `all: [...]` |
 
-The default is `manual`. The manual command always works as an override, whatever the condition.
+The default is `manual`. The manual command always works as an override, whatever the condition. A zone's condition, and Homecoming's, can be set by command: `/season zone until <zone|homecoming> manual | homecoming | dragon [15m] | date <time> | after <time> | players-in-end <n>` (1.7.0); `any` and `all` stay in the file.
+
+**Countdowns** (1.7.0). `/season unlock <zone|group|homecoming> --countdown 10s` unlocks after a countdown everyone online sees: a broadcast and Discord post when it starts ("The end opens in 10 seconds!"), a boss bar with the time left, the last 10 seconds as titles, and when it runs out the unlock, with a "Go!" title for a zone. A countdown is kept in `season.json`, so it outlasts a restart. `/season unlock <target>` with no option, or with `--now`, unlocks at once and ends any countdown to it; `--cancel` stops one, as does `/season lock` on its zone. An unlock that comes by itself (a date, a time after launch, or a wait after the dragon) shows the same bar and titles from `zones.countdownBar` before it (default 15 minutes; `0s` shows none). When the dragon dies and Homecoming waits a while for it, everyone hears how long, and admins get the `/season unlock homecoming --now` that skips the wait.
+
+**Zones drawn from elsewhere** (1.7.0). `/season zone add <id> <shape> --in <dimension>` draws a zone in another dimension than the one the admin stands in, or from the console: an End-wide lock for an event is `/season zone add end y-above -64 --in the_end --now`, then `/season zone until end manual`. `/season zone message <zone> <text|none>` sets what a player kept out reads, instead of "The end is locked until …".
 
 **Homecoming event.** For everyone at once: a title and sound for everyone online, a chat broadcast and a Discord post, fireworks at the spawn. Every old-world zone switches to its `afterUnlock` mode in the same tick. Ender vaults switch to withdraw-only for everything. BlueMap's locked-zone areas are replaced by no-build areas where that applies. With the default afterUnlock: off, the whole world is unlocked: old bases, chests and items are all playable, so players can build with a stack of Season 1 blocks or upgrade a Season 1 base. Hall of Fame archives stay view-only: Homecoming unlocks the world, never the Hall.
 
@@ -504,13 +510,15 @@ Ender chests count as old-world storage, so they are sealed at rollover and open
 - Clicking a plinth shows its item view-only with its whole tooltip; sneak-clicking it, or its plaque, its card: label, season, who it came from and its story (`/museum story`). A tour is numbered floating links from plinth to plinth. A board lists a season's firsts and awards as text and holds no items (M11).
 - **Dragon egg wall.** One trophy anchor per season, tagged `egg`. At season end Seasons shows a display egg there with the plaque "Season 3 · slain by Taran". The real egg stays with its winner, in their archive if they carried it.
 - First use at TheRanch: move the original dragon egg from Harryz101's ender chest onto the first egg plinth before the rollover. Otherwise it gets sealed in his vault.
+- **Seasons before Seasons** (1.7.0). `/season firsts add <season> dragon|nether|end <player> [time]` records a first of a season played before Seasons saw it, refused for the season in progress and later ones; `/season firsts remove <season> <key>` forgets one, and `/season firsts [season]` lists any season's. A past season's recorded slayer fills its egg plinth like any other. `/museum add <anchor> [label] --season <n> --credit <name>` gives a trophy from such a season its own season and credit on the plaque, instead of the season in progress and the op.
 
 **A dragon egg every season** (`dragon.newEggEachSeason`, default true)
 
-- At launch, the plugin clears the End's "previously killed" flag through Paper's DragonBattle API.
+- At launch, the plugin clears the End's "previously killed" flag through Paper's DragonBattle API. The game may not save that change, so until the season's first kill, every time the End loads with the flag set Seasons clears it again, with a warning and an audit entry (1.7.0). `/season status` says whether the next kill drops an egg and how many end gateways the fights have opened.
 - Players respawn the dragon with four end crystals, as in vanilla. Seasons tracks everyone who damages it.
 - **The slayer gets the egg.** The slayer is the player who caused the final blow, including by arrow or by a crystal they set off. If no player caused it, the player who dealt the most damage is the slayer; if nobody damaged it, the egg stays on the portal as in vanilla. When the egg appears on the exit portal, Seasons removes it and gives it to the slayer. If their inventory is full or they have left, it goes to the Returned page of their vault.
-- **Fanfare.** A title and sound for everyone online, fireworks over the exit portal, a chat broadcast, a Discord post, and the season first "Dragon slayer".
+- **Fanfare.** A title and sound for everyone online, fireworks over the exit portal, a chat broadcast, a Discord post, and the season first "Dragon slayer". Once the egg is the slayer's, in hand or on their Returned page, a second broadcast and post say who holds it: "Taran now holds Season 3's dragon egg." (1.7.0).
+- **End credits every season** (`resets.credits`, default `reset`, 1.7.0). Archiving forgets that a player has seen the end credits, so each season's first trip home from the End plays them again, as advancements start over. `keep` leaves the game's own rule: only a player's first trip ever.
 - Later kills in the same season drop no egg, as in vanilla.
 
 **Collectibles** (armour trims, pottery sherds, music discs) are items like any other: archived if carried at rollover, locked with the old world until Homecoming, playable after it. The new spawn sits within reach of a stronghold, so every season can still be finished.
@@ -829,12 +837,13 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season returning set <player> <season>` / `clear <player>` / `list` | Which season a player away since before Seasons played last, so their login archives what they carry into it rather than the season `/season init` recorded (1.6.2) |
 | `/season schedule show` / `clear` | Show or clear the planned end |
 | `/season tp spawn [season]` / `candidate <name>` / `marker <set> <name>` | Go to a season's spawn, a candidate or a waypoint, with no entry checks |
-| `/season unlock homecoming` | Homecoming, when the group votes |
-| `/season unlock <zone>` / `lock <zone>` | Unlock or relock one zone |
+| `/season unlock homecoming [--countdown <time> \| --now \| --cancel]` | Homecoming now, or after a countdown everyone sees; `--now` skips a wait such as TheRanch's after the dragon |
+| `/season unlock <zone> [--countdown <time> \| --now \| --cancel]` / `lock <zone>` | Unlock one zone or group, at once or after a countdown, or relock it |
 | `/season archive <player>` | Archive one player now |
 | `/season unarchive <player> <season> [--force]` | Restore a snapshot (mistakes only) |
 | `/season reprocess <player>` | Rerun pending steps from the journal |
-| `/season firsts` | List this season's firsts |
+| `/season firsts [season]` | List a season's firsts, this one's by default |
+| `/season firsts add <season> <dragon\|nether\|end> <player> [time]` / `remove <season> <key>` | Record or forget a first of a season played before Seasons (1.7.0) |
 | `/season reset [--keep-hall]` | Server operators only, never by permission: wipe Seasons from this world for testing, after two confirmations and typing DELETE; a backup is written first and Seasons then stops |
 
 **Zones, config and markers** (`seasons.admin.config`)
@@ -849,6 +858,8 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season zone group <id> <group\|none>` | Put a zone in a group (M11) |
 | `/season zone mode <id> <off\|announce\|block\|no-build>` | Change a zone's mode while locked |
 | `/season zone after <id> <off\|no-build>` | Set what a zone becomes after Homecoming |
+| `/season zone until <id\|homecoming> <condition>` | Set when a zone, or Homecoming, unlocks by itself (1.7.0) |
+| `/season zone message <id> <text\|none>` | Set what a player kept out of a zone reads (1.7.0) |
 | `/season zone remove <id>` / `list` / `info <id>` | Remove, list or show zones |
 | `/season config check` / `upgrade [--dry-run]` / `preset <friendly\|strict\|minimal> [--dry-run]` | What config.yml and messages.yml lack; adding it, with a backup; a preset's settings (M11) |
 | `/season config get <path>` / `set <path> <value>` | Read or change a setting, written back to the file |
@@ -898,7 +909,7 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/hof cell render <cell>` / `placeholder <cell> <player\|none>` / `card <cell> [edit\|clear]` | Draw one cell now; a placeholder by hand; an imported or placeholder cell's card (M11) |
 | `/hof reconcile [gallery]` | Check and repair displays now |
 | `/hof restore <player> <season>` | Re-render one player's displays |
-| `/museum add <anchor> [label]` / `remove <anchor>` / `story <anchor> [text]` | Manage museum trophies, egg plinths and their stories |
+| `/museum add <anchor> [label] [--season <n>] [--credit <name>]` / `remove <anchor>` / `story <anchor> [text]` | Manage museum trophies, egg plinths and their stories |
 | `/hof museum create <id>` / `plinth add <museum> [position]` / `plinth egg <museum> <season> [position]` / `board <museum> <season> [position\|none]` / `tour <museum> [plinths\|off]` | Set up a museum (M11) |
 | `/hof gallery kind <gallery> season\|museum\|legacy [season]` | Convert a gallery; refused while it has owned cells (M11) |
 
@@ -963,6 +974,7 @@ resets:
   effects: clear
   advancements: archive-and-reset
   recipes: keep
+  credits: reset                 # reset or keep: the end credits play again each season (1.7.0)
 cells:
   assignment: random             # random, claim, ordered, manual
   minPlaytime: 0
@@ -1000,6 +1012,10 @@ admin:
 dragon:
   newEggEachSeason: true
   eggTo: slayer                  # slayer or portal
+zones:
+  announceToDiscord: false
+  frontierBorder: false
+  countdownBar: 15m              # the bar before an unlock that comes by itself; 0s for none (1.7.0)
 deaths:
   display: list
 ```
@@ -1016,7 +1032,7 @@ spawnCandidates:
 schedule:
   plannedEnd: null               # set with /season schedule end
 homecoming:
-  unlock: { manual: true }
+  unlock: { dragonKilled: 15m }  # TheRanch: 15 minutes after the dragon; /season unlock homecoming --now skips the wait
 zones:
   old-world:  { dimension: minecraft:overworld, shape: { cylinder: { center: [0, 0], radius: 12000 } }, mode: block, lockedUntil: homecoming, afterUnlock: off }
   old-nether: { dimension: minecraft:the_nether, shape: { cylinder: { center: [0, 0], radius: 1500, maxY: 127 } }, mode: block, lockedUntil: homecoming, afterUnlock: off }   # the roof stays open
@@ -1788,6 +1804,9 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A93. `hall.yml`'s copied links survive Hall edits for the previous Seasons; a change made to them there is reported and can be imported, undone or forgotten; the 1.2 commands reply as before; `seasons.admin.hof` alone runs link commands.
 - A94. Every anchor nearby, a link's trigger and landing and a point have outlines and labels for an admin holding the wand, none for a visitor; the action bar says what the wand cell has and lacks.
 - A95. An anchor is picked up from the wand's menu, turned and put down inside its cell, as one undoable edit; another cell or outside is refused; anchors are listed, moved and removed one of several by number.
+- A96. The End, locked with a zone drawn from the overworld (`--in the_end`), refuses a real end portal with the zone's own message; `/season unlock end --countdown 5s` shows the broadcast, the bar and the last seconds, then "Go!", and the same portal leads in (1.7.0).
+- A97. With `homecoming.unlock: { dragonKilled: 1m }`, the dragon's death announces the wait and shows a bar while the old world stays locked; Homecoming comes by itself when the minute is up (1.7.0).
+- A98. Before the season's first kill, `/season status` says the next kill drops an egg; after it, a broadcast and a Discord post say the slayer holds the egg (1.7.0).
 
 **Performance**
 
@@ -1866,9 +1885,9 @@ World preparation comes first. Upgrade the game, pick spawn candidates in unexpl
 - [ ] Put a link back to the Hall at the new spawn (`/hof link add <id> hall`), and a link to the new spawn in the hub (`/hof link add <id> season 3`).
 - [ ] After upgrading to the release with M8: read the startup line and `/hof link upgrade report`, click each link in the hub and at each spawn once, put `both` back (`/hof link trigger kind <id> 1 both`) on any meant to be walked onto, then `/hof link upgrade done`. Record Seasons 1 and 2's spawns with `/season spawn record` and make two-way links to them (`/hof link add hof-s1 from looked to season 1 --two-way`).
 
-**Homecoming (when the group votes)**
+**Homecoming (15 minutes after the dragon)**
 
-- [ ] `/season unlock homecoming`. Everything opens: build anywhere, old bases and megaprojects included, and vaults become withdraw-only.
+- [ ] Set it once: `/season zone until homecoming dragon 15m`. When the season's dragon dies everyone hears "Homecoming in 15 minutes!" and sees a bar; then everything opens: build anywhere, old bases and megaprojects included, and vaults become withdraw-only. `/season unlock homecoming --now` has it at once.
 
 **Before Season 4**
 
@@ -1916,6 +1935,11 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | Homecoming when the group votes, for everyone at once | Taran, Q22 and Q23 |
 | After Homecoming everything is buildable, old bases included, so Season 1 and 2 megaprojects carry on | Peter, replacing Taran's no-build (Q25) |
 | End: only untouched outer islands regenerate | Taran, Q26 |
+| The End may be locked for a server-wide opening and unlocked with a countdown, so everyone jumps in together | Peter |
+| Homecoming comes 15 minutes after the season's dragon is killed, skippable with `/season unlock homecoming --now` | Peter, replacing Taran's group vote (Q22) for TheRanch |
+| Everyone hears who holds the season's dragon egg once it is theirs | Peter |
+| The end credits play again every season (`resets.credits: reset`) | Peter |
+| Past seasons' dragon slayers can be recorded by command, so their egg plinths fill | Peter |
 | The dragon slayer gets the egg, with a fanfare; the museum has an egg plinth per season | Taran, Q28 and Q29 |
 | Old collectibles unlock at Homecoming with everything else | Peter, replacing Taran's answer (Q30) |
 | Cells lock at season end; visitors walk in, in adventure mode | Taran, Q34 and Q35 |

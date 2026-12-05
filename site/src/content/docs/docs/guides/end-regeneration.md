@@ -25,7 +25,7 @@ Seasons never trims or regenerates chunks, and the End has no zones: its main is
 
 ## After deleting
 
-1. Start the copy and fly out past your selection's edge. New islands, cities and ships should generate.
+1. Start the copy and fly out past your selection's edge. New islands, cities and ships should generate. `/season status` should still say the dragon's next kill drops an egg, and list the gateways the fights have opened.
 2. Repeat on the real world, after a fresh backup.
 3. Re-render the End on your web map.
 
