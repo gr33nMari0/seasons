@@ -8,6 +8,7 @@ import com.petepeterepeat.seasons.api.AuditEntry;
 import com.petepeterepeat.seasons.api.AuditPage;
 import com.petepeterepeat.seasons.api.AuditQuery;
 import com.petepeterepeat.seasons.api.FirstClaim;
+import com.petepeterepeat.seasons.api.HallMap;
 import com.petepeterepeat.seasons.api.HallPlan;
 import com.petepeterepeat.seasons.api.PlayerAdvancements;
 import com.petepeterepeat.seasons.api.PlayerName;
@@ -94,6 +95,9 @@ final class DataRoutes {
     Matcher h = PLAYER_HISTORY.matcher(path);
     if (h.matches()) {
       return Optional.of(get(r).orElseGet(() -> playerHistory(r, h.group(1))));
+    }
+    if (path.equals("/api/v1/hall/map")) {
+      return Optional.of(get(r).orElseGet(() -> hallMap(r.viewer())));
     }
     Matcher plan = HALL_PLAN.matcher(path);
     if (plan.matches()) {
@@ -523,27 +527,70 @@ final class DataRoutes {
     }
     JsonArray wings = new JsonArray();
     for (HallPlan.Wing w : plan.get().wings()) {
-      JsonObject wing = new JsonObject();
-      wing.addProperty("gallery", w.gallery());
-      wing.addProperty("width", w.width());
-      wing.addProperty("depth", w.depth());
-      JsonArray cells = new JsonArray();
-      for (HallPlan.Tile t : w.cells()) {
-        JsonObject cell = new JsonObject();
-        cell.addProperty("cell", t.cell());
-        cell.addProperty("x", t.x());
-        cell.addProperty("z", t.z());
-        cell.addProperty("w", t.width());
-        cell.addProperty("d", t.depth());
-        t.owner().ifPresent(owner -> cell.add("owner", Routes.player(owner)));
-        cells.add(cell);
-      }
-      wing.add("cells", cells);
-      wings.add(wing);
+      wings.add(wing(w));
     }
     JsonObject o = new JsonObject();
     o.addProperty("season", number);
     o.add("wings", wings);
+    plan.get().hub().ifPresent(hub -> o.add("hub", area(hub)));
+    return Reply.ok(o);
+  }
+
+  /** A wing, its cells, and where it lies relative to the hub (1.8.0). */
+  private static JsonObject wing(HallPlan.Wing w) {
+    JsonObject wing = new JsonObject();
+    wing.addProperty("gallery", w.gallery());
+    wing.addProperty("width", w.width());
+    wing.addProperty("depth", w.depth());
+    JsonArray cells = new JsonArray();
+    for (HallPlan.Tile t : w.cells()) {
+      JsonObject cell = new JsonObject();
+      cell.addProperty("cell", t.cell());
+      cell.addProperty("x", t.x());
+      cell.addProperty("z", t.z());
+      cell.addProperty("w", t.width());
+      cell.addProperty("d", t.depth());
+      t.owner().ifPresent(owner -> cell.add("owner", Routes.player(owner)));
+      cells.add(cell);
+    }
+    wing.add("cells", cells);
+    w.area().ifPresent(a -> wing.add("area", area(a)));
+    return wing;
+  }
+
+  private static JsonObject area(HallPlan.Area a) {
+    JsonObject o = new JsonObject();
+    o.addProperty("x", a.x());
+    o.addProperty("z", a.z());
+    o.addProperty("w", a.width());
+    o.addProperty("d", a.depth());
+    return o;
+  }
+
+  /** The whole Hall from above: the hub, and every gallery and museum relative to it (1.8.0). */
+  private Reply hallMap(Viewer viewer) {
+    Optional<Reply> denied = routes.deny("hall", viewer);
+    if (denied.isPresent()) {
+      return denied.get();
+    }
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty()) {
+      return Routes.unavailable();
+    }
+    Optional<HallMap> map = Routes.await(seasons.get().hallMap());
+    if (map.isEmpty()) {
+      return Routes.unavailable();
+    }
+    JsonArray galleries = new JsonArray();
+    for (HallMap.Gallery g : map.get().galleries()) {
+      JsonObject gallery = wing(g.wing());
+      gallery.addProperty("kind", g.kind());
+      g.season().ifPresent(n -> gallery.addProperty("season", n));
+      galleries.add(gallery);
+    }
+    JsonObject o = new JsonObject();
+    map.get().hub().ifPresent(hub -> o.add("hub", area(hub)));
+    o.add("galleries", galleries);
     return Reply.ok(o);
   }
 

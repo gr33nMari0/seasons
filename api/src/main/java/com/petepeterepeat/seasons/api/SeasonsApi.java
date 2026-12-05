@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 public interface SeasonsApi {
   /** This API's version, which Seasons Web checks against the range it supports. */
-  String API_VERSION = "1.6.0";
+  String API_VERSION = "1.8.0";
 
   /**
    * The Seasons plugin version.
@@ -164,6 +164,14 @@ public interface SeasonsApi {
   /** A season's firsts, oldest first (since 1.5); empty for a season with none. */
   default CompletableFuture<List<FirstClaim>> firsts(int season) {
     return CompletableFuture.completedFuture(List.of());
+  }
+
+  /**
+   * The whole Hall seen from above (since 1.8): the hub and every gallery and museum, relative to
+   * the hub's centre.
+   */
+  default CompletableFuture<HallMap> hallMap() {
+    return CompletableFuture.completedFuture(new HallMap(Optional.empty(), List.of()));
   }
 
   /** A season's Hall of Fame as a floor plan (since 1.5); empty if it has no galleries. */

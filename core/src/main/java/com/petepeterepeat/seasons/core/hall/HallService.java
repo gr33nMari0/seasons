@@ -433,6 +433,7 @@ public final class HallService {
 
   private CompletableFuture<Void> save(Gallery gallery, boolean redrawMoved) {
     Optional<Gallery> before = gallery(gallery.id());
+
     config.set(config.get().withGallery(gallery));
     if (redrawMoved && before.isPresent()) {
       redrawMoved(before.get(), gallery);
@@ -1124,6 +1125,9 @@ public final class HallService {
   private java.util.function.BiFunction<Integer, String, CompletableFuture<List<PlayerId>>>
       ranking = (season, by) -> CompletableFuture.completedFuture(List.of());
 
+  /** The season whose players are being ranked for their cells, or -1. */
+  private int rankingFor = -1;
+
   public void bindRanking(
       java.util.function.BiFunction<Integer, String, CompletableFuture<List<PlayerId>>> next) {
     this.ranking = next;
@@ -1186,6 +1190,8 @@ public final class HallService {
     if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
       // Ranked cells wait for the ranking, which reads statistics off the server thread.
       String by = config.get().config().cells().rankBy();
+      // Nobody gets a cell some other way until everyone is ranked.
+      rankingFor = season;
       var _ =
           ranking
               .apply(season, by)
@@ -1195,11 +1201,19 @@ public final class HallService {
               })
               .thenAcceptAsync(
                   rank -> {
-                    if (state
-                        .get()
-                        .map(s -> s.season() == season && s.decorating().open())
-                        .orElse(false)) {
-                      assignAll(season, rank);
+                    boolean stillOpen =
+                        state
+                            .get()
+                            .map(s -> s.season() == season && s.decorating().open())
+                            .orElse(false);
+                    try {
+                      if (stillOpen) {
+                        assignAll(season, rank);
+                      }
+                    } finally {
+                      rankingFor = -1;
+                    }
+                    if (stillOpen) {
                       afterAssigning(season);
                     }
                   },
@@ -1596,6 +1610,7 @@ public final class HallService {
   private void handOutLate(PlayerId player, SeasonState current) {
     if (playing(current)
         && current.decorating().open()
+        && rankingFor != current.season()
         && seasonGalleries(current.season()).stream().anyMatch(this::handsOut)
         && cellOf(player, current.season()).isEmpty()
         && players.find(player).map(r -> earnsCell(r, current.season())).orElse(false)) {

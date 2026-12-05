@@ -54,4 +54,27 @@ public sealed interface SeasonsEvent {
 
   /** A player was archived into a season. */
   record PlayerArchived(Instant at, int season, PlayerName player) implements SeasonsEvent {}
+
+  /**
+   * A zone, or a group of them, unlocked on its own before Homecoming: by command, a countdown or
+   * its condition (since 1.8).
+   *
+   * @param zone its name as players read it
+   */
+  record ZoneUnlocked(Instant at, int season, String zone) implements SeasonsEvent {}
+
+  /**
+   * A countdown to an unlock began (since 1.8).
+   *
+   * @param target {@code homecoming}, or the zone's name as players read it
+   * @param endsAt when it runs out
+   */
+  record CountdownStarted(Instant at, int season, String target, Instant endsAt)
+      implements SeasonsEvent {}
+
+  /** The decorating window opened: cells are handed out (since 1.8). */
+  record DecoratingOpened(Instant at, int season) implements SeasonsEvent {}
+
+  /** The season's dragon egg became its slayer's, in hand or in their vault (since 1.8). */
+  record EggHeld(Instant at, int season, PlayerName player) implements SeasonsEvent {}
 }

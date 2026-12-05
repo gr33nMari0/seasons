@@ -571,6 +571,7 @@ public final class Seasons implements SeasonsApi {
             writer);
     apiService.exclude(roster::isAlt);
     halls.bindRanking(apiService::ranking);
+    apiService.bindUpcoming(zoning::upcoming);
     zoning.onHomecoming(halls::homecomingCame);
     api = apiService;
     zoning.onEntered(apiService::zoneEntered);
@@ -1738,6 +1739,15 @@ public final class Seasons implements SeasonsApi {
     return running == null
         ? CompletableFuture.completedFuture(Optional.empty())
         : running.hallPlan(season);
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.HallMap> hallMap() {
+    ApiService running = api;
+    return running == null
+        ? CompletableFuture.completedFuture(
+            new com.petepeterepeat.seasons.api.HallMap(Optional.empty(), List.of()))
+        : running.hallMap();
   }
 
   @Override

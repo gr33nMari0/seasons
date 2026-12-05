@@ -7,6 +7,7 @@ import { date, duration, item, statLabel, statValue } from './format.mjs'
 import { tipped } from './tooltip.mjs'
 import { iconFor } from './items.mjs'
 import { card, empty, link } from './live.mjs'
+import { hubLocal, turn } from './plan.mjs'
 
 /** The seasons that have a gallery, newest first, or the season now when history is hidden. */
 async function gallerySeasons (app) {
@@ -20,16 +21,35 @@ async function gallerySeasons (app) {
 
 // The Hall of Fame
 
-/** A season's gallery: its cells, their owners and awards; with no season, the newest gallery. */
+/**
+ * The season a page opens on (1.8.0): the season being played, or in the Intermission the one that
+ * just ended, if it is among those offered; else the newest offered that isn't later than it.
+ */
+export async function currentOf (offered) {
+  if (offered.length === 0) return undefined
+  const s = await get('/api/v1/season')
+  const now = s.status === 200 ? s.json.season : null
+  if (now === null || now === undefined) return offered[0]
+  if (offered.includes(now)) return now
+  return offered.find((n) => n <= now) ?? offered[offered.length - 1]
+}
+
+/**
+ * A season's gallery: its cells, their owners and awards; with no season, the season being played.
+ * Above it, the whole Hall from above (1.8.0).
+ */
 export function hall (app, { season } = {}) {
   const picker = el('nav', { class: 'picker' })
   const body = el('div', {})
+  const overview = el('div', { class: 'hall-map-box' })
   const title = el('h2', {}, app.t('hall.title'))
-  const node = el('section', { class: ['widget', 'widget-hall'], data: { widget: 'hall' } }, title, picker, body)
+  const node = el('section', { class: ['widget', 'widget-hall'], data: { widget: 'hall' } }, title, overview, picker, body)
 
   async function refresh () {
     const seasons = await gallerySeasons(app)
-    const shown = season ?? seasons[0]
+    const shown = season ?? await currentOf(seasons)
+    const map = await get('/api/v1/hall/map')
+    replace(overview, map.status === 200 ? hallMap(app, map.json, shown) : null)
     replace(picker, seasons.map((n) => el('a', { href: `/hall/${n}`, class: n === shown ? 'on' : null, data: { internal: true } }, app.t('hall.season', { season: n }))))
     replace(title, app.t('hall.title'), shown ? [' · ', app.t('hall.season', { season: shown })] : null)
     if (!shown) {
@@ -43,7 +63,7 @@ export function hall (app, { season } = {}) {
     }
     const plan = await get(`/api/v1/hall/${shown}/plan`)
     replace(body,
-      plan.status === 200 ? plan.json.wings.map((w) => floorPlan(app, w)) : null,
+      plan.status === 200 ? plan.json.wings.map((w) => floorPlan(app, w, plan.json.hub)) : null,
       el('ul', { class: 'cells' }, r.json.cells.map((c) => el('li', { class: c.owner ? 'cell' : 'cell vacant' },
         el('span', { class: 'cell-id' }, c.cell),
         c.owner
@@ -57,22 +77,111 @@ export function hall (app, { season } = {}) {
 /**
  * A wing of the Hall from above (M10, R8): its outline, and each cell a tile with its owner's name;
  * the list below links each to their profile. In blocks from the wing's corner, never where in the
- * world it is.
+ * world it is. Since 1.8.0 it lies flat, its long side left to right, turned (never mirrored) so the
+ * end nearest the hub is on the left, with a marker where the hub is.
  */
-function floorPlan (app, wing) {
+export function floorPlan (app, wing, hub) {
   const scale = 10
+  const t = turn(wing)
+  const W = t.width * scale
+  const H = t.depth * scale
+  const marker = hubMarker(wing, t, hub)
+  const pad = marker ? 70 : 0
+  // Room for the marker on its side.
+  const left = marker?.side === 'left' ? pad : 0
+  const top = marker?.side === 'top' ? pad / 2 : 0
+  const vw = W + (marker && (marker.side === 'left' || marker.side === 'right') ? pad : 0)
+  const vh = H + (marker && (marker.side === 'top' || marker.side === 'bottom') ? pad / 2 : 0)
   const title = app.t('hall.plan', { gallery: wing.gallery })
   return el('figure', { class: 'floor-plan' },
-    svg('svg', { class: 'plan', viewBox: `0 0 ${wing.width * scale} ${wing.depth * scale}`, role: 'img', 'aria-label': title, focusable: 'false' },
-      svg('rect', { class: 'plan-wing', x: 0, y: 0, width: wing.width * scale, height: wing.depth * scale }),
+    svg('svg', { class: 'plan', viewBox: `${-left} ${-top} ${vw} ${vh}`, role: 'img', 'aria-label': title, focusable: 'false' },
+      svg('rect', { class: 'plan-wing', x: 0, y: 0, width: W, height: H }),
       wing.cells.map((c) => {
-        const tile = [
-          svg('rect', { class: c.owner ? 'plan-cell owned' : 'plan-cell', x: c.x * scale + 1, y: c.z * scale + 1, width: c.w * scale - 2, height: c.d * scale - 2 }),
-          svg('text', { class: 'plan-label', x: (c.x + c.w / 2) * scale, y: (c.z + c.d / 2) * scale, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, c.owner ? c.owner.name : c.cell)
-        ]
-        return svg('g', {}, tile)
-      })),
-    el('figcaption', { class: 'quiet small' }, title))
+        const r = t.rect(c.x, c.z, c.w, c.d)
+        return svg('g', {},
+          svg('rect', { class: c.owner ? 'plan-cell owned' : 'plan-cell', x: r.x * scale + 1, y: r.z * scale + 1, width: r.w * scale - 2, height: r.d * scale - 2 }),
+          svg('text', { class: 'plan-label', x: (r.x + r.w / 2) * scale, y: (r.z + r.d / 2) * scale, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, c.owner ? c.owner.name : c.cell))
+      }),
+      marker ? drawMarker(app, marker, W, H, pad, scale) : null),
+    el('figcaption', { class: 'quiet small' }, title, marker ? [' · ', app.t('hall.plan-hub')] : null))
+}
+
+/** Which side of a turned wing the hub is past, and where along it. */
+function hubMarker (wing, t, hub) {
+  const at = hubLocal(wing)
+  if (!at) return null
+  const [x, z] = t.point(...at)
+  let side
+  if (x < 0) side = 'left'
+  else if (x > t.width) side = 'right'
+  else if (z < 0) side = 'top'
+  else if (z > t.depth) side = 'bottom'
+  else side = 'left'
+  const clamp = (v, max) => Math.max(0, Math.min(max, v))
+  return { side, x: clamp(x, t.width), z: clamp(z, t.depth), hub }
+}
+
+function drawMarker (app, m, W, H, pad, scale) {
+  const label = app.t('hall.hub')
+  const bw = pad - 20
+  const bh = 26
+  let bx, by, ax1, ay1, ax2, ay2
+  const mz = m.z * scale
+  const mx = m.x * scale
+  switch (m.side) {
+    case 'right':
+      bx = W + 18; by = Math.max(0, Math.min(H - bh, mz - bh / 2)); ax1 = bx - 2; ay1 = by + bh / 2; ax2 = W + 2; ay2 = ay1
+      break
+    case 'top':
+      bx = Math.max(0, Math.min(W - bw, mx - bw / 2)); by = -pad / 2 + 2; ax1 = bx + bw / 2; ay1 = by + bh; ax2 = ax1; ay2 = -2
+      break
+    case 'bottom':
+      bx = Math.max(0, Math.min(W - bw, mx - bw / 2)); by = H + pad / 2 - bh - 2; ax1 = bx + bw / 2; ay1 = by; ax2 = ax1; ay2 = H + 2
+      break
+    default:
+      bx = -pad + 2; by = Math.max(0, Math.min(H - bh, mz - bh / 2)); ax1 = bx + bw; ay1 = by + bh / 2; ax2 = -2; ay2 = ay1
+  }
+  return svg('g', { class: 'plan-hub' },
+    svg('line', { class: 'plan-hub-arrow', x1: ax1, y1: ay1, x2: ax2, y2: ay2 }),
+    svg('rect', { class: 'plan-hub-box', x: bx, y: by, width: bw, height: bh }),
+    svg('text', { class: 'plan-label', x: bx + bw / 2, y: by + bh / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, label))
+}
+
+/**
+ * The whole Hall from above (1.8.0): the hub and each gallery where it lies, north up, each season
+ * a link to its plan, the one shown picked out; and the same as a list for screen readers.
+ */
+export function hallMap (app, map, shown) {
+  const placed = map.galleries.filter((g) => g.area)
+  if (placed.length === 0) return null
+  const boxes = placed.map((g) => g.area).concat(map.hub ? [map.hub] : [])
+  const minX = Math.min(...boxes.map((b) => b.x))
+  const minZ = Math.min(...boxes.map((b) => b.z))
+  const maxX = Math.max(...boxes.map((b) => b.x + b.w))
+  const maxZ = Math.max(...boxes.map((b) => b.z + b.d))
+  const margin = Math.max(4, Math.round(Math.max(maxX - minX, maxZ - minZ) * 0.04))
+  const size = Math.max(3, Math.round(Math.max(maxX - minX, maxZ - minZ) / 40))
+  const name = (g) => g.kind === 'museum'
+    ? app.t('hall.map-museum', { gallery: g.gallery })
+    : app.t(g.kind === 'legacy' ? 'hall.map-legacy' : 'hall.map-gallery', { season: g.season })
+  const label = (text, b) => svg('text', { class: 'map-label', x: b.x + b.w / 2, y: b.z + b.d / 2, 'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, text)
+  const shape = (g) => {
+    const b = g.area
+    const parts = [
+      svg('rect', { class: g.season === shown && g.kind !== 'museum' ? 'map-wing on' : 'map-wing', x: b.x, y: b.z, width: b.w, height: b.d }),
+      g.cells.map((c) => svg('rect', { class: c.owner ? 'map-cell owned' : 'map-cell', x: b.x + c.x, y: b.z + c.z, width: c.w, height: c.d })),
+      label(name(g), b)
+    ]
+    return g.kind !== 'museum' && g.season
+      ? svg('a', { href: `/hall/${g.season}`, 'data-internal': 'true', 'aria-label': app.t('hall.map-open', { season: g.season }) }, parts)
+      : svg('g', {}, parts)
+  }
+  return el('figure', { class: 'hall-map' },
+    svg('svg', { class: 'map-svg', viewBox: `${minX - margin} ${minZ - margin} ${maxX - minX + 2 * margin} ${maxZ - minZ + 2 * margin}`, role: 'img', 'aria-label': app.t('hall.map'), focusable: 'false' },
+      map.hub ? svg('g', {}, svg('rect', { class: 'map-hub', x: map.hub.x, y: map.hub.z, width: map.hub.w, height: map.hub.d }), label(app.t('hall.hub'), map.hub)) : null,
+      placed.map(shape)),
+    el('figcaption', { class: 'quiet small' }, app.t('hall.map')),
+    el('ul', { class: 'sr-only' }, placed.map((g) => el('li', {}, app.t('hall.map-list', { gallery: name(g), cells: g.cells.length })))))
 }
 
 /** Awards in words, each with a tip saying how it's won when messages.yml has one. */
