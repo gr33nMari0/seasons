@@ -109,7 +109,10 @@ public record SeasonsConfig(
       @Comment(
               "Advancements: archived (the plaque shows the count) and reset, or kept. Recipe unlocks are never archived.")
           AdvancementPolicy advancements,
-      @Comment("Recipe unlocks: kept, or reset.") KeepMode recipes) {}
+      @Comment("Recipe unlocks: kept, or reset.") KeepMode recipes,
+      @Comment(
+              "The end credits: reset, so each season's first trip home from the End plays them again, or kept, so only a player's first trip ever does.")
+          ResetMode credits) {}
 
   @ConfigSerializable
   public record Cells(
@@ -309,7 +312,10 @@ public record SeasonsConfig(
           boolean announceToDiscord,
       @Comment(
               "Draw a locked `outside` circle zone as a world border each player inside it sees: the square around the circle. Visual only: the zone does the locking, and the world's own border is never changed. Players in the Hall, in another dimension or holding seasons.zone.bypass see none.")
-          boolean frontierBorder) {}
+          boolean frontierBorder,
+      @Comment(
+              "How long before a zone or Homecoming unlocks by itself (a date, a time after launch or after the dragon) everyone sees a boss-bar countdown to it, the last 10 seconds as titles. 0s shows none. Countdowns started with /season unlock --countdown always show.")
+          Duration countdownBar) {}
 
   @ConfigSerializable
   public record Dragon(

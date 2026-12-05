@@ -330,6 +330,60 @@ class MuseumTest {
   }
 
   @Test
+  void anOlderItemTakesItsSeasonAndCreditFromTheCommand() throws IOException {
+    PlayerRef peter = withMuseum();
+    hold(peter, EGG);
+    as(peter, "/museum add museum:egg-s2 The original egg --season 1 --credit Harryz101");
+
+    assertThat(shown("egg-s2"))
+        .isEqualTo(
+            new Shown(Optional.of(EGG), Optional.of("The original egg · Season 1 · Harryz101")));
+    hold(peter, CORE);
+    assertThat(as(peter, "/museum add museum:egg-s3 --season none"))
+        .containsExactly("Use /museum add anchor [label] [--season n] [--credit name].");
+    assertThat(held(peter)).contains(CORE);
+  }
+
+  @Test
+  void aPastSeasonsSlayerRecordedByHandShowsTheEggOnItsPlinth() throws IOException {
+    PlayerRef peter = withMuseum();
+    run("/season end --now");
+    TestCommands.run(
+        fake.commands.getFirst(), new TestSource(Optional.of(peter.id())), "/season spawn set");
+    run("/season launch");
+    PlayerRef harry = fake.join("Harry");
+    assertThat(shown("egg-s2")).isEqualTo(new Shown(Optional.empty(), Optional.empty()));
+
+    assertThat(run("/season firsts add 2 dragon Harry 2025-09-01"))
+        .containsExactly("Season 2: Harry slew the ender dragon.");
+    assertThat(shown("egg-s2"))
+        .isEqualTo(new Shown(Optional.of(EGG), Optional.of("Season 2 · slain by Harry")));
+    assertThat(run("/season firsts 2"))
+        .anyMatch(line -> line.startsWith("Harry slew the ender dragon ("));
+    // Recording it again replaces it.
+    run("/season firsts add 2 dragon " + peter.id());
+    assertThat(shown("egg-s2").plaque()).contains("Season 2 · slain by Peter");
+
+    assertThat(run("/season firsts add 3 dragon Harry"))
+        .containsExactly(
+            "Only a season before Season 3 takes firsts by hand; this one records its own.");
+    assertThat(run("/season firsts add 2 diamond Harry"))
+        .containsExactly("A past season's first is one of dragon, nether, end.");
+    assertThat(run("/season firsts add 2 dragon Nobody"))
+        .containsExactly("This server doesn't know a player called Nobody. Use their UUID.");
+    assertThat(run("/season firsts add 2 dragon Harry yesterday"))
+        .containsExactly(
+            "yesterday isn't a date such as 2025-06-01, or an ISO time with its zone.");
+
+    assertThat(run("/season firsts remove 2 dragon"))
+        .containsExactly("Season 2 has no dragon first now.");
+    assertThat(shown("egg-s2")).isEqualTo(new Shown(Optional.empty(), Optional.empty()));
+    assertThat(run("/season firsts remove 2 dragon"))
+        .containsExactly("Season 2 has no dragon first.");
+    fake.leave(harry);
+  }
+
+  @Test
   void theDryRunWarnsWithoutAnEggPlinth() throws IOException {
     start();
     run("/season init 4");

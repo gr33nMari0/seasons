@@ -7,5 +7,7 @@ package com.petepeterepeat.seasons.core.port;
  * @param xp clear levels and points
  * @param effects clear every potion effect
  * @param respawnPoint clear the bed or anchor respawn point
+ * @param credits forget that the player has seen the end credits, so the next trip home from the
+ *     End plays them
  */
-public record ResetPlan(boolean xp, boolean effects, boolean respawnPoint) {}
+public record ResetPlan(boolean xp, boolean effects, boolean respawnPoint, boolean credits) {}

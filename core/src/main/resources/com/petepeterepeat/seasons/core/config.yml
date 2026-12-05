@@ -44,6 +44,9 @@ resets:
   advancements: archive-and-reset
   # Recipe unlocks: kept, or reset. One of `keep`, `reset`.
   recipes: keep
+  # The end credits: reset, so each season's first trip home from the End plays them again, or kept,
+  # so only a player's first trip ever does. One of `reset`, `keep`.
+  credits: reset
 
 # Hall of Fame cells: who gets one, and how visitors get in.
 cells:
@@ -247,6 +250,10 @@ zones:
   # around the circle. Visual only: the zone does the locking, and the world's own border is never
   # changed. Players in the Hall, in another dimension or holding seasons.zone.bypass see none.
   frontierBorder: false
+  # How long before a zone or Homecoming unlocks by itself (a date, a time after launch or after the
+  # dragon) everyone sees a boss-bar countdown to it, the last 10 seconds as titles. 0s shows none.
+  # Countdowns started with /season unlock --countdown always show.
+  countdownBar: 15m
 
 # The ender dragon and its egg.
 dragon:

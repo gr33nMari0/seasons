@@ -187,6 +187,25 @@ class ArchivingTest {
   }
 
   @Test
+  void archivingResetsTheEndCreditsUnlessTheyAreKept() throws IOException {
+    start();
+    PlayerRef alex = withGear("Alex");
+    PlayerRef sam = withGear("Sam");
+    run("/season init 2");
+    run("/season end --now");
+    assertThat(fake.player(alex).seenCredits).isFalse();
+
+    run("/season config set resets.credits keep");
+    assertThat(run("/season config get resets.credits")).containsExactly("resets.credits = keep");
+    fake.player(sam).seenCredits = true;
+    run("/season unarchive Sam 2 --force");
+    int resets = fake.player(sam).resets;
+    run("/season archive Sam");
+    assertThat(fake.player(sam).resets).isGreaterThan(resets);
+    assertThat(fake.player(sam).seenCredits).isTrue();
+  }
+
+  @Test
   void whatAMenuHandsBackAfterTheClearGoesIntoTheRecordNotThePlayer() throws IOException {
     start();
     PlayerRef alex = withGear("Alex");

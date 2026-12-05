@@ -35,8 +35,8 @@ import org.spongepowered.configurate.serialize.SerializationException;
  * </pre>
  *
  * <p>An unlock condition is {@code homecoming}, {@code manual}, or one of {@code { date: <ISO time
- * with zone> }}, {@code { after: 21d }}, {@code { dragonKilled: true }}, {@code {
- * playersReachedEnd: 3 }}, {@code { any: [...] }} and {@code { all: [...] }}.
+ * with zone> }}, {@code { after: 21d }}, {@code { dragonKilled: true }} or {@code { dragonKilled:
+ * 15m }}, {@code { playersReachedEnd: 3 }}, {@code { any: [...] }} and {@code { all: [...] }}.
  */
 public final class ZoneFiles {
   private static final Pattern DIMENSION = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -349,7 +349,16 @@ public final class ZoneFiles {
         case "homecoming" -> new UnlockCondition.Homecoming();
         case "date" -> new UnlockCondition.At(ZonedTimes.parse(value.getString("")));
         case "after" -> new UnlockCondition.After(Durations.parse(value.getString("")));
-        case "dragonKilled" -> new UnlockCondition.DragonKilled();
+        case "dragonKilled" -> {
+          // true: at once; a duration such as 15m: that long after.
+          if (Boolean.TRUE.equals(value.raw())) {
+            yield new UnlockCondition.DragonKilled();
+          }
+          if (value.raw() instanceof Boolean || value.raw() == null) {
+            throw new Invalid(at, "is true, or how long after the kill, such as 15m");
+          }
+          yield new UnlockCondition.DragonKilled(Durations.parse(value.getString("")));
+        }
         case "playersReachedEnd" -> {
           if (!(value.raw() instanceof Number number) || number.intValue() < 1) {
             throw new Invalid(at, "needs a number of players, 1 or more");
@@ -478,6 +487,13 @@ public final class ZoneFiles {
     node.node("max").setList(Integer.class, List.of(box.maxX(), box.maxY(), box.maxZ()));
   }
 
+  /** A season file's {@code homecoming.unlock}, replacing what it said. */
+  public static void writeHomecoming(ConfigurationNode node, UnlockCondition condition)
+      throws SerializationException {
+    node.removeChild("unlock");
+    writeCondition(node.node("unlock"), condition);
+  }
+
   private static void writeCondition(ConfigurationNode node, UnlockCondition condition)
       throws SerializationException {
     switch (condition) {
@@ -485,7 +501,13 @@ public final class ZoneFiles {
       case UnlockCondition.Manual m -> node.set("manual");
       case UnlockCondition.At at -> node.node("date").set(ZonedTimes.format(at.time()));
       case UnlockCondition.After after -> node.node("after").set(Durations.format(after.after()));
-      case UnlockCondition.DragonKilled d -> node.node("dragonKilled").set(true);
+      case UnlockCondition.DragonKilled d -> {
+        if (d.after().isZero()) {
+          node.node("dragonKilled").set(true);
+        } else {
+          node.node("dragonKilled").set(Durations.format(d.after()));
+        }
+      }
       case UnlockCondition.PlayersReachedEnd p -> node.node("playersReachedEnd").set(p.players());
       case UnlockCondition.Any any -> {
         for (UnlockCondition part : any.any()) {

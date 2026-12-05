@@ -10,13 +10,16 @@ import com.petepeterepeat.seasons.core.command.Words;
 import com.petepeterepeat.seasons.core.config.ConfigEdits;
 import com.petepeterepeat.seasons.core.config.ConfigHolder;
 import com.petepeterepeat.seasons.core.config.ConfigLoader;
+import com.petepeterepeat.seasons.core.config.Durations;
 import com.petepeterepeat.seasons.core.config.SeasonFile;
 import com.petepeterepeat.seasons.core.config.SeasonFiles;
+import com.petepeterepeat.seasons.core.config.ZonedTimes;
 import com.petepeterepeat.seasons.core.hall.Bounds;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import com.petepeterepeat.seasons.core.port.Position;
+import com.petepeterepeat.seasons.core.season.HumanTime;
 import com.petepeterepeat.seasons.core.season.SeasonService;
 import com.petepeterepeat.seasons.core.season.Transition;
 import java.nio.file.Path;
@@ -42,6 +45,9 @@ public final class ZoneCommands {
   private static final String OVERWORLD = "minecraft:overworld";
   private static final String REPLACE = "--replace";
   private static final String NOW = "--now";
+  private static final String COUNTDOWN = "--countdown";
+  private static final String CANCEL = "--cancel";
+  private static final String IN = "--in";
   private static final String MIN_Y = "--min-y";
   private static final String MAX_Y = "--max-y";
 
@@ -161,6 +167,29 @@ public final class ZoneCommands {
                                 CommandNode.argument("mode", ArgumentType.word())
                                     .executes(this::after))))
             .then(
+                CommandNode.literal("until")
+                    .then(
+                        CommandNode.argument("id", ArgumentType.word())
+                            .then(
+                                CommandNode.argument("condition", ArgumentType.greedy())
+                                    .suggests((s, t) ->
+                                        List.of(
+                                            "manual",
+                                            "homecoming",
+                                            "dragon",
+                                            "dragon 15m",
+                                            "date",
+                                            "after",
+                                            "players-in-end"))
+                                    .executes(this::until))))
+            .then(
+                CommandNode.literal("message")
+                    .then(
+                        CommandNode.argument("id", ArgumentType.word())
+                            .then(
+                                CommandNode.argument("text", ArgumentType.greedy())
+                                    .executes(this::message))))
+            .then(
                 CommandNode.literal("remove")
                     .then(CommandNode.argument("id", ArgumentType.word()).executes(this::remove)))
             .then(CommandNode.literal("list").executes(this::list))
@@ -170,7 +199,13 @@ public final class ZoneCommands {
             .build(),
         CommandNode.literal("unlock")
             .permission(PERMISSION_SEASON)
-            .then(CommandNode.argument("target", ArgumentType.word()).executes(this::unlock))
+            .then(
+                CommandNode.argument("target", ArgumentType.word())
+                    .executes(this::unlock)
+                    .then(
+                        CommandNode.argument("options", ArgumentType.greedy())
+                            .suggests((s, t) -> List.of(COUNTDOWN + " 10s", NOW, CANCEL))
+                            .executes(this::unlock)))
             .build(),
         CommandNode.literal("lock")
             .permission(PERMISSION_SEASON)
@@ -203,6 +238,24 @@ public final class ZoneCommands {
     boolean replace = typed.remove(REPLACE);
     // --now writes it at once, as before drafts (M11 plan, Z2).
     boolean now = typed.remove(NOW);
+    // --in names the dimension, for a zone drawn from somewhere else, such as the End's (1.7.0).
+    Optional<String> in = Optional.empty();
+    int inAt = typed.indexOf(IN);
+    if (inAt >= 0) {
+      if (inAt + 1 >= typed.size()) {
+        source.reply(messages.get("zone.bad-in"));
+        return;
+      }
+      String named = typed.get(inAt + 1);
+      String dimensionId = named.contains(":") ? named : "minecraft:" + named;
+      if (!platform.world().dimensionExists(dimensionId)) {
+        source.reply(messages.get("zone.no-dimension", "dimension", dimensionId));
+        return;
+      }
+      in = Optional.of(dimensionId);
+      typed.remove(inAt + 1);
+      typed.remove(inAt);
+    }
     Optional<Zone> before = file(season.getAsInt()).map(f -> f.zones().get(id));
     if (before.isPresent() && !replace) {
       source.reply(messages.get("zone.exists", "id", id));
@@ -286,7 +339,7 @@ public final class ZoneCommands {
       source.reply(messages.get("zone.bad-shape"));
       return;
     }
-    offer(source, id, dimension, shape.get(), now);
+    offer(source, id, in.orElse(dimension), shape.get(), now);
   }
 
   /**
@@ -1300,8 +1353,78 @@ public final class ZoneCommands {
 
   // Unlocking
 
+  /**
+   * {@code /season unlock <target> [--countdown <time> | --now | --cancel]}: at once, after a
+   * countdown everyone sees, or the countdown stopped. A plain unlock, or {@code --now}, also ends
+   * any countdown to it, such as Homecoming waiting after the dragon.
+   */
   void unlock(CommandSource source, Arguments arguments) {
     String target = arguments.string("target");
+    List<String> options =
+        new java.util.ArrayList<>(Words.of(arguments.optionalString("options").orElse("")));
+    boolean cancel = options.remove(CANCEL);
+    options.remove(NOW);
+    Optional<java.time.Duration> countdown = Optional.empty();
+    int at = options.indexOf(COUNTDOWN);
+    if (at >= 0) {
+      try {
+        countdown = Optional.of(Durations.parse(options.get(at + 1)));
+        options.remove(at + 1);
+        options.remove(at);
+      } catch (IndexOutOfBoundsException | IllegalArgumentException e) {
+        source.reply(messages().get("zone.countdown.usage"));
+        return;
+      }
+    }
+    if (!options.isEmpty() || (cancel && countdown.isPresent())) {
+      source.reply(messages().get("zone.countdown.usage"));
+      return;
+    }
+    if (cancel) {
+      source.reply(
+          zones.cancelCountdown(target, actor(source))
+              ? messages().get("zone.countdown.cancelled", "id", target)
+              : messages().get("zone.countdown.none", "id", target));
+      return;
+    }
+    if (countdown.isPresent() && !countdown.get().isZero()) {
+      String when = HumanTime.duration(messages(), countdown.get());
+      switch (zones.startCountdown(target, countdown.get(), actor(source))) {
+        case STARTED ->
+            source.reply(messages().get("zone.countdown.set", "id", target, "when", when));
+        case RUNNING ->
+            source.reply(
+                messages()
+                    .get(
+                        "zone.countdown.running",
+                        "id",
+                        target,
+                        "time",
+                        HumanTime.clock(
+                            zones.countdowns().getOrDefault(target, java.time.Duration.ZERO))));
+        case ALREADY -> source.reply(messages().get("zone.already-unlocked", "id", target));
+        case NOT_LIVE ->
+            source.reply(
+                messages()
+                    .get(
+                        "zone.not-live",
+                        "id",
+                        target,
+                        "season",
+                        Integer.toString(zones.editingSeason().orElse(0))));
+        case UNKNOWN -> source.reply(messages().get("zone.unknown", "id", target));
+        case REFUSED ->
+            source.reply(
+                messages()
+                    .get(
+                        target.equals(Zone.HOMECOMING) ? "homecoming.refused" : "zone.unknown",
+                        "id",
+                        target,
+                        "season",
+                        season()));
+      }
+      return;
+    }
     if (target.equals(Zone.HOMECOMING)) {
       Transition transition = zones.homecoming(actor(source));
       source.reply(
@@ -1314,7 +1437,132 @@ public final class ZoneCommands {
   }
 
   void lock(CommandSource source, Arguments arguments) {
-    toggle(source, arguments.string("zone"), false);
+    String id = arguments.string("zone");
+    // Locking a zone that is counting down to opening stops the countdown, whatever else happens.
+    boolean stopped = zones.cancelCountdown(id, actor(source));
+    if (stopped && zones.nowIn(id) != ZoneMode.OFF) {
+      source.reply(messages().get("zone.countdown.cancelled", "id", id));
+      return;
+    }
+    toggle(source, id, false);
+  }
+
+  /**
+   * {@code /season zone until <id|homecoming> <condition>}: when a zone of the season being set up
+   * or played unlocks by itself, or when Homecoming happens.
+   */
+  void until(CommandSource source, Arguments arguments) {
+    String id = arguments.string("id");
+    OptionalInt season = zones.editingSeason();
+    if (season.isEmpty()) {
+      source.reply(messages().get("zone.no-season"));
+      return;
+    }
+    boolean homecoming = id.equals(Zone.HOMECOMING);
+    Optional<UnlockCondition> condition =
+        condition(Words.of(arguments.string("condition")), !homecoming);
+    if (condition.isEmpty()) {
+      source.reply(messages().get(homecoming ? "zone.until-usage-homecoming" : "zone.until-usage"));
+      return;
+    }
+    int number = season.getAsInt();
+    String said = zones.describe(condition.get());
+    if (homecoming) {
+      String was = file(number).map(f -> zones.describe(f.homecoming())).orElse(NONE);
+      edit(
+          source,
+          number,
+          new Change("homecoming.unlock", was, said),
+          file -> SeasonFiles.writeHomecoming(file, backups, number, condition.get()),
+          () -> source.reply(messages().get("zone.until-homecoming", "when", said)));
+      return;
+    }
+    Optional<Zone> zone = zones.editingZone(id);
+    if (zone.isEmpty()) {
+      source.reply(messages().get("zone.unknown", "id", id));
+      return;
+    }
+    Zone changed = zone.get().withLockedUntil(condition.get());
+    edit(
+        source,
+        number,
+        new Change("zones." + id + ".lockedUntil", zones.describe(zone.get().lockedUntil()), said),
+        file -> SeasonFiles.writeZone(file, backups, number, changed),
+        () -> source.reply(messages().get("zone.until-set", "id", id, "when", said)));
+  }
+
+  /**
+   * An unlock condition typed as words: {@code manual}, {@code homecoming} (for a zone), {@code
+   * date <time>}, {@code after <time>} (since launch), {@code dragon [time]} and {@code
+   * players-in-end <n>}.
+   */
+  static Optional<UnlockCondition> condition(List<String> words, boolean zone) {
+    if (words.isEmpty()) {
+      return Optional.empty();
+    }
+    try {
+      return switch (words.getFirst()) {
+        case "manual" ->
+            words.size() == 1 ? Optional.of(new UnlockCondition.Manual()) : Optional.empty();
+        case "homecoming" ->
+            zone && words.size() == 1
+                ? Optional.of(new UnlockCondition.Homecoming())
+                : Optional.empty();
+        case "date" ->
+            words.size() == 2
+                ? Optional.of(new UnlockCondition.At(ZonedTimes.parse(words.get(1))))
+                : Optional.empty();
+        case "after" ->
+            words.size() == 2
+                ? Optional.of(new UnlockCondition.After(Durations.parse(words.get(1))))
+                : Optional.empty();
+        case "dragon" ->
+            switch (words.size()) {
+              case 1 -> Optional.of(new UnlockCondition.DragonKilled());
+              case 2 ->
+                  Optional.of(new UnlockCondition.DragonKilled(Durations.parse(words.get(1))));
+              default -> Optional.empty();
+            };
+        case "players-in-end" -> {
+          if (words.size() != 2) {
+            yield Optional.empty();
+          }
+          int players = Integer.parseInt(words.get(1));
+          yield players < 1
+              ? Optional.empty()
+              : Optional.of(new UnlockCondition.PlayersReachedEnd(players));
+        }
+        default -> Optional.empty();
+      };
+    } catch (IllegalArgumentException | java.time.DateTimeException e) {
+      return Optional.empty();
+    }
+  }
+
+  /** {@code /season zone message <id> <text|none>}: what a player kept out reads. */
+  void message(CommandSource source, Arguments arguments) {
+    String id = arguments.string("id");
+    Optional<Zone> zone = zones.editingZone(id);
+    if (zone.isEmpty()) {
+      source.reply(messages().get("zone.unknown", "id", id));
+      return;
+    }
+    String text = arguments.string("text").strip();
+    Optional<String> next =
+        text.equals(NONE) || text.isEmpty() ? Optional.empty() : Optional.of(text);
+    int season = zones.editingSeason().orElseThrow();
+    Zone changed = zone.get().withMessage(next);
+    edit(
+        source,
+        season,
+        new Change(
+            "zones." + id + ".message", zone.get().message().orElse(NONE), next.orElse(NONE)),
+        file -> SeasonFiles.writeZone(file, backups, season, changed),
+        () ->
+            source.reply(
+                next.isPresent()
+                    ? messages().get("zone.message-set", "id", id)
+                    : messages().get("zone.message-removed", "id", id)));
   }
 
   private void toggle(CommandSource source, String id, boolean open) {

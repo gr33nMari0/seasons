@@ -5,6 +5,7 @@ import com.petepeterepeat.seasons.core.announce.Announcer;
 import com.petepeterepeat.seasons.core.audit.AuditLog;
 import com.petepeterepeat.seasons.core.config.ConfigHolder;
 import com.petepeterepeat.seasons.core.config.ConfigSnapshot;
+import com.petepeterepeat.seasons.core.config.Durations;
 import com.petepeterepeat.seasons.core.config.SeasonFile;
 import com.petepeterepeat.seasons.core.event.Decision;
 import com.petepeterepeat.seasons.core.event.Intent;
@@ -27,6 +28,7 @@ import com.petepeterepeat.seasons.core.season.SeasonService;
 import com.petepeterepeat.seasons.core.season.SeasonState;
 import com.petepeterepeat.seasons.core.season.Stage;
 import com.petepeterepeat.seasons.core.season.Transition;
+import com.petepeterepeat.seasons.core.season.ZoneState;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -140,7 +142,14 @@ public final class Zones implements ZoneGuard, Milestones {
     this.seasonSpawn = seasonSpawn;
     this.held = held;
     this.borders = new FrontierBorder(platform.players());
+    this.bars =
+        new CountdownBars(
+            platform.players(),
+            seconds -> message("countdown.second", "seconds", Long.toString(seconds)));
   }
+
+  /** The bars and titles of unlocks counting down. */
+  private final CountdownBars bars;
 
   /** Whether no zone is in force for now: the server is being set up (M11 plan, S1). */
   private java.util.function.BooleanSupplier paused = () -> false;
@@ -168,6 +177,7 @@ public final class Zones implements ZoneGuard, Milestones {
     lastValid.forEach(this::remember);
     audit.flushAll();
     borders.clear();
+    bars.clear();
   }
 
   // What is in force
@@ -629,20 +639,39 @@ public final class Zones implements ZoneGuard, Milestones {
 
   // Unlocking
 
-  /** Once a second: zones whose conditions came true unlock, and so does Homecoming. */
+  /**
+   * Once a second: countdowns that have run out unlock their zone or Homecoming; zones whose
+   * conditions came true unlock, and so does Homecoming; and every unlock coming soon shows as a
+   * bar, its last seconds as titles.
+   */
   void checkConditions() {
     Optional<SeasonState> current = state();
-    if (current.isEmpty() || !playing(current.get()) || !frontier(current.get())) {
+    if (current.isEmpty() || !playing(current.get())) {
+      bars.show(List.of(), clock.instant());
       return;
     }
     SeasonState s = current.get();
+    java.time.Instant now = clock.instant();
+    for (Map.Entry<String, ZoneState.Countdown> countdown : s.zones().countdowns().entrySet()) {
+      if (!now.isBefore(countdown.getValue().at())) {
+        countedDown(countdown.getKey());
+        bars.show(state().map(this::commandCountdowns).orElse(List.of()), now);
+        return;
+      }
+    }
+    if (!frontier(s)) {
+      bars.show(commandCountdowns(s), now);
+      return;
+    }
     Optional<SeasonFile> file = config.get().season(s.season());
     if (file.isEmpty()) {
+      bars.show(commandCountdowns(s), now);
       return;
     }
     UnlockCondition.Facts facts = facts(s);
     if (file.get().homecoming().met(facts)) {
       homecoming(AuditLog.SEASONS);
+      bars.show(state().map(this::commandCountdowns).orElse(List.of()), now);
       return;
     }
     Map<String, Zone> all = file.get().zones();
@@ -663,6 +692,202 @@ public final class Zones implements ZoneGuard, Milestones {
       }
       announceOpened(zone);
     }
+    bars.show(pending(s, file.get(), facts), now);
+  }
+
+  /** The countdowns admins started, as bars. */
+  private List<CountdownBars.Pending> commandCountdowns(SeasonState s) {
+    List<CountdownBars.Pending> pending = new ArrayList<>();
+    s.zones()
+        .countdowns()
+        .forEach((target, countdown) ->
+            pending.add(
+                new CountdownBars.Pending(
+                    target, countdown.from(), countdown.at(), barText(target))));
+    return pending;
+  }
+
+  /**
+   * Every unlock coming: the countdowns admins started, and Homecoming and locked zones whose
+   * conditions come true by themselves within {@code zones.countdownBar}.
+   */
+  private List<CountdownBars.Pending> pending(
+      SeasonState s, SeasonFile file, UnlockCondition.Facts facts) {
+    List<CountdownBars.Pending> pending = commandCountdowns(s);
+    Duration window = config.get().config().zones().countdownBar();
+    if (window.isZero()) {
+      return pending;
+    }
+    Set<String> shown = new HashSet<>(s.zones().countdowns().keySet());
+    java.util.function.BiConsumer<String, UnlockCondition> due =
+        (target, condition) -> {
+          if (shown.contains(target)) {
+            return;
+          }
+          Optional<UnlockCondition.Due> when = condition.due(facts);
+          if (when.isEmpty() || when.get().at().isAfter(facts.now().plus(window))) {
+            return;
+          }
+          java.time.Instant windowStart = when.get().at().minus(window);
+          java.time.Instant from =
+              when.get().from().filter(f -> f.isAfter(windowStart)).orElse(windowStart);
+          shown.add(target);
+          pending.add(new CountdownBars.Pending(target, from, when.get().at(), barText(target)));
+        };
+    due.accept(Zone.HOMECOMING, file.homecoming());
+    for (Zone zone : file.zones().values()) {
+      if (!s.zones().unlocked().containsKey(zone.id())) {
+        due.accept(zone.region(), zone.lockedUntil());
+      }
+    }
+    return pending;
+  }
+
+  private CountdownBars.BarText barText(String target) {
+    if (target.equals(Zone.HOMECOMING)) {
+      return new CountdownBars.BarText() {
+        @Override
+        public Message with(String left) {
+          return message("homecoming.bar", "time", left);
+        }
+
+        @Override
+        public Message subtitle() {
+          return message("homecoming.coming");
+        }
+      };
+    }
+    String name = displayName(target);
+    return new CountdownBars.BarText() {
+      @Override
+      public Message with(String left) {
+        return message("zone.countdown.bar", "name", name, "time", left);
+      }
+
+      @Override
+      public Message subtitle() {
+        return message("zone.countdown.subtitle", "name", name);
+      }
+    };
+  }
+
+  /** How players read a zone or group: its id with spaces. */
+  private String displayName(String target) {
+    return map().zones().stream()
+        .map(ZoneMap.Live::zone)
+        .filter(z -> z.region().equals(target) || z.id().equals(target))
+        .findFirst()
+        .map(Zone::displayName)
+        .orElse(target.replace('-', ' '));
+  }
+
+  /** A countdown ran out: its zone, group or Homecoming unlocks. */
+  private void countedDown(String target) {
+    SeasonService service = Objects.requireNonNull(seasons, "not bound");
+    service.updateZones(z -> z.withoutCountdown(target));
+    if (target.equals(Zone.HOMECOMING)) {
+      homecoming(AuditLog.SEASONS);
+      return;
+    }
+    if (set(target, true, AuditLog.SEASONS) == Switch.DONE) {
+      String name = displayName(target);
+      service.afterSave(() -> {
+        Message title = message("zone.countdown.go-title", "name", name);
+        Message subtitle = message("zone.countdown.go-subtitle", "name", name);
+        for (PlayerRef player : platform.players().online()) {
+          platform.players().celebrate(player.id(), title, subtitle);
+        }
+      });
+    }
+  }
+
+  /** What {@code /season unlock <target> --countdown} found. */
+  public enum CountdownStart {
+    STARTED,
+    RUNNING,
+    ALREADY,
+    UNKNOWN,
+    NOT_LIVE,
+    REFUSED
+  }
+
+  /**
+   * Starts a countdown to unlocking a zone, a group, or Homecoming: everyone sees a bar, the last
+   * seconds as titles, and it unlocks when it runs out, after a restart too.
+   */
+  public CountdownStart startCountdown(String target, Duration length, String actor) {
+    SeasonService service = Objects.requireNonNull(seasons, "not bound");
+    Optional<SeasonState> current = state();
+    if (current.isEmpty() || !playing(current.get())) {
+      return CountdownStart.REFUSED;
+    }
+    SeasonState s = current.get();
+    if (s.zones().countdowns().containsKey(target)) {
+      return CountdownStart.RUNNING;
+    }
+    String name;
+    if (target.equals(Zone.HOMECOMING)) {
+      if (!frontier(s)) {
+        return CountdownStart.REFUSED;
+      }
+      name = null;
+    } else {
+      List<ZoneMap.Live> live =
+          map().zones().stream()
+              .filter(
+                  z -> z.zone().id().equals(target) || z.zone().group().equals(Optional.of(target)))
+              .toList();
+      if (live.isEmpty()) {
+        return editingZone(target).isPresent() ? CountdownStart.NOT_LIVE : CountdownStart.UNKNOWN;
+      }
+      if (live.stream().noneMatch(ZoneMap.Live::locked)) {
+        return CountdownStart.ALREADY;
+      }
+      name = live.getFirst().zone().displayName();
+    }
+    java.time.Instant now = clock.instant();
+    service.updateZones(
+        z -> z.withCountdown(target, new ZoneState.Countdown(now, now.plus(length))));
+    log.record(actor, "unlock-countdown", target, "ok", Durations.format(length));
+    LOG.info("Countdown to unlocking {} started by {}: {}", target, actor, length);
+    String when = HumanTime.duration(config.get().messages(), length);
+    if (name == null) {
+      announcer.broadcast("homecoming.countdown", "when", when);
+      announcer.discord("homecoming.countdown-discord", "when", when);
+    } else {
+      announcer.broadcast("zone.countdown.started", "name", name, "when", when);
+      announcer.discord("zone.countdown.started-discord", "name", name, "when", when);
+    }
+    return CountdownStart.STARTED;
+  }
+
+  /** Stops a countdown an admin started; false if none was running. */
+  public boolean cancelCountdown(String target, String actor) {
+    SeasonService service = Objects.requireNonNull(seasons, "not bound");
+    if (state().map(s -> !s.zones().countdowns().containsKey(target)).orElse(true)) {
+      return false;
+    }
+    service.updateZones(z -> z.withoutCountdown(target));
+    log.record(actor, "unlock-countdown", target, "stopped", "");
+    LOG.info("Countdown to unlocking {} stopped by {}", target, actor);
+    if (target.equals(Zone.HOMECOMING)) {
+      announcer.broadcast("homecoming.countdown-stopped");
+    } else {
+      announcer.broadcast("zone.countdown.stopped", "name", displayName(target));
+    }
+    return true;
+  }
+
+  /** How long is left of each countdown an admin started, by target, for status. */
+  public Map<String, Duration> countdowns() {
+    java.time.Instant now = clock.instant();
+    Map<String, Duration> left = new java.util.TreeMap<>();
+    state()
+        .ifPresent(s ->
+            s.zones()
+                .countdowns()
+                .forEach((target, c) -> left.put(target, Duration.between(now, c.at()))));
+    return left;
   }
 
   private UnlockCondition.Facts facts(SeasonState s) {
@@ -671,6 +896,7 @@ public final class Zones implements ZoneGuard, Milestones {
         s.launchedAt(),
         s.homecomingAt().isPresent(),
         s.zones().dragonKilled(),
+        s.zones().dragonKilledAt(),
         s.zones().reachedEnd().size());
   }
 
@@ -730,6 +956,7 @@ public final class Zones implements ZoneGuard, Milestones {
     if (live.get().locked() != open) {
       return Switch.ALREADY;
     }
+    dropCountdown(id);
     setUnlocked(live.get().zone(), open);
     log.record(actor, open ? "zone-unlock" : "zone-lock", id, "ok", "by command");
     LOG.info("Zone {} {} by {}", id, open ? "unlocked" : "locked again", actor);
@@ -745,6 +972,7 @@ public final class Zones implements ZoneGuard, Milestones {
     if (changing.isEmpty()) {
       return Switch.ALREADY;
     }
+    dropCountdown(group);
     for (ZoneMap.Live zone : changing) {
       setUnlocked(zone.zone(), open);
       log.record(
@@ -776,6 +1004,13 @@ public final class Zones implements ZoneGuard, Milestones {
         .get()
         .season(season.getAsInt())
         .flatMap(file -> Optional.ofNullable(file.zones().get(id)));
+  }
+
+  /** A countdown made moot: its target unlocked, or locked again, by other means. */
+  private void dropCountdown(String target) {
+    if (state().map(s -> s.zones().countdowns().containsKey(target)).orElse(false)) {
+      Objects.requireNonNull(seasons, "not bound").updateZones(z -> z.withoutCountdown(target));
+    }
   }
 
   private void setUnlocked(Zone zone, boolean open) {
@@ -814,8 +1049,37 @@ public final class Zones implements ZoneGuard, Milestones {
         && current.isPresent()
         && playing(current.get())
         && !current.get().zones().dragonKilled()) {
-      seasons.updateZones(z -> z.withDragonKilled());
+      java.time.Instant at = clock.instant();
+      seasons.updateZones(z -> z.withDragonKilled(at));
+      homecomingAfterDragon();
     }
+  }
+
+  /**
+   * The dragon has just died: if Homecoming now waits a while for it, everyone hears how long, and
+   * admins how to have it at once.
+   */
+  private void homecomingAfterDragon() {
+    Optional<SeasonState> current = state();
+    if (current.isEmpty() || !frontier(current.get())) {
+      return;
+    }
+    Optional<SeasonFile> file = config.get().season(current.get().season());
+    if (file.isEmpty()) {
+      return;
+    }
+    UnlockCondition.Facts facts = facts(current.get());
+    Optional<UnlockCondition.Due> due = file.get().homecoming().due(facts);
+    if (due.isEmpty()) {
+      return;
+    }
+    // Whole seconds, rounded up: the kill was recorded a moment ago.
+    long millis = Duration.between(facts.now(), due.get().at()).toMillis();
+    String when =
+        HumanTime.duration(config.get().messages(), Duration.ofSeconds((millis + 999) / 1000));
+    announcer.broadcast("homecoming.countdown", "when", when);
+    announcer.discord("homecoming.countdown-discord", "when", when);
+    announcer.admins(SeasonService.ADMIN_PERMISSION, "homecoming.skip-hint", "when", when);
   }
 
   // Text
@@ -830,18 +1094,36 @@ public final class Zones implements ZoneGuard, Milestones {
     return when(zone, "zone.opens.");
   }
 
+  /** When a condition opens something, as admins and players read it: "at Homecoming". */
+  public String describe(UnlockCondition condition) {
+    return when(condition, "zone.opens.");
+  }
+
   private String when(Zone zone, String prefix) {
+    return when(zone.lockedUntil(), prefix);
+  }
+
+  private String when(UnlockCondition condition, String prefix) {
     Messages messages = config.get().messages();
-    UnlockCondition condition = zone.lockedUntil();
+    Optional<UnlockCondition.Facts> facts = state().map(this::facts);
     Optional<ZonedDateTime> date =
-        condition instanceof UnlockCondition.After after
-            ? state()
-                .flatMap(SeasonState::launchedAt)
-                .map(at -> at.plus(after.after()).atZone(ZoneId.systemDefault()))
-            : condition.firstDate();
+        switch (condition) {
+          case UnlockCondition.After after ->
+              state()
+                  .flatMap(SeasonState::launchedAt)
+                  .map(at -> at.plus(after.after()).atZone(ZoneId.systemDefault()));
+          case UnlockCondition.DragonKilled dragon ->
+              facts.flatMap(dragon::due).map(due -> due.at().atZone(ZoneId.systemDefault()));
+          default -> condition.firstDate();
+        };
     return switch (condition) {
       case UnlockCondition.Homecoming h -> messages.text(prefix + "homecoming");
       case UnlockCondition.Manual m -> messages.text(prefix + "manual");
+      case UnlockCondition.DragonKilled dragon when date.isEmpty() ->
+          dragon.after().isZero()
+              ? messages.text(prefix + "dragon")
+              : messages.text(
+                  prefix + "dragon-after", "after", HumanTime.duration(messages, dragon.after()));
       default ->
           date.map(d -> messages.text(prefix + "date", "time", HumanTime.time(d)))
               .orElseGet(() -> messages.text(prefix + "later"));

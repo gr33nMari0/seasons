@@ -736,7 +736,10 @@ public final class Seasons implements SeasonsApi {
                 pets::waiting,
                 maps::status,
                 audit,
-                roster));
+                roster,
+                fight,
+                zoning,
+                museum));
     commands = built;
     halls.bindLaunch(player ->
         built.launch(

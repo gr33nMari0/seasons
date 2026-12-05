@@ -38,6 +38,7 @@ export default {
     await ctx.command(admin, '/season launch', /^Season 3 has begun!$/, 30 * SECOND)
     let info = await dragonInfo(ctx, admin)
     assert(!info.killed, `launch cleared the previously-killed flag: ${JSON.stringify(info)}`)
+    await ctx.command(admin, '/season status', /^Dragon: alive, and its first kill drops an egg\. Gateways: /)
 
     // Pat places four crystals on the portal and the game respawns the dragon, the flag untouched.
     // Sam deals far more, but Pat's arrow is the final blow.
@@ -51,6 +52,7 @@ export default {
     const titles = [pat, sam].map((bot) => waitForTitle(bot, /The dragon is slain!/, 15 * SECOND))
     const broadcast = ctx.waitForMessages(sam, /^Pat slew the ender dragon!$/, 15 * SECOND, 'the broadcast')
     const egg = ctx.waitForMessages(pat, /^The dragon egg is yours\.$/, EGG_WAIT, 'the egg')
+    const holds = ctx.waitForMessages(sam, /^Pat now holds Season 3's dragon egg\.$/, EGG_WAIT, 'who holds the egg')
     await hurt(ctx, admin, 'Pat', 1000, 'arrow')
     await ctx.eventually(async () => assert(await fireworksOverPortal(ctx, admin), 'fireworks over the exit portal'), 5 * SECOND)
     await Promise.all([...titles, broadcast])
@@ -58,6 +60,9 @@ export default {
 
     // The egg is taken off the portal as it appears and handed to Pat; the Season 2 egg stays.
     await egg
+    await holds
+    await discord.waitFor(/^Pat now holds Season 3's dragon egg\.$/, 15 * SECOND)
+    await ctx.command(admin, '/season status', /^Dragon: slain by Pat /)
     assert(await carried(ctx, admin, 'Pat', 'dragon_egg') === 1, 'Pat carries the egg')
     assert(await carried(ctx, admin, 'Sam', 'dragon_egg') === 0, 'Sam has none')
     info = await dragonInfo(ctx, admin)

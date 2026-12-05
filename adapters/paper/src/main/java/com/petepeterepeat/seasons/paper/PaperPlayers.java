@@ -193,6 +193,9 @@ final class PaperPlayers implements Players {
     if (plan.respawnPoint()) {
       player.setRespawnLocation(null);
     }
+    if (plan.credits()) {
+      player.setHasSeenWinScreen(false);
+    }
   }
 
   @Override

@@ -355,6 +355,10 @@ public final class FakePlatform {
     public GameMode gameMode = GameMode.SURVIVAL;
     public int saves;
     public int resets;
+
+    /** Whether the player has seen the end credits, so a trip home from the End skips them. */
+    public boolean seenCredits = true;
+
     public final List<Message> titles = new ArrayList<>();
     public final List<Message> actionBars = new ArrayList<>();
     public int stopped;
@@ -556,6 +560,9 @@ public final class FakePlatform {
           public void reset(PlayerId id, ResetPlan plan) {
             FakePlayer player = state(id);
             player.resets++;
+            if (plan.credits()) {
+              player.seenCredits = false;
+            }
             if (plan.xp()) {
               player.experience = Experience.NONE;
             }

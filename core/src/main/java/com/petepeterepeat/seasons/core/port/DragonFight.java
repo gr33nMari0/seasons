@@ -32,6 +32,14 @@ public interface DragonFight {
    */
   void guardEgg(boolean guarded);
 
+  /**
+   * How many end gateways the fights so far have opened around the main island, of the game's 20;
+   * empty with no End loaded.
+   */
+  default java.util.OptionalInt gateways() {
+    return java.util.OptionalInt.empty();
+  }
+
   /** One dragon egg, as an item. */
   NeutralItem eggItem();
 }

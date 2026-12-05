@@ -17,7 +17,12 @@ class UnlockConditionsTest {
   private static UnlockCondition.Facts facts(
       Duration sinceLaunch, boolean homecoming, boolean dragon, int inTheEnd) {
     return new UnlockCondition.Facts(
-        LAUNCH.plus(sinceLaunch), Optional.of(LAUNCH), homecoming, dragon, inTheEnd);
+        LAUNCH.plus(sinceLaunch),
+        Optional.of(LAUNCH),
+        homecoming,
+        dragon,
+        Optional.empty(),
+        inTheEnd);
   }
 
   @Test
@@ -50,7 +55,12 @@ class UnlockConditionsTest {
     assertThat(
             after.met(
                 new UnlockCondition.Facts(
-                    LAUNCH.plus(Duration.ofDays(30)), Optional.empty(), false, false, 0)))
+                    LAUNCH.plus(Duration.ofDays(30)),
+                    Optional.empty(),
+                    false,
+                    false,
+                    Optional.empty(),
+                    0)))
         .isFalse();
   }
 
@@ -72,5 +82,47 @@ class UnlockConditionsTest {
     assertThat(any.met(facts(Duration.ofDays(15), false, false, 0))).isTrue();
     assertThat(all.met(facts(Duration.ofDays(15), false, false, 0))).isFalse();
     assertThat(all.met(facts(Duration.ofDays(15), false, true, 0))).isTrue();
+  }
+
+  private static UnlockCondition.Facts killed(Instant now, Instant at) {
+    return new UnlockCondition.Facts(now, Optional.of(LAUNCH), false, true, Optional.of(at), 0);
+  }
+
+  @Test
+  void theDragonCanBeWaitedFor() {
+    Instant kill = LAUNCH.plus(Duration.ofDays(13));
+    UnlockCondition wait = new UnlockCondition.DragonKilled(Duration.ofMinutes(15));
+    assertThat(wait.met(facts(Duration.ofDays(20), false, false, 0))).isFalse();
+    assertThat(wait.met(killed(kill.plus(Duration.ofMinutes(14)), kill))).isFalse();
+    assertThat(wait.met(killed(kill.plus(Duration.ofMinutes(15)), kill))).isTrue();
+    // A kill recorded before Seasons kept its time counts as long ago.
+    assertThat(wait.met(facts(Duration.ZERO, false, true, 0))).isTrue();
+    assertThat(wait.due(killed(kill, kill)))
+        .contains(new UnlockCondition.Due(Optional.of(kill), kill.plus(Duration.ofMinutes(15))));
+    assertThat(wait.due(facts(Duration.ZERO, false, false, 0))).isEmpty();
+  }
+
+  @Test
+  void dueIsTheSoonestOfAnyAndTheLatestOfAll() {
+    Instant kill = LAUNCH.plus(Duration.ofDays(1));
+    UnlockCondition dragon = new UnlockCondition.DragonKilled(Duration.ofMinutes(10));
+    UnlockCondition weeks = new UnlockCondition.After(Duration.ofDays(14));
+    UnlockCondition.Facts now = killed(kill, kill);
+    assertThat(new UnlockCondition.Any(List.of(dragon, weeks)).due(now).map(d -> d.at()))
+        .contains(kill.plus(Duration.ofMinutes(10)));
+    assertThat(new UnlockCondition.All(List.of(dragon, weeks)).due(now).map(d -> d.at()))
+        .contains(LAUNCH.plus(Duration.ofDays(14)));
+    assertThat(
+            new UnlockCondition.All(List.of(dragon, new UnlockCondition.PlayersReachedEnd(3)))
+                .due(now))
+        .isEmpty();
+    assertThat(new UnlockCondition.Manual().due(now)).isEmpty();
+  }
+
+  @Test
+  void aWaitCantBeNegative() {
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> new UnlockCondition.DragonKilled(Duration.ofMinutes(-1)))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }

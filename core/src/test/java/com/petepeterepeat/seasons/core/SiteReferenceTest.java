@@ -37,7 +37,9 @@ class SiteReferenceTest {
     String json = SiteReference.commands();
     assertThat(json)
         .contains("{\"words\": [\"hof\", \"link\", \"go\"]")
-        .contains("\"/season unlock <target: homecoming, or a zone id>\"")
+        .contains(
+            "\"/season unlock <target: homecoming, or a zone id> [<options: --countdown 10s, --now"
+                + " or --cancel>]\"")
         .doesNotContain("\"description\": \"\"")
         .contains("\"permissions\": [\"seasons.admin.season\"]");
   }

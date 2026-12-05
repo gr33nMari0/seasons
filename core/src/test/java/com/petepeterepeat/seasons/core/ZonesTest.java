@@ -1000,4 +1000,189 @@ class ZonesTest {
                     Position.of(OVERWORLD, 6101, 64, 6050))))
         .isInstanceOf(Decision.Deny.class);
   }
+
+  // Countdowns, the dragon's wait and zones drawn from elsewhere (1.7.0)
+
+  private List<String> titles(PlayerRef player) {
+    return fake.player(player).titles.stream().map(Messages::plain).toList();
+  }
+
+  private List<String> barTitles() {
+    return fake.visibleBars().stream().map(b -> Messages.plain(b.title)).toList();
+  }
+
+  /** A restart that keeps the time, the players and pat online. */
+  private void restartKeepingTime() {
+    seasons.stop();
+    FakePlatform before = fake;
+    fake = new FakePlatform();
+    fake.clock.advance(Duration.between(fake.clock.instant(), before.clock.instant()));
+    fake.players.putAll(before.players);
+    start();
+    fake.online.add(pat);
+  }
+
+  @Test
+  void aCountdownShowsABarAndTheLastSecondsThenUnlocksWithAGo() throws IOException {
+    assertThat(run("/season unlock base --countdown 15s").text())
+        .containsExactly(
+            "Counting down to unlocking base: 15 seconds. --now unlocks it at once, --cancel"
+                + " stops.");
+    assertThat(broadcasts()).containsExactly("The base opens in 15 seconds!");
+    assertThat(discord).containsExactly("The base opens in 15 seconds!");
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(barTitles()).containsExactly("The base opens in 0:14");
+    assertThat(titles(pat)).isEmpty();
+    assertThat(run("/season unlock base --countdown 5s").text())
+        .containsExactly(
+            "base is already counting down, 0:14 left. Add --now to unlock it at once, or"
+                + " --cancel to stop.");
+    assertThat(run("/season status").text()).contains("Unlocking base in 0:14");
+
+    fake.runFor(Duration.ofSeconds(10));
+    assertThat(guard().blocks(INSIDE)).isTrue();
+    assertThat(titles(pat)).containsExactly("10", "9", "8", "7", "6", "5", "4");
+    fake.runFor(Duration.ofSeconds(3));
+    assertThat(titles(pat)).endsWith("4", "3", "2", "1");
+    fake.runFor(Duration.ofSeconds(1));
+
+    assertThat(guard().blocks(INSIDE)).isFalse();
+    assertThat(broadcasts()).endsWith("The base is open!");
+    assertThat(titles(pat)).endsWith("Go!");
+    assertThat(fake.visibleBars()).isEmpty();
+    assertThat(audited("unlock-countdown")).hasSize(1);
+  }
+
+  @Test
+  void aCountdownOutlastsARestart() {
+    run("/season unlock base --countdown 1m");
+    fake.runFor(Duration.ofSeconds(20));
+    restartKeepingTime();
+    fake.runFor(Duration.ofSeconds(39));
+    assertThat(guard().blocks(INSIDE)).isTrue();
+    assertThat(barTitles()).containsExactly("The base opens in 0:01");
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(guard().blocks(INSIDE)).isFalse();
+  }
+
+  @Test
+  void aCountdownCanBeSkippedOrStopped() {
+    run("/season unlock base --countdown 1m");
+    assertThat(run("/season unlock base --cancel").text())
+        .containsExactly("Stopped the countdown to unlocking base.");
+    assertThat(broadcasts()).endsWith("The countdown to opening the base was stopped.");
+    fake.runFor(Duration.ofMinutes(2));
+    assertThat(guard().blocks(INSIDE)).isTrue();
+    assertThat(fake.visibleBars()).isEmpty();
+    assertThat(run("/season unlock base --cancel").text())
+        .containsExactly("No countdown is running for base.");
+
+    run("/season unlock base --countdown 1m");
+    assertThat(run("/season lock base").text())
+        .containsExactly("Stopped the countdown to unlocking base.");
+    fake.runFor(Duration.ofMinutes(2));
+    assertThat(guard().blocks(INSIDE)).isTrue();
+
+    run("/season unlock base --countdown 1m");
+    assertThat(run("/season unlock base --now").text())
+        .containsExactly("Zone base is unlocked: it is off now.");
+    assertThat(guard().blocks(INSIDE)).isFalse();
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(fake.visibleBars()).isEmpty();
+    assertThat(run("/season unlock base --countdown 1m").text())
+        .containsExactly("Zone base is already unlocked.");
+    assertThat(run("/season unlock base --countdown").text())
+        .containsExactly(
+            "Use /season unlock target, then --countdown and a time such as 10s, --now, or"
+                + " --cancel.");
+  }
+
+  @Test
+  void homecomingCanCountDownToo() {
+    run("/season unlock homecoming --countdown 30s");
+    assertThat(broadcasts()).containsExactly("Homecoming in 30 seconds!");
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(barTitles()).containsExactly("Homecoming in 0:29");
+    fake.runFor(Duration.ofSeconds(29));
+    assertThat(guard().blocks(INSIDE)).isFalse();
+    assertThat(broadcasts()).anyMatch(line -> line.startsWith("Homecoming!"));
+    assertThat(run("/season unlock homecoming --countdown 30s").text())
+        .containsExactly("Homecoming only happens once, in the Frontier stage.");
+  }
+
+  @Test
+  void homecomingWaitsAfterTheDragonWithABarAndCanBeHadAtOnce() throws IOException {
+    writeSeasonFile("");
+    assertThat(run("/season zone until homecoming dragon 15m").text())
+        .containsExactly(
+            "Homecoming now happens 15 minutes after the dragon is killed. /season unlock"
+                + " homecoming still has it at once.");
+    assertThat(Files.readString(dir.resolve("world/seasons/seasons/3.yml")))
+        .contains("dragonKilled: 15m");
+    java.util.Objects.requireNonNull(fake.milestones).dragonKilled();
+    assertThat(broadcasts()).containsExactly("Homecoming in 15 minutes!");
+    assertThat(fake.sent)
+        .anyMatch(sent ->
+            Messages.plain(sent.message())
+                .equals(
+                    "Homecoming waits 15 minutes after the dragon. /season unlock homecoming --now"
+                        + " has it at once."));
+    assertThat(discord).containsExactly("Homecoming in 15 minutes!");
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(barTitles()).containsExactly("Homecoming in 14:59");
+    assertThat(guard().blocks(INSIDE)).isTrue();
+
+    // The kill's time is kept, so a restart waits out only what is left.
+    fake.clock.advance(Duration.ofMinutes(10));
+    restartKeepingTime();
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(barTitles()).containsExactly("Homecoming in 4:58");
+    fake.clock.advance(Duration.ofMinutes(5));
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(guard().blocks(INSIDE)).isFalse();
+    assertThat(broadcasts()).anyMatch(line -> line.startsWith("Homecoming!"));
+    assertThat(fake.visibleBars()).isEmpty();
+  }
+
+  @Test
+  void homecomingAfterTheDragonIsSkippedWithNow() throws IOException {
+    run("/season zone until homecoming dragon 15m");
+    java.util.Objects.requireNonNull(fake.milestones).dragonKilled();
+    fake.runFor(Duration.ofSeconds(5));
+    assertThat(run("/season unlock homecoming --now").text())
+        .containsExactly("Homecoming! Every zone is now in its after-unlock mode.");
+    assertThat(guard().blocks(INSIDE)).isFalse();
+    fake.runFor(Duration.ofSeconds(1));
+    assertThat(fake.visibleBars()).isEmpty();
+  }
+
+  @Test
+  void theEndCanBeLockedFromAnywhereAndOpenedTogether() throws IOException {
+    assertThat(run("/season zone add end y-above -64 --in the_end --now").text())
+        .anyMatch(line -> line.startsWith("Added zone end:"));
+    assertThat(run("/season zone until end manual").text())
+        .containsExactly("Zone end now opens when an admin opens it.");
+    assertThat(run("/season zone message end <gold>The End opens at 6pm!</gold>").text())
+        .containsExactly("Players kept out of zone end now read your message.");
+    String file = Files.readString(dir.resolve("world/seasons/seasons/3.yml"));
+    assertThat(file).contains("minecraft:the_end").contains("lockedUntil: manual");
+
+    Position platform = Position.of("minecraft:the_end", 100.5, 49, 0.5);
+    assertThat(decide(new Intent.Teleport(pat.id(), OUTSIDE, platform, Intent.TeleportKind.PORTAL)))
+        .isInstanceOf(Decision.Deny.class);
+    assertThat(bar(pat)).containsExactly("The End opens at 6pm!");
+    // The overworld is untouched.
+    assertThat(guard().blocks(Position.of(OVERWORLD, 100.5, 49, 0.5))).isFalse();
+
+    run("/season unlock end --countdown 3s");
+    fake.runFor(Duration.ofSeconds(3));
+    assertThat(guard().blocks(platform)).isFalse();
+    assertThat(broadcasts()).endsWith("The end is open!");
+    assertThat(run("/season zone message end none").text())
+        .containsExactly("Players kept out of zone end read the usual message again.");
+    assertThat(run("/season zone add sky y-above 300 --in nowhere:else").text())
+        .containsExactly("This server has no dimension nowhere:else.");
+    assertThat(run("/season zone until end someday").text())
+        .anyMatch(line -> line.startsWith("Use /season zone until id"));
+  }
 }

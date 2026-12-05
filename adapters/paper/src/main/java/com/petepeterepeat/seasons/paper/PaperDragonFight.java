@@ -51,6 +51,13 @@ final class PaperDragonFight implements DragonFight, Listener {
   }
 
   @Override
+  public java.util.OptionalInt gateways() {
+    return battle()
+        .map(b -> java.util.OptionalInt.of(b.getGatewayCount()))
+        .orElse(java.util.OptionalInt.empty());
+  }
+
+  @Override
   public Optional<Position> exitPortal() {
     return battle()
         .flatMap(battle -> Optional.ofNullable(battle.getEndPortalLocation()))

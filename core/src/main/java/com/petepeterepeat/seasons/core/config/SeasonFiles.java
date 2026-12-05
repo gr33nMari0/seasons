@@ -96,6 +96,16 @@ public final class SeasonFiles {
     edit(file, backupDir, season, node -> ZoneFiles.write(node.node("zones"), zone));
   }
 
+  /** Sets when Homecoming happens by itself: {@code homecoming.unlock}. */
+  public static void writeHomecoming(
+      Path file,
+      Path backupDir,
+      int season,
+      com.petepeterepeat.seasons.core.zone.UnlockCondition when)
+      throws IOException {
+    edit(file, backupDir, season, node -> ZoneFiles.writeHomecoming(node.node("homecoming"), when));
+  }
+
   /** Removes the zone with an id from the file. */
   public static void removeZone(Path file, Path backupDir, int season, String id)
       throws IOException {
