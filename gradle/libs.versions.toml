@@ -18,7 +18,7 @@ errorprone = "2.53.0"
 nullaway = "0.14.4"
 junit = "6.1.3"
 assertj = "3.27.7"
-mockbukkit = "4.126.1"
+mockbukkit = "4.130.0"
 # The Paper build MockBukkit was made against (Paper-Version in its manifest); tests run on it.
 # Dependabot ignores paper-api: bump this by hand whenever mockbukkit changes.
 paper-mockbukkit = "26.3.build.200-stable"
