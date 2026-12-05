@@ -1,10 +1,36 @@
 # Seasons: long-term strategy and roadmap
 
-Status: **approved**, 2026-11-27. Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
+Status: **approved**, 2026-11-27; **reordered** 2026-12-05 by the owner (see "Renumbered"). Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
 
-Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md`. M12 and later are outlined here and get a full plan when they are next.
+Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` (next); `docs/plans/m14-live-hall.md` and `docs/plans/m16-admin-web-console.md`. M12, M13, M15 and M17 are outlined here and get a full plan when they are next.
 
-## Where Seasons is today (1.4.0)
+## Renumbered (2026-12-05)
+
+The owner reordered the roadmap and merged milestones that belong together:
+
+- The ops-and-`when` link fix ships at once as **1.8.1**, with every open Dependabot PR.
+- The per-player season recap comes next, then in-game votes, then the live Hall.
+- The web link manager joins the admin web console.
+- Live galleries, cells that move and live displays are one milestone.
+- Platforms and other season formats are one architectural track at the end.
+
+Documents written before this date (the M10 and M11 plans, `docs/progress.md`, `docs/questions.md`) use the old numbers:
+
+| Was | Now | Theme |
+| --- | --- | --- |
+| (new) | **1.8.1** | Ops pass any link's `when`; Dependabot PRs resolved |
+| M13 | **M12** | Season recaps, history and export |
+| M12 | **M13** | Votes, events and notifications |
+| (new) | **M14** | The live Hall: live galleries, cells that move, live displays |
+| M14 | M15 | Reach |
+| M15, and the new link manager | M16 | Admin web console, with the link manager and drawing zones on the map |
+| M16 and M17 | M17 | Platforms and other season formats |
+
+## Where Seasons is today (1.8.0)
+
+Since 1.4.0: M10 (1.5.0) and M11 (1.6.0) shipped as planned; 1.6.1 and 1.6.2 fixed mounts and added alts and returning players; 1.7.0 and 1.8.0, outside this roadmap, added unlock countdowns, Homecoming after the dragon, End events, what's coming in game and on the dashboard, decorating at Homecoming, ranked cells and the Hall map. They also delivered most of the API events planned for M15 (was M14): `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened` and `EggHeld`, beside `DragonSlain`, `HomecomingStarted`, `SeasonFirst`, `PhaseChanged` and `PlayerArchived`.
+
+As of 1.4.0, the baseline this roadmap was first written from:
 
 - **Plugin (M0 to M8).** Rollover with the journal, the Hall with its hub, galleries, cells, anchors and links, old-world zones and Homecoming, the vault, pets, the dragon egg, the museum, curation, stats, firsts, awards, Discord, BlueMap, the wand and templates.
 - **Seasons Web (M7, M9).** A read-only dashboard and API, device-code login, the connect page, finding a dashboard from the game address, customisable layouts kept in the browser, rich previews, and one design system shared with the site.
@@ -44,7 +70,7 @@ Each milestone should move at least one of these forward and must not set back t
 ### Principles for future work (in addition to the spec's six)
 
 - **Guide, don't require knowledge.** Every admin task is reachable from one place (`/season setup`, the dashboard's admin page), and every error says what to run next.
-- **In-game is the authority.** World and archive changes are confirmed in-game, or with an authenticated web write once M15 exists. The web never changes the world on its own.
+- **In-game is the authority.** World and archive changes are confirmed in-game, or with an authenticated web write once M16 exists. The web never changes the world on its own.
 - **Privacy by default.** No coordinates, no IPs and no tracking. Personal data is opt-out and shown to the person themself first.
 - **Generic by default, the server's own flavour in its own files.** This continues the M9 rule.
 - **Prefer configuration presets to new modes.** Example: "Friendly Hall" versus "Strict Hall", not two code paths.
@@ -53,17 +79,38 @@ Each milestone should move at least one of these forward and must not set back t
 
 | Milestone | Release | Theme | Pillars |
 | --- | --- | --- | --- |
-| **M10** | 1.5.0 | Rich dashboard and web operations | 2, 1 |
-| **M11** | 1.6.0 | Setup wizard, zone tools, Hall and museum fixes | 1, 3 |
-| M12 | 1.7.0 | Votes, events and notifications | 2, 1 |
-| M13 | 1.8.0 | Season recaps, history and export | 2 |
-| M14 | 1.9.0 | Reach: integrations, translations, more map plugins, API events | 4 |
-| M15 | 2.0.0 | Admin web console (authenticated writes) | 1 |
-| M16 | ongoing | Platforms: next drops, Folia, Fabric, Geyser, on demand | 4 |
-| M17 | research | Other season formats: a new world each season, networks | 4 |
+| M10 | 1.5.0 | Rich dashboard and web operations (done) | 2, 1 |
+| M11 | 1.6.0 | Setup wizard, zone tools, Hall and museum fixes (done) | 1, 3 |
+| (none) | 1.7.0, 1.8.0 | Event night, what's coming, decorating at Homecoming, ranked cells, the Hall map (done) | 2, 1 |
+| **Patch** | 1.8.1 | Ops pass any link's `when`; every Dependabot PR resolved (ASAP) | 1, 5 |
+| **M12** | 1.9.0 | Season recaps, history and export | 2 |
+| **M13** | 1.10.0 | Votes, events and notifications | 2, 1 |
+| **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
+| M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
+| M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
+| M17 | ongoing, research | Platforms and other season formats: drops, Folia, Fabric, Geyser, a new world each season, networks | 4 |
 | Track | every release | Maintenance: drops, dependencies, performance, security review | 5, 3 |
 
-The order puts **player value (M10)** and **setup pain (M11)** first. Those are what decide whether a new server keeps Seasons. M15 is late on purpose: web writes are the biggest security change since v1, and M11's wizard works without them.
+The order puts **player value (M10)** and **setup pain (M11)** first. Those are what decide whether a new server keeps Seasons. M16 is late on purpose: web writes are the biggest security change since v1, and M11's wizard works without them.
+
+**The order from 1.8.1 on (owner, 2026-12-05).**
+
+- **1.8.1** is a patch, not a milestone: it fixes what hurts now (ops refused a link's `when`) and clears the Dependabot backlog, so each milestone after starts clean.
+- **The recap (M12)** comes first because a season's end is the moment players are most engaged, and a recap they can share is the best word-of-mouth for a server.
+- **Votes (M13)** next: the format runs on group votes, and they still happen on Discord.
+- **The live Hall (M14)** makes the Hall worth visiting during a season. Its parts share one renderer, so they're one milestone.
+- **The larger architectural changes come last:**
+  - reach (M15), which touches many integrations;
+  - the admin console (M16), the first web writes and a major version;
+  - platforms and formats (M17), which change what Seasons runs on or assumes.
+
+The link manager lives in M16. Its paste-a-code mode needs no web writes and could come forward on its own if wanted, but it belongs with the rest of the console.
+
+### 1.8.1: ops pass any link's `when`, and dependencies (ASAP)
+
+See `docs/plans/patch-1.8.1-link-ops.md`.
+- Ops, and a new `seasons.link.anytime`, take any link whatever its `when` (`hof.links.opsSkipWhen`, on by default), unless the link is `--strict`.
+- Every open Dependabot PR (#62 to #65: Error Prone, the Gradle wrapper, Spotless, MockBukkit) is applied, fixed and tested on the patch's branch, then closed.
 
 ### Decided: a 1.4.1 Hall patch before M10 (owner, 2026-11-26)
 
@@ -75,49 +122,63 @@ Three of M11's fixes hurt a live server now. They're small enough to ship as **1
 
 The next rollover's date isn't fixed, so the patch is treated as urgent: it's the next thing built, before any M10 work.
 
-### M12: Votes, events and notifications (1.7.0)
+### M12: Season recaps, history and export (1.9.0)
+
+- **Season recap** ("Wrapped"). A per-player page at season end with highlights, firsts, records, a comparison with last season, and a preview image to share. Each player sees theirs first, and can make it public or keep it private. In game, too: a written book of their recap at the Intermission, and a line in their cell's card. It uses 1.8.0's history and leaderboards, and the archive's season card.
+- **Server yearbook.** A static HTML export of a finished season (Hall, cards, firsts, awards) that can be hosted anywhere, even after the server is gone.
+- **History views.** Every past season side by side, records across seasons, and a player's career across seasons.
+- **Data export.** A player can download their own archive as JSON or text; admins can export the whole season. This is also a backup of record.
+
+### M13: Votes, events and notifications (1.10.0)
 
 The spec decides that the group votes on most things: the end date, Homecoming and the spawn. Today those votes happen outside Seasons.
 
 - `/season vote` with kinds `end`, `homecoming`, `spawn` (on the candidates, with BlueMap previews) and `custom`. Each vote has a quorum, a deadline and anonymous or open ballots. Results appear on the dashboard, and the admin still acts by hand (the spec's manual end is kept). A passed vote can *offer* the command to the admin, never run it.
 - An **events calendar** in `web.yml` (rollover party, build contest), shown on the dashboard, with an `.ics` feed and in-game reminders.
 - **Scheduled announcements**, the reminder system generalised to any message.
-- **Dashboard notifications.** The dashboard becomes an installable PWA with opt-in Web Push: "season ends in 1 hour", "Homecoming!", "you claimed a first". VAPID keys go in `secrets.yml`, and push signing uses the JDK only (ADR needed).
+- **Dashboard notifications.** The dashboard becomes an installable PWA with opt-in Web Push: "season ends in 1 hour", "Homecoming!", "you claimed a first", built on 1.8.0's what's-coming model and events. VAPID keys go in `secrets.yml`, and push signing uses the JDK only (ADR needed).
 - **Deeper Discord.** Optional Discord login for the dashboard (the spec says "may come later") and vote posts with results.
 
-### M13: Season recaps, history and export (1.8.0)
+### M14: The live Hall (1.11.0)
 
-- **Season recap** ("Wrapped"). A per-player page at season end with highlights, firsts, records, a comparison with last season, and a preview image to share. Each player sees theirs first, and can make it public or keep it private.
-- **Server yearbook.** A static HTML export of a finished season (Hall, cards, firsts, awards) that can be hosted anywhere, even after the server is gone.
-- **History views.** Every past season side by side, records across seasons, and a player's career across seasons.
-- **Data export.** A player can download their own archive as JSON or text; admins can export the whole season. This is also a backup of record.
+See `docs/plans/m14-live-hall.md`.
 
-### M14: Reach (1.9.0)
+- **Live galleries:** during the season, each player's cell shows their current figure and plaque, and a view-only look at their inventory, with privacy settings and per-player opt-outs. At season end it becomes their archive.
+- **Cells that move:** a cell's contents move whole (swap, move, shift, order by rank), in journalled transactions with crash recovery and undo, by hand or by a rule that never runs while decorating is open.
+- **Live displays:** podiums of the top three as mannequins, leaderboards, server-wide counters ("diamonds mined this season"), races, a live firsts board and a season clock, in the hub, a gallery, the museum or a display area. A `showcase` gallery follows the ranking.
+- **Typed statistics** (mined, killed, used) become measures everywhere.
+
+### M15: Reach (1.12.0)
 
 - **PlaceholderAPI** expansion: phase, countdowns, firsts, cell and stats. This is one of the most common plugin integrations.
 - **LuckPerms contexts**: `seasons-phase`, `seasons-stage` and `seasons-zone`, so permissions can depend on the season.
 - **Map ports**: squaremap, Pl3xMap and Dynmap beside BlueMap (behind the existing map port), and on the dashboard.
 - **Translations**: per-player locale from the client and community translation files for `messages.yml` and the dashboard. The docs stay English at first.
-- **seasons-api events**: `SeasonEnded`, `Homecoming`, `DragonSlain` (on hold since M4), `FirstClaimed` and `Archived`, so other plugins can react.
+- **seasons-api events**: largely done by 1.8.0 (`PhaseChanged`, `HomecomingStarted`, `DragonSlain`, `SeasonFirst`, `PlayerArchived`, `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened`, `EggHeld`). What's left: a `SeasonEnded` carrying the season's awards.
 - **WorldGuard and CoreProtect coexistence**: guides and tests, plus a startup check that warns about known conflicts.
 
-### M15: Admin web console (2.0.0)
+### M16: Admin web console, with the link manager (2.0.0)
 
-- An opt-in authenticated write API. It needs a fresh in-game confirmation for each dangerous action, CSRF protection, an audit entry for everything, and a separate permission for each action. It is off by default.
-- It unlocks the parts of M11 that are better on a big screen: drawing zones on the map, reviewing the setup checklist and editing `web.yml`.
-- A major version because the spec's "read-only in v1" decision ends here. It needs its own threat model in `docs/security-review.md`.
+See `docs/plans/m16-admin-web-console.md`.
 
-### M16: Platforms (ongoing)
+- **Two modes:**
+  - commands to paste, always available: the page builds a command and an admin confirms it in game;
+  - opt-in authenticated writes (`console.writes`), off by default. Each write has its own permission, CSRF protection, a fresh in-game confirmation for dangerous actions, and an audit entry.
+- **The link manager:** every link on one page, edited singly or in bulk, handed back as a checksummed link code or a short access number (like Unix permission digits). `/hof link paste` previews it and applies it with undo.
+- **Also:** drawing zones on the map (deferred from M11), the setup checklist with fixes, the `web.yml` editor, and Hall and live-Hall controls.
+- **A major version,** because the spec's "read-only in v1" decision ends here. It needs its own threat model in `docs/security-review.md`.
 
+### M17: Platforms and other season formats (ongoing, research)
+
+Everything that changes what Seasons runs on, or what it assumes about a server, in one architectural track.
+
+**Platforms (ongoing):**
 - **Every drop**: a version bump, the full scenario suite, and a release within a week of Paper. Automate the drop check with nightly runs against Paper's newest builds.
 - **Folia**, if servers ask: the region-thread model touches every world change.
 - **Fabric, then NeoForge** adapters, per the spec, when a real server asks.
 - **Geyser**, after checking how mannequins and the archive view look to Bedrock players.
 
-### M17: Other season formats (research)
-
-These would make Seasons fit many more servers, but each is a new product decision.
-
+**Other season formats (research):** these would make Seasons fit many more servers, but each is a new product decision.
 - **A new world each season.** Many SMPs reset to a fresh world. Seasons would archive into the Hall (in a persistent hub world), keep old worlds visitable and read-only or unlockable, and carry pets across. The archive, Hall and web layers are reused; zones become "old worlds".
 - **Networks** (Velocity): the Hall on a lobby server, seasons on a survival server, and one shared store.
 
@@ -125,10 +186,10 @@ A research spike first: what would change in the spec, and is the demand real? T
 
 ### Continuous maintenance track
 
-- **Each drop**: see M16.
+- **Each drop**: see M17.
 - **Dependencies**: Dependabot, monthly.
-- **Performance**: keep A43 green. Add a 100-player synthetic scenario before M14.
-- **Security**: refresh `docs/security-review.md` at every minor release, and in full for M15.
+- **Performance**: keep A43 green, widened by M14's live galleries and displays. Add a 100-player synthetic scenario before M15.
+- **Security**: refresh `docs/security-review.md` at every minor release, and in full for M16.
 - **Docs**: the M9 rules (generated references, coverage and since entries).
 - **Support load**: track the most common questions in the FAQ. Every repeated question becomes a check in `/season setup check` or `/web check`.
 
@@ -138,14 +199,18 @@ What would make Seasons easier to use, more useful, or fit more servers. Each on
 
 | Gap | Why it matters | Where |
 | --- | --- | --- |
-| No in-game voting, though the format runs on group votes | Saves a Discord poll every time and keeps the record | M12 |
-| No notifications | Players miss Homecoming and the end countdown | M12 |
-| No season recap or shareable history | Recaps are the best word-of-mouth for a server and for Seasons | M13 |
-| No PlaceholderAPI or LuckPerms contexts | Common on SMPs. Scoreboards and tab lists want the countdown | M14 |
-| BlueMap only | Many servers run squaremap, Pl3xMap or Dynmap | M14 |
-| English only | Excludes many communities | M14 |
-| No API events | Other plugins can't react to Seasons | M14 |
-| Dashboard can't change anything | Fine for players. Admins juggle chat commands | M15 |
+| Links are slow to review and change in bulk, and ops are refused a link's `when` | A daily admin chore; admins can't test their own links | 1.8.1 (the op fix), M16 (the link manager) |
+| The season's own gallery is empty until the rollover | Nothing to look at in the Hall during a season | M14 |
+| Cells can't be rearranged without rebuilding them | Reordering by rank, or fixing a layout, means hand work | M14 |
+| No leaderboards or podiums in the game itself | The Hall is where players go; the numbers are only on the web | M14 |
+| No in-game voting, though the format runs on group votes | Saves a Discord poll every time and keeps the record | M13 |
+| No notifications | Players miss Homecoming and the end countdown | M13 (the dashboard's banner and toasts arrived in 1.8.0) |
+| No season recap or shareable history | Recaps are the best word-of-mouth for a server and for Seasons | M12 |
+| No PlaceholderAPI or LuckPerms contexts | Common on SMPs. Scoreboards and tab lists want the countdown | M15 |
+| BlueMap only | Many servers run squaremap, Pl3xMap or Dynmap | M15 |
+| English only | Excludes many communities | M15 |
+| No API events | Other plugins can't react to Seasons | Largely done in 1.8.0; the rest in M15 |
+| Dashboard can't change anything | Fine for players. Admins juggle chat commands | M16 (commands to paste, then opt-in writes) |
 | A fresh world each season isn't supported | Probably the most common "season" style | M17 (decision) |
 | **Licence vs. "commercial"** | Many SMPs take donations or sell ranks. It's unclear whether that's "commercial use" under PolyForm Noncommercial, and the doubt may stop adoption | **Decision for the owner**: state a position in the FAQ, for example "donations that cover hosting are fine". Get legal advice if needed |
 | No demo | People can't try the dashboard before installing | M10 (a demo dashboard on the site with sample data) |
@@ -170,11 +235,11 @@ The owner made the first four decisions on 2026-11-26. On 2026-11-27 the owner d
 | Topic | Decision |
 | --- | --- |
 | Hall patch | 1.4.1 ships before M10, with H1, the H2 diagnosis and fix, and H4 from the M11 plan |
-| Web writes | In game is the authority until M15. The M11 wizard uses in-game dialogs, and map-drawn zones become paste codes |
+| Web writes | In game is the authority until M16. The M11 wizard uses in-game dialogs, and map-drawn zones become paste codes |
 | Default Hall preset | Friendly for new installs |
 | Sandbox | Built from the owner's Hall, exported as structure templates with names, skins and signs removed |
-| Vision and principles | As written: trust before features, in game as the authority until M15, privacy by default. These follow the spec's design principles 2 to 4 |
-| Order | M12 to M15 as listed. Cheap reach items from M14 (PlaceholderAPI, translations of `messages.yml`) may come forward into any release that has room, since they touch no spec decision. M15 stays late, because web writes are the largest security change since v1 |
-| M17 | A research spike only, after M14, ending in a written proposal. Nothing is built for it without the owner's go-ahead, since a new world each season changes the spec's core premise (one persistent world) |
+| Vision and principles | As written: trust before features, in game as the authority until M16, privacy by default. These follow the spec's design principles 2 to 4 |
+| Order | Replaced 2026-12-05 by the owner: 1.8.1 (the op fix and Dependabot) at once, then recaps (M12), votes (M13), the live Hall (M14), reach (M15), the admin console with the link manager (M16), and platforms and formats (M17). Cheap reach items from M15 (PlaceholderAPI, translations of `messages.yml`) may still come forward into any release that has room, since they touch no spec decision. M16 stays late, because web writes are the largest security change since v1 |
+| Formats (M17) | A research spike only, after M15, ending in a written proposal. Nothing is built for it without the owner's go-ahead, since a new world each season changes the spec's core premise (one persistent world) |
 | Licence position | Proposed FAQ wording: "Running Seasons on your server is noncommercial use even if players donate or buy cosmetic ranks to cover costs. Selling Seasons, selling access to its features, or bundling it in a paid product or hosting plan needs a commercial licence." Peter is the licensor, so he can grant this reading in writing. Before it is published, a quick legal check is worth having. Until then it stays in this plan and isn't on the site |
 | Next rollover | No date, so 1.4.1 is treated as urgent and comes first |
