@@ -4,7 +4,7 @@
 // works out what is coming and when; this only says it, in messages.yml's words, counting down live.
 import { get } from './api.mjs'
 import { el, px, replace } from './dom.mjs'
-import { countdown, date, duration, time } from './format.mjs'
+import { countdown, date, time } from './format.mjs'
 
 /** How long a toast stays, in milliseconds. */
 const TOAST_FOR = 9000
@@ -25,9 +25,20 @@ export function say (app, m, { live = true } = {}) {
     name: m.name ?? '',
     time: left,
     date: m.at ? `${date(m.at)} ${time(m.at)}` : '',
-    after: m.afterSeconds ? duration(m.afterSeconds) : '',
+    after: m.afterSeconds ? wait(m.afterSeconds) : '',
     players: m.players ?? ''
   })
+}
+
+/** A wait in its largest whole unit, as the game says it: "7 days", "1 hour", "15m", "30s". */
+export function wait (seconds) {
+  const s = Math.max(0, Math.round(seconds))
+  const unit = (n, one, many) => `${n} ${n === 1 ? one : many}`
+  if (s > 0 && s % 86400 === 0) return unit(s / 86400, 'day', 'days')
+  if (s > 0 && s % 3600 === 0) return unit(s / 3600, 'hour', 'hours')
+  if (s >= 60 && s % 60 === 0) return `${s / 60}m`
+  if (s >= 60) return `${Math.floor(s / 60)}m ${s % 60}s`
+  return `${s}s`
 }
 
 /** Whether a moment counts down to a time. */

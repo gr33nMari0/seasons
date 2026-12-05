@@ -95,3 +95,12 @@ test('a wing deeper than it is wide is turned a quarter, the hub\'s end to the l
   assert.equal(east.q, 2)
   assert.equal(P.turn({ width: 100, depth: 10 }).q, 0)
 })
+
+test('a wait reads in its largest whole unit', () => {
+  assert.equal(N.wait(7 * 86400), '7 days')
+  assert.equal(N.wait(3600), '1 hour')
+  assert.equal(N.wait(900), '15m')
+  assert.equal(N.wait(90), '1m 30s')
+  assert.equal(N.wait(30), '30s')
+  assert.equal(N.say(app, { kind: 'decorating', when: 'before-end', afterSeconds: 7 * 86400 }), "Decorating opens 7 days before the season's end, once one is planned")
+})

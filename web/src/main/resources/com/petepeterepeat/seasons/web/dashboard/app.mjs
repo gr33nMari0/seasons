@@ -495,7 +495,11 @@ async function start () {
     seconds += 10
     const period = app.config.refresh ?? 30
     if (seconds % period === 0) catchUp()
-    else if (!app.editing) for (const w of shown) if (w.every && seconds % w.every === 0) w.refresh()
+    else if (!app.editing) {
+      for (const w of shown) if (w.every && seconds % w.every === 0) w.refresh()
+      // What's coming, every ten seconds, so a change in game reaches the banner soon (1.8.0).
+      if (bar) bar.refresh()
+    }
   }, 10_000)
 }
 
