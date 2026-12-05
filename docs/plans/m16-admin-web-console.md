@@ -53,6 +53,14 @@ Adding a trigger needs a block or area in the world, so it stays in game; the pa
 ## 2. The rest of the console
 
 - **Zones on the map** (deferred from M11): draw and edit polygons on the dashboard's map, as a draft that locks nothing until it's confirmed. In paste mode it gives a zone code.
+- **Over BlueMap,** using M13's BlueMap web addon and its message bridge, which resolves reading 396's spike:
+  - click corners on BlueMap in 2D or 3D to draw a polygon, and drag them;
+  - see the draft as a BlueMap area, as drafts already are, and its "covers" list (spawns, candidates, the Hall) beside it;
+  - draw a box for a far-off build by clicking two corners, with the height range from the 3D view;
+  - place and move named points and waypoints (`/hof point`, `/season marker`), and see a link's landing;
+  - the same actions for the season picker's areas (moving the ring, excluding a region by hand).
+
+  Every one of these ends as a code to paste, or, with `console.writes` on, an apply that's confirmed and audited. BlueMap only shows where the admin clicks; Seasons computes and checks the shapes.
 - **Setup checklist**, with "fix it" buttons where a fix is a command.
 - **`web.yml` editor**, with validation and the diff of what changes.
 - **Hall overview for admins:** cells, owners, anchors missing, and the same map and plans as 1.8.0's, with actions such as assigning, gating and placeholders.

@@ -137,6 +137,7 @@ See `docs/plans/m13-votes-and-season-picker.md`.
   - past seasons' land in red, good land in green, and the strongholds marked;
   - a verdict for any spot ("Good start", "Too close to Season 2", "Stronghold 7,200 blocks away"), warnings only, never blocks.
   Players pin and vote from their own phones while a moderator streams the presenter view on Discord, Jackbox-style; in-game commands and Discord posts work too. The winner becomes the spawn on an admin's confirmation in game, with the season's old-world zones drafted for them.
+- **The map is BlueMap,** framed in the dashboard. BlueMap renders the world in 2D and 3D from its chunks, so no seed is needed. Seasons draws the red and green areas, strongholds and live pins on it as markers, and adds a **BlueMap web addon**, a script it registers in BlueMap's web app, that sends clicks to the dashboard. Shortlisted pins get a small pre-generated preview (Chunky, or gently itself, within a budget), so everyone can fly over a candidate in 3D before the final vote.
 - **The seed is a secret:** detected from the world or set in `secrets.yml` (which detection never overwrites), and never sent to a browser, a log or Discord. That's why Chunkbase, which needs the seed in the browser, isn't used.
 - **Votes:** `/season vote` with kinds `end`, `homecoming`, `spawn` (the picker) and `custom`, with a quorum, a deadline and anonymous or open ballots. A passed vote offers its command to the admin, never runs it.
 - **Events and notifications:** an events calendar with an `.ics` feed, scheduled announcements, Web Push from an installable dashboard (an ADR is needed), and Discord vote posts and login.
@@ -168,7 +169,11 @@ See `docs/plans/m16-admin-web-console.md`.
   - commands to paste, always available: the page builds a command and an admin confirms it in game;
   - opt-in authenticated writes (`console.writes`), off by default. Each write has its own permission, CSRF protection, a fresh in-game confirmation for dangerous actions, and an audit entry.
 - **The link manager:** every link on one page, edited singly or in bulk, handed back as a checksummed link code or a short access number (like Unix permission digits). `/hof link paste` previews it and applies it with undo.
-- **Also:** drawing zones on the map (deferred from M11), the setup checklist with fixes, the `web.yml` editor, and Hall and live-Hall controls.
+- **Also:**
+  - drawing zones on the map (deferred from M11), on BlueMap in 2D or 3D through M13's web addon, along with boxes, points, waypoints and the picker's areas;
+  - the setup checklist with fixes;
+  - the `web.yml` editor;
+  - Hall and live-Hall controls.
 - **A major version,** because the spec's "read-only in v1" decision ends here. It needs its own threat model in `docs/security-review.md`.
 
 ### M17: Platforms and other season formats (ongoing, research)

@@ -49,6 +49,35 @@ The format runs on group decisions (where the next season starts, when Homecomin
 - Webhook posts (no bot, as the spec decides): "The season picker is open: join at …", each round's shortlist with a link, and the result.
 - Voting from Discord chat would need a bot, which the spec leaves out. A moderator can enter a Discord-chat tally as votes "by moderator", which are marked as such and audited. The usual way is the link, which works on any phone.
 
+### The map: BlueMap, inside the dashboard
+
+The picker's map **is BlueMap**, framed in the Seasons Web dashboard as the map widget already is. BlueMap does the heavy lifting: it renders the world from the world's own chunks, in 3D and as a flat map, with no seed involved. Seasons adds what the picker needs on top and makes it clickable.
+
+**What Seasons draws on BlueMap,** through its API (already used for zones and waypoints), in a `Season picker` marker set shown only while a picker is open:
+- past seasons' land and the locked zones, as red areas (`ShapeMarker`);
+- good land, as green areas: the ring, minus everything red, minus what's beyond stronghold reach;
+- strongholds, as POI markers, rounded and only within the map's bounds;
+- every pin, with its name, verdict and live vote count, as a marker that updates as votes come in;
+- for land not generated yet, an optional coarse biome overlay, an image Seasons draws on the server (see the seed section) and hands to BlueMap with `WebApp#createImage`.
+
+**Clicking BlueMap, in the dashboard.** BlueMap posts no messages to the page around it, and the dashboard usually serves from another address, so today the dashboard can't tell where someone clicked (reading 396). Seasons fixes that with its own **BlueMap web addon**: a small script and stylesheet it writes into BlueMap's web root and registers with `WebApp#registerScript` and `#registerStyle` at startup. The script:
+- listens to BlueMap's own click and hover events, and sends `{x, z}` and the camera's position to the parent page with `postMessage`, to the dashboard's configured address only (`web.yml` `public-url`), never `*`;
+- takes messages from that address only: fly to a pin, highlight an area, show a verdict popup in BlueMap's own style;
+- does nothing when BlueMap is opened on its own, outside the dashboard, beyond showing the markers.
+
+The dashboard turns a click into "what's here?": it asks Seasons for the verdict (biome, stronghold distance, nearest old spawn), shows it beside the map, and offers **Pin here** and **Vote**. On a phone, a long-press pins.
+
+**Seeing a new area in 3D.** BlueMap draws only land that has been generated, and the best candidates are usually land nobody has visited. So:
+- The overview shows red and green areas, strongholds, pins and the coarse biome overlay over BlueMap's flat map, wherever it has land and beyond.
+- When a pin is **shortlisted**, Seasons offers moderators to **pre-generate** a small area around it (`picker.preview`, 256 blocks by default) through Chunky if installed, else gently itself, a few chunks a tick. A total budget (`picker.previewBudget`, chunks per picker) keeps the world from growing much.
+- BlueMap then renders it, and everyone can fly over the candidate in 3D before the final vote. This is the runbook's "pre-generate a preview around each candidate", done for you.
+- Progress shows on the moderator panel and as a "rendering…" badge on the pin.
+- Pre-generated land is ordinary generated land, the same as a player flying past would make. It gives nothing about the seed away that the world doesn't already show.
+
+**Streams.** The presenter view frames BlueMap in large type, follows the active pin with a slow fly-over, and switches between 2D and 3D on the moderator's cue.
+
+**Without BlueMap,** the picker falls back to the server-drawn flat map described under the seed section, with the same pins, votes and verdicts.
+
 ### Rules that keep it easy
 
 - **Not restrictive.** Warnings explain; they never block a pin or a vote. An admin can bypass any warning when choosing the winner, and the reason is audited.
@@ -81,14 +110,14 @@ The point is that the new season is ready with almost no effort:
 
 Players must never learn the seed: with it, every structure and ore is a lookup away. So the map is drawn **server-side**, from what the server computes, and **no seed-based tool runs in the browser**.
 
-- **Not Chunkbase.** Chunkbase draws in the browser *from the seed*, so embedding it, or linking to it with the seed, gives the seed away. The picker is our own map.
+- **Not Chunkbase.** Chunkbase draws in the browser *from the seed*, so embedding it, or linking to it with the seed, gives the seed away. The picker uses BlueMap, which draws from generated chunks, and Seasons' own overlays.
 - **Where the seed comes from.** The plugin reads it from the overworld (`World#getSeed`). An admin can instead set `seed` in `secrets.yml`, which always wins and is never overwritten by detection. That covers a world whose files carry a different seed from the one wanted, and test copies. The seed is treated as a secret:
   - never in a web response, a log line, the audit log, a Discord post, an API view or a crash report;
   - masked by `/season config get`;
   - not readable through the API.
   A test sends every picker endpoint's responses and every log line through a check that the seed (as a decimal number, in hex and in base64) appears nowhere.
-- **What the server sends instead:**
-  - **Biome tiles:** low-resolution images, one pixel per 64 blocks by default (`picker.resolution`), computed with `RegionAccessor#getComputedBiome`, which reads the generator without generating chunks. Only within the map's bounds, cached, built off the server thread in slices so the server doesn't lag.
+- **What Seasons computes on the server,** for the overlays on BlueMap, and for the fallback map without it:
+  - **Biome tiles:** low-resolution images, one pixel per 64 blocks by default (`picker.resolution`), computed with `RegionAccessor#getComputedBiome`, which reads the generator without generating chunks. Only within the map's bounds, cached, built off the server thread in slices so the server doesn't lag. With BlueMap they're one image overlay; without it they're the map.
   - **Strongholds:** from `World#locateNearestStructure` with `Structure.STRONGHOLD`, which doesn't generate land. Only those within the map's bounds, rounded to 16 blocks.
   - **Verdicts and distances** for a tapped spot, worked out on the server.
 - **What's still revealed, honestly.** Any map of biomes and structures tells a determined player something about the seed: enough samples can narrow a seed down. The defaults keep that hard:
@@ -121,6 +150,7 @@ The picker is one kind of vote. The same machinery serves the rest, as the roadm
   - biome tiles and strongholds within bounds;
   - votes and their results;
   - events `PickerOpened`, `PinAdded`, `VoteCast` (counts only) and `VoteClosed`.
+- **BlueMap:** the `Season picker` marker set, the web addon script and style (versioned, written to BlueMap's web root, re-registered if BlueMap reloads), and a documented message format between the addon and the dashboard, tested from both sides.
 - **Web:**
   - the player view `/pick`, the presenter view `/screen/picker` and the moderator panel `/admin/picker` (grant `seasons.web.admin.picker`, and `seasons.picker.moderate` for moderators who aren't admins);
   - live updates over the event stream;
@@ -137,6 +167,7 @@ The picker is one kind of vote. The same machinery serves the rest, as the roadm
 ## Acceptance scenarios
 
 - **A115.** With a seed set in `secrets.yml`, the picker opens and every picker response, log line and Discord post is checked: the seed appears in none, in any encoding. Detection never overwrites the set seed.
+- **A119.** With BlueMap, clicking the map in the dashboard shows the spot's verdict. A message from any other address is ignored, and the addon posts only to the dashboard's address. Shortlisting a pin pre-generates and renders its preview within the budget, and the presenter view flies over it in 3D.
 - **A116.** In two browsers (a phone-sized player view and the presenter view), a player pins a spot near Season 2's spawn and sees "Too close to Season 2's land", then pins a green spot with its stronghold distance. The presenter view shows both pins and the votes live. A moderator starts the vote, two players vote, the moderator closes it, and the winner is shown.
 - **A117.** In game, `/season pick` lists the pins, `/season pick vote` counts, and `/season pick accept` makes the winner the spawn candidate and, on confirmation, the next spawn. The season's old-world zone is drafted from the explored land.
 - **A118.** A pin far from every stronghold, with "bypass warnings" and a reason, wins. The bypass is audited.
@@ -155,7 +186,8 @@ The picker is one kind of vote. The same machinery serves the rest, as the roadm
 1. The seed as a secret: detection, the `secrets.yml` override, masking, and the leak test.
 2. Votes: the model, in game, on the dashboard, and to Discord.
 3. The picker's map data: biome tiles, strongholds and verdicts, off the server thread.
-4. The player, presenter and moderator views, and live updates.
-5. Accepting a winner: candidate, spawn, drafted zones, and the Chunky and BlueMap offers.
-6. The events calendar, scheduled announcements and push.
-7. Docs: a "Picking the next season's spawn" guide (it replaces the runbook's manual steps), a "Votes" page, and the presenter's checklist for a stream.
+4. The BlueMap layer: the marker set, the web addon with its message bridge, and previews of shortlisted pins (Chunky, or gently itself).
+5. The player, presenter and moderator views, and live updates.
+6. Accepting a winner: candidate, spawn and drafted zones.
+7. The events calendar, scheduled announcements and push.
+8. Docs: a "Picking the next season's spawn" guide (it replaces the runbook's manual steps), a "Votes" page, and the presenter's checklist for a stream.
