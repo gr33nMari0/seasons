@@ -137,7 +137,11 @@ See `docs/plans/m13-votes-and-season-picker.md`.
   - past seasons' land in red, good land in green, and the strongholds marked;
   - a verdict for any spot ("Good start", "Too close to Season 2", "Stronghold 7,200 blocks away"), warnings only, never blocks.
   Players pin and vote from their own phones while a moderator streams the presenter view on Discord, Jackbox-style; in-game commands and Discord posts work too. The winner becomes the spawn on an admin's confirmation in game, with the season's old-world zones drafted for them.
-- **The map is BlueMap,** framed in the dashboard. BlueMap renders the world in 2D and 3D from its chunks, so no seed is needed. Seasons draws the red and green areas, strongholds and live pins on it as markers, and adds a **BlueMap web addon**, a script it registers in BlueMap's web app, that sends clicks to the dashboard. Shortlisted pins get a small pre-generated preview (Chunky, or gently itself, within a budget), so everyone can fly over a candidate in 3D before the final vote.
+- **The map is BlueMap,** framed in the dashboard. BlueMap renders the world in 2D and 3D from its chunks, so no seed is needed. Seasons draws the red and green areas, strongholds and live pins on it as markers, and adds a **BlueMap web addon**, a script it registers in BlueMap's web app, that sends clicks to the dashboard. 3D where it's cheap and never a wait, in three layers:
+  - an instant overview of the whole ring that generates nothing;
+  - suggested spots Seasons proposes and previews before the night;
+  - automatic previews for shortlisted pins, all within a chunk budget.
+  Seasons never upgrades the game or deletes chunks. It records each preview's version and warns if the version changes before launch, and the checklist says to upgrade first.
 - **The seed is a secret:** detected from the world or set in `secrets.yml` (which detection never overwrites), and never sent to a browser, a log or Discord. That's why Chunkbase, which needs the seed in the browser, isn't used.
 - **Votes:** `/season vote` with kinds `end`, `homecoming`, `spawn` (the picker) and `custom`, with a quorum, a deadline and anonymous or open ballots. A passed vote offers its command to the admin, never runs it.
 - **Events and notifications:** an events calendar with an `.ics` feed, scheduled announcements, Web Push from an installable dashboard (an ADR is needed), and Discord vote posts and login.
