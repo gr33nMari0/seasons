@@ -734,3 +734,15 @@ Ten findings over the whole milestone, all fixed with a test each where a unit t
 - `/season setup past` never passes over a season still to be archived.
 - A blocked zone is refused from another zone of its group, and a group's conditions open it as one.
 - A museum's tour leaves another's alone, whatever their ids; a shape's area counts ground between any heights.
+
+## 1.7.0: the End event, Homecoming after the dragon, and past seasons (branch `feat/dragon-and-unlock-events`)
+
+Readings 412 to 418.
+
+| Scenario | Test |
+| --- | --- |
+| A99: the End locked with `--in the_end`, a real end portal refused with the zone's message, a countdown with its broadcast, bar and seconds, then Go and the portal open | `a99-end-unlock.mjs`; unit: `ZonesTest` (countdowns shown, outlasting a restart, skipped, stopped, Homecoming's, the End drawn from elsewhere) |
+| A100: Homecoming a minute after the dragon, announced with a bar while the old world waits, then by itself | `a100-homecoming-after-dragon.mjs`; unit: `ZonesTest` (skipped with `--now`, a restart during the wait), `UnlockConditionsTest`, `ZoneFilesTest` |
+| A101: the status line before the kill, and who holds the egg after it | `a37-dragon-egg.mjs` (widened); unit: `DragonTest` (the flag cleared again when the End comes back with it, left set after the kill) |
+| Past seasons' firsts filling their egg plinths; an older trophy's season and credit | unit: `MuseumTest` |
+| The end credits reset with the other resets, or kept | unit: `ArchivingTest` |

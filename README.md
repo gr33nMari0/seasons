@@ -4,7 +4,7 @@
 
 [![Hangar downloads](https://img.shields.io/hangar/dt/SeasonsMC?label=Hangar&style=flat)](https://hangar.papermc.io/gr33nMari0/SeasonsMC) [![Modrinth](https://img.shields.io/badge/Modrinth-seasonsmc-00af5c?logo=modrinth&style=flat)](https://modrinth.com/project/seasonsmc) [![GitHub release](https://img.shields.io/github/v/release/gr33nMari0/seasons?style=flat)](https://github.com/gr33nMari0/seasons/releases) [![Docs](https://img.shields.io/badge/docs-seasonsmc-e6b422?style=flat)](https://seasonsmc.petepeterepeat.com/docs/)
 
-**Seasons runs your Minecraft server in seasons on one world that never resets.** When a season ends, everyone's gear goes on display in a Hall of Fame, everyone starts again at a fresh spawn in new land, and the old world stays locked until the group votes for Homecoming. Then the whole world opens up again. Nothing anyone built is ever wiped.
+**Seasons runs your Minecraft server in seasons on one world that never resets.** When a season ends, everyone's gear goes on display in a Hall of Fame, everyone starts again at a fresh spawn in new land, and the old world stays locked until Homecoming, when you choose or a while after the dragon falls. Then the whole world opens up again. Nothing anyone built is ever wiped.
 
 It's a server-side Paper plugin: players install nothing.
 

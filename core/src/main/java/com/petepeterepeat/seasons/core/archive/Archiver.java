@@ -732,7 +732,8 @@ public final class Archiver implements RolloverArchiver {
             new ResetPlan(
                 resets.xp() == ResetMode.RESET,
                 resets.effects() == ClearMode.CLEAR,
-                resets.respawnPoint() == ClearMode.CLEAR));
+                resets.respawnPoint() == ClearMode.CLEAR,
+                resets.credits() == ResetMode.RESET));
     if (resets.advancements() == AdvancementPolicy.ARCHIVE_AND_RESET) {
       platform.advancements().revokeAll(player, resets.recipes() == KeepMode.RESET);
     }

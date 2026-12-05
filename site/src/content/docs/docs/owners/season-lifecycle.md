@@ -66,7 +66,7 @@ For each player, once per season:
 
 1. Closes menus and puts cursor and crafting-grid items back in the inventory.
 2. Writes everything they carry, their advancements and the ender chest into Seasons' own files, journalled, so a crash can't lose or duplicate anything.
-3. Resets them for the new season: inventory, ender chest, XP, effects, advancements and respawn point (each configurable in `resets`).
+3. Resets them for the new season: inventory, ender chest, XP, effects, advancements, respawn point and the end credits, so each season's first trip home from the End plays them again (each configurable in `resets`).
 4. Draws their cell's displays from the record: a figure in their armour and skin, the archive chest, the plaque and season card.
 
 `/season unarchive <player> <season>` puts an archive back on a player, for mistakes only. It needs an empty inventory unless `--force` is given, and is logged.

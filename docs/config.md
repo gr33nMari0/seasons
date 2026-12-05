@@ -45,6 +45,7 @@ What archiving resets for the new season.
 | `resets.effects` | `clear` | Potion effects: cleared, or kept. One of `clear`, `keep`. |
 | `resets.advancements` | `archive-and-reset` | Advancements: archived (the plaque shows the count) and reset, or kept. Recipe unlocks are never archived. One of `archive-and-reset`, `keep`. |
 | `resets.recipes` | `keep` | Recipe unlocks: kept, or reset. One of `keep`, `reset`. |
+| `resets.credits` | `reset` | The end credits: reset, so each season's first trip home from the End plays them again, or kept, so only a player's first trip ever does. One of `reset`, `keep`. |
 
 ### `cells`
 
@@ -168,6 +169,7 @@ Zones over the old world. The zones themselves live in each season's file and ar
 | --- | --- | --- |
 | `zones.announceToDiscord` | `false` | Also post announce-mode entries ("Peter entered the market") to the Discord webhook. |
 | `zones.frontierBorder` | `false` | Draw a locked `outside` circle zone as a world border each player inside it sees: the square around the circle. Visual only: the zone does the locking, and the world's own border is never changed. Players in the Hall, in another dimension or holding seasons.zone.bypass see none. |
+| `zones.countdownBar` | `15m` | How long before a zone or Homecoming unlocks by itself (a date, a time after launch or after the dragon) everyone sees a boss-bar countdown to it, the last 10 seconds as titles. 0s shows none. Countdowns started with /season unlock --countdown always show. |
 
 ### `dragon`
 

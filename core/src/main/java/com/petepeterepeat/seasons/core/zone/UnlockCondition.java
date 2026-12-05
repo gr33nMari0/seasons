@@ -20,6 +20,7 @@ public sealed interface UnlockCondition {
    *
    * @param launchedAt when the season launched, if it did
    * @param homecoming whether Homecoming has happened
+   * @param dragonKilledAt when the dragon was first killed this season, if Seasons knows
    * @param playersReachedEnd how many players have arrived in the End this season
    */
   record Facts(
@@ -27,6 +28,7 @@ public sealed interface UnlockCondition {
       Optional<Instant> launchedAt,
       boolean homecoming,
       boolean dragonKilled,
+      Optional<Instant> dragonKilledAt,
       int playersReachedEnd) {}
 
   /**
@@ -63,11 +65,26 @@ public sealed interface UnlockCondition {
     }
   }
 
-  /** Once anyone has killed the ender dragon this season. */
-  record DragonKilled() implements UnlockCondition {
+  /**
+   * Once anyone has killed the ender dragon this season, and {@code after} has gone by since, such
+   * as {@code dragonKilled: 15m}. A kill Seasons knows of but not when counts as long ago.
+   */
+  record DragonKilled(Duration after) implements UnlockCondition {
+    public DragonKilled {
+      if (after.isNegative()) {
+        throw new IllegalArgumentException("a wait after the dragon can't be negative");
+      }
+    }
+
+    /** As soon as the dragon is killed. */
+    public DragonKilled() {
+      this(Duration.ZERO);
+    }
+
     @Override
     public boolean met(Facts facts) {
-      return facts.dragonKilled();
+      return facts.dragonKilled()
+          && facts.dragonKilledAt().map(at -> !facts.now().isBefore(at.plus(after))).orElse(true);
     }
   }
 
@@ -102,6 +119,51 @@ public sealed interface UnlockCondition {
       return all.stream().allMatch(c -> c.met(facts));
     }
   }
+
+  /**
+   * When the condition will come true by time alone, given what has happened, if it isn't true yet
+   * and nothing else has to happen first: for a countdown players can watch.
+   */
+  default Optional<Due> due(Facts facts) {
+    if (met(facts)) {
+      return Optional.empty();
+    }
+    return switch (this) {
+      case At at -> Optional.of(new Due(Optional.empty(), at.time().toInstant()));
+      case After after ->
+          facts.launchedAt().map(l -> new Due(Optional.of(l), l.plus(after.after())));
+      case DragonKilled dragon ->
+          facts.dragonKilled()
+              ? facts.dragonKilledAt().map(k -> new Due(Optional.of(k), k.plus(dragon.after())))
+              : Optional.empty();
+      case Any any ->
+          any.any().stream()
+              .flatMap(c -> c.due(facts).stream())
+              .min(java.util.Comparator.comparing(Due::at));
+      case All all -> {
+        List<Due> waits = new java.util.ArrayList<>();
+        for (UnlockCondition part : all.all()) {
+          if (part.met(facts)) {
+            continue;
+          }
+          Optional<Due> due = part.due(facts);
+          if (due.isEmpty()) {
+            yield Optional.empty();
+          }
+          waits.add(due.get());
+        }
+        yield waits.stream().max(java.util.Comparator.comparing(Due::at));
+      }
+      default -> Optional.empty();
+    };
+  }
+
+  /**
+   * When a condition comes true by itself.
+   *
+   * @param from when the wait began, if it has a beginning, such as the dragon's death
+   */
+  record Due(Optional<Instant> from, Instant at) {}
 
   /** The first date this condition names, if it names one, for telling players when. */
   default Optional<ZonedDateTime> firstDate() {

@@ -92,6 +92,22 @@ class ZoneFilesTest {
   }
 
   @Test
+  void theDragonCanBeWaitedForAndWrittenBack() throws Exception {
+    UnlockCondition wait = ZoneFiles.homecoming(yaml("unlock: { dragonKilled: 15m }"));
+    assertThat(wait).isEqualTo(new UnlockCondition.DragonKilled(Duration.ofMinutes(15)));
+    ConfigurationNode root = YamlConfigurationLoader.builder().build().createNode();
+    ZoneFiles.writeHomecoming(root.node("homecoming"), wait);
+    assertThat(ZoneFiles.homecoming(root.node("homecoming"))).isEqualTo(wait);
+    ZoneFiles.writeHomecoming(root.node("homecoming"), new UnlockCondition.DragonKilled());
+    assertThat(root.node("homecoming", "unlock", "dragonKilled").raw()).isEqualTo(true);
+    assertThatThrownBy(() -> ZoneFiles.homecoming(yaml("unlock: { dragonKilled: false }")))
+        .isInstanceOf(ZoneFiles.Invalid.class)
+        .hasMessageContaining("how long after the kill");
+    assertThatThrownBy(() -> ZoneFiles.homecoming(yaml("unlock: { dragonKilled: soon }")))
+        .isInstanceOf(ZoneFiles.Invalid.class);
+  }
+
+  @Test
   void whatCommandsWriteReadsBackTheSame() throws Exception {
     Zone zone =
         new Zone(

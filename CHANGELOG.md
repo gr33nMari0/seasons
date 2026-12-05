@@ -4,6 +4,25 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-05
+
+### Added
+
+- `/season unlock <zone|group|homecoming> --countdown 10s`: a countdown everyone sees, with a broadcast and Discord post, a boss bar and the last ten seconds as titles, then the unlock and, for a zone, a "Go!". It outlasts a restart. `--now` unlocks at once and `--cancel` stops it, as does `/season lock`.
+- Homecoming, or a zone, can wait a while after the season's dragon is killed: `dragonKilled: 15m`, or `/season zone until homecoming dragon 15m`. When the dragon dies everyone hears how long, sees a bar, and admins are told `/season unlock homecoming --now` skips the wait.
+- `/season zone until <zone|homecoming> <condition>` sets when a zone or Homecoming unlocks by itself, and `/season zone message <zone> <text|none>` what a player kept out reads.
+- `/season zone add … --in <dimension>` draws a zone in another dimension, or from the console, such as an End-wide lock for a server-wide opening: `/season zone add end y-above -64 --in the_end --now`.
+- `zones.countdownBar` (15m): how long before a zone or Homecoming unlocks by itself everyone sees the countdown bar. `0s` shows none.
+- Once the season's dragon egg is the slayer's, everyone hears, and Discord is told, who holds it.
+- `/season status` says whether the dragon's next kill drops an egg, and how many end gateways the fights have opened.
+- `resets.credits` (`reset`): archiving resets the end credits, so each season's first trip home from the End plays them again. `keep` leaves the game's own rule.
+- `/season firsts add <season> dragon|nether|end <player> [time]` and `remove`, for seasons played before Seasons: a past season's recorded slayer fills its museum egg plinth. `/season firsts <season>` lists any season's.
+- `/museum add … --season <n> --credit <name>` gives a trophy from an earlier season its own season and credit on the plaque.
+
+### Fixed
+
+- A season's first dragon kill could drop no egg after a restart. The game doesn't always save the previously-killed flag that launch clears, so the End came back with it set; Seasons now clears it again whenever the End loads before the season's first kill.
+
 ## [1.6.2] - 2026-12-01
 
 ### Added

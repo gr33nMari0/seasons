@@ -131,8 +131,11 @@ class SeasonStoreTest {
                 ZoneState.NONE
                     .with("tower", true)
                     .with("base", false)
-                    .withDragonKilled()
-                    .withReachedEnd(alex));
+                    .withDragonKilled(NOW)
+                    .withReachedEnd(alex)
+                    .withCountdown(
+                        "end",
+                        new ZoneState.Countdown(NOW, NOW.plus(java.time.Duration.ofSeconds(10)))));
     store().save(state).join();
 
     assertThat(store().load()).contains(state);

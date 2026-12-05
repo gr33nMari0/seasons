@@ -488,6 +488,11 @@ public final class SeasonService {
     state.ifPresent(current -> update(current.withFirst(first)));
   }
 
+  /** Forgets a season's first of one kind, and saves it. */
+  public void removeFirst(int season, String key) {
+    state.ifPresent(current -> update(current.withoutFirst(season, key)));
+  }
+
   /** Records a season's awards, and saves them. */
   public void updateAwards(SeasonAwards awards) {
     state.ifPresent(current -> update(current.withAwards(awards)));

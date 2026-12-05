@@ -138,10 +138,8 @@ public final class Dragon implements DragonEvents {
     if (current.isEmpty()) {
       return;
     }
-    if (current.get().dragon().flagPending()) {
-      endLoaded();
-    }
-    secure();
+    // Clears the flag again if the End came back with it set, as a restart can (question 412).
+    endLoaded();
     Optional<Kill> kill = current.get().dragon().kill();
     if (kill.isPresent() && kill.get().slayer().isPresent()) {
       switch (kill.get().egg()) {
@@ -185,8 +183,69 @@ public final class Dragon implements DragonEvents {
     if (pending && platform.dragonFight().setPreviouslyKilled(false)) {
       LOG.info("The End loaded: cleared the dragon's previously-killed flag, as launch asked");
       update(d -> d.withFlagPending(false));
+    } else if (awaitingEgg()
+        && platform.dragonFight().previouslyKilled()
+        && platform.dragonFight().setPreviouslyKilled(false)) {
+      // The game may not save the flag launch cleared, so the End can load with it set again: a
+      // season whose dragon nobody has killed yet still gets its egg (question 412).
+      LOG.warn(
+          "The End loaded with the dragon's previously-killed flag set though nobody has killed"
+              + " this season's dragon; cleared it so the first kill drops an egg");
+      audit.record(
+          AuditLog.SEASONS,
+          "dragon",
+          "Season " + state().map(SeasonState::season).orElse(0),
+          "flag-cleared",
+          "the End loaded with it set before this season's first kill");
     }
     secure();
+  }
+
+  /**
+   * Whether this season's first kill should drop an egg and hasn't happened: the season launched
+   * under Seasons with {@code dragon.newEggEachSeason}, is being played, and its dragon lives.
+   */
+  private boolean awaitingEgg() {
+    return config.get().config().dragon().newEggEachSeason()
+        && counting()
+        && state().flatMap(SeasonState::launchedAt).isPresent();
+  }
+
+  /** The dragon's lines for {@code /season status}. */
+  public List<com.petepeterepeat.seasons.core.message.Message> status() {
+    Messages messages = config.get().messages();
+    List<com.petepeterepeat.seasons.core.message.Message> lines = new java.util.ArrayList<>();
+    Optional<SeasonState> current = state();
+    if (current.isEmpty()) {
+      return lines;
+    }
+    String gateways =
+        platform.dragonFight().gateways().isPresent()
+            ? Integer.toString(platform.dragonFight().gateways().getAsInt())
+            : "?";
+    Optional<Kill> kill = current.get().dragon().kill();
+    if (kill.isPresent()) {
+      lines.add(
+          kill.get().slayer().isPresent()
+              ? messages.get(
+                  "status.dragon-slain",
+                  "name",
+                  kill.get().name(),
+                  "egg",
+                  kill.get().egg().name().toLowerCase(Locale.ROOT),
+                  "gateways",
+                  gateways)
+              : messages.get("status.dragon-slain-nobody", "gateways", gateways));
+    } else if (!config.get().config().dragon().newEggEachSeason()) {
+      lines.add(messages.get("status.dragon-alive", "gateways", gateways));
+    } else if (platform.dragonFight().exitPortal().isEmpty()) {
+      lines.add(messages.get("status.dragon-unloaded"));
+    } else if (platform.dragonFight().previouslyKilled()) {
+      lines.add(messages.get("status.dragon-no-egg", "gateways", gateways));
+    } else {
+      lines.add(messages.get("status.dragon-egg", "gateways", gateways));
+    }
+    return lines;
   }
 
   @Override
@@ -464,6 +523,15 @@ public final class Dragon implements DragonEvents {
                       "Season "
                           + season
                           + (removed ? ": taken off the portal" : ": already off the portal"));
+                  if (!recovering) {
+                    // Who holds the egg now, for everyone: the slayer, in hand or on their
+                    // vault's Returned page.
+                    String number = Integer.toString(season);
+                    announcer.broadcast(
+                        "dragon.egg-awarded", "name", kill.name(), "season", number);
+                    announcer.discord(
+                        "dragon.egg-awarded-discord", "name", kill.name(), "season", number);
+                  }
                   seasons().afterSave(() -> handOver(season, kill));
                 },
                 serverThread)

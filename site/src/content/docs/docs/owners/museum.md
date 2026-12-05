@@ -46,7 +46,17 @@ Players click a plinth to see its item with its whole tooltip, and sneak and cli
 
 `/season end --dry-run` warns when no museum has an egg plinth for the season ending.
 
-The real egg goes to the player who slew the dragon: each season's first dragon kill drops a new egg (`dragon.newEggEachSeason`), and Seasons hands it to the slayer with a fanfare, or to the Returned page of their vault if they can't take it.
+### Seasons from before Seasons
+
+A season played before you installed Seasons has no recorded slayer, so its egg plinth stays empty. Record who it was, and the plinth shows the egg:
+
+```text
+/season firsts add 1 dragon Alex 2025-06-01
+```
+
+The date is optional. `/season firsts 1` lists what Season 1 has, and `/season firsts remove 1 dragon` takes it back. It works for any season before the one in progress, with `dragon`, `nether` or `end`.
+
+The real egg goes to the player who slew the dragon: each season's first dragon kill drops a new egg (`dragon.newEggEachSeason`), and Seasons hands it to the slayer with a fanfare, or to the Returned page of their vault if they can't take it. Once it's theirs, everyone hears who holds it, in chat and on Discord. `/season status` says beforehand whether the next kill drops an egg.
 
 ## Putting items on display
 
@@ -57,6 +67,12 @@ Hold the item and run:
 ```
 
 The item goes into Seasons' store, journalled, and a display copy appears on the plinth with a plaque line: the label, the season and who put it there. `/museum remove museum:<plinth>` gives it back, whole or not at all.
+
+For an item from an earlier season, say which season and whom it came from, so the plaque doesn't name the season in progress and you:
+
+```text
+/museum add museum:egg-s1 The original egg --season 1 --credit Alex
+```
 
 - A hand-placed item on an egg plinth is shown instead of the season's worked-out egg, such as the server's original dragon egg.
 - Archived items can't go in with `/museum add`. A curator moves one from an archive with [curation](/docs/owners/curation/) instead, straight onto a plinth.

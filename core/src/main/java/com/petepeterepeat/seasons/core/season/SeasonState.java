@@ -360,6 +360,29 @@ public record SeasonState(
     return firsts.stream().filter(f -> f.season() == season).toList();
   }
 
+  /** The same state without a season's first of one kind. */
+  public SeasonState withoutFirst(int season, String key) {
+    List<SeasonFirst> next =
+        firsts.stream().filter(f -> f.season() != season || !f.key().equals(key)).toList();
+    return new SeasonState(
+        season(),
+        phase,
+        plannedEnd,
+        plannedEndSetAt,
+        remindersSent,
+        autoEndStarted,
+        launchedAt,
+        homecomingAt,
+        countdownInterrupted,
+        initSeason,
+        launchApplied,
+        decorating,
+        next,
+        zones,
+        dragon,
+        awards);
+  }
+
   /** The same state with one more first. */
   public SeasonState withFirst(SeasonFirst first) {
     List<SeasonFirst> next = new ArrayList<>(firsts);

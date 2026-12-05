@@ -107,6 +107,14 @@ public record Zone(
     return new Zone(id, dimension, shape, next, lockedUntil, afterUnlock, exempt, message, group);
   }
 
+  public Zone withLockedUntil(UnlockCondition next) {
+    return new Zone(id, dimension, shape, mode, next, afterUnlock, exempt, message, group);
+  }
+
+  public Zone withMessage(Optional<String> next) {
+    return new Zone(id, dimension, shape, mode, lockedUntil, afterUnlock, exempt, next, group);
+  }
+
   public Zone withAfterUnlock(ZoneMode next) {
     return new Zone(id, dimension, shape, mode, lockedUntil, next, exempt, message, group);
   }

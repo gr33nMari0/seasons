@@ -109,7 +109,10 @@ final class SeasonCommands {
       java.util.function.LongSupplier petsWaiting,
       java.util.function.Supplier<MapPublisher.Status> map,
       AuditLog audit,
-      Roster roster) {}
+      Roster roster,
+      com.petepeterepeat.seasons.core.dragon.Dragon dragon,
+      com.petepeterepeat.seasons.core.zone.Zones zones,
+      com.petepeterepeat.seasons.core.hall.Museum museum) {}
 
   SeasonCommands(
       Platform platform,
@@ -206,7 +209,34 @@ final class SeasonCommands {
         .then(
             CommandNode.literal("firsts")
                 .permission(PERMISSION_ADMIN_SEASON)
-                .executes(this::firsts))
+                .executes(this::firsts)
+                .then(
+                    CommandNode.literal("add")
+                        .then(
+                            CommandNode.argument(
+                                    "season", ArgumentType.integer(1, Integer.MAX_VALUE))
+                                .then(
+                                    CommandNode.argument("key", ArgumentType.word())
+                                        .suggests((s, t) -> PAST_FIRSTS)
+                                        .then(
+                                            CommandNode.argument("player", ArgumentType.word())
+                                                .executes(this::firstAdd)
+                                                .then(
+                                                    CommandNode.argument(
+                                                            "time", ArgumentType.greedy())
+                                                        .executes(this::firstAdd))))))
+                .then(
+                    CommandNode.literal("remove")
+                        .then(
+                            CommandNode.argument(
+                                    "season", ArgumentType.integer(1, Integer.MAX_VALUE))
+                                .then(
+                                    CommandNode.argument("key", ArgumentType.word())
+                                        .suggests((s, t) -> PAST_FIRSTS)
+                                        .executes(this::firstRemove))))
+                .then(
+                    CommandNode.argument("season", ArgumentType.integer(1, Integer.MAX_VALUE))
+                        .executes(this::firsts)))
         .then(
             CommandNode.literal("archive")
                 .permission(PERMISSION_ADMIN_SEASON)
@@ -281,6 +311,16 @@ final class SeasonCommands {
                       HumanTime.time(at.atZone(ZoneId.systemDefault())))));
     }
     state.ifPresent(current -> playerStatus(source, messages, current));
+    if (state.isPresent()) {
+      services.dragon().status().forEach(source::reply);
+      services
+          .zones()
+          .countdowns()
+          .forEach((target, left) ->
+              source.reply(
+                  messages.get(
+                      "status.unlock-countdown", "target", target, "time", HumanTime.clock(left))));
+    }
     state.ifPresent(
         current -> recordsAhead(messages, current, services.players()).forEach(source::reply));
     journalStatus(source, messages);
@@ -419,15 +459,24 @@ final class SeasonCommands {
     }
   }
 
-  /** {@code /season firsts}: this season's firsts, oldest first. */
+  /** The firsts an admin may record for a past season, such as the dragon slayer for its plinth. */
+  static final List<String> PAST_FIRSTS =
+      List.of(FirstsTracker.DRAGON, FirstsTracker.NETHER, FirstsTracker.END);
+
+  /** {@code /season firsts [season]}: a season's firsts, oldest first; this one's by default. */
   void firsts(CommandSource source, Arguments arguments) {
     Messages messages = messages();
     Optional<SeasonState> current = seasons.state();
-    List<SeasonFirst> firsts = current.map(s -> s.firsts(s.season())).orElse(List.of());
+    int number =
+        arguments.values().containsKey("season")
+            ? arguments.integer("season")
+            : current.map(SeasonState::season).orElse(0);
+    List<SeasonFirst> firsts = current.map(s -> s.firsts(number)).orElse(List.of());
+    String which = Integer.toString(number);
     if (firsts.isEmpty()) {
-      source.reply(messages.get("firsts.none", "season", season()));
+      source.reply(messages.get("firsts.none", "season", which));
     } else {
-      source.reply(messages.get("firsts.header", "season", season()));
+      source.reply(messages.get("firsts.header", "season", which));
     }
     for (SeasonFirst first : firsts) {
       source.reply(
@@ -442,8 +491,114 @@ final class SeasonCommands {
     }
     // Once the Intermission has worked them out, the season's awards.
     current
-        .flatMap(s -> s.awards(s.season()))
+        .flatMap(s -> s.awards(number))
         .ifPresent(awards -> Awards.lines(messages, awards).forEach(source::reply));
+  }
+
+  /**
+   * {@code /season firsts add <season> <dragon|nether|end> <player> [time]}: records a first of a
+   * season played before Seasons saw it, such as its dragon slayer, so its museum egg plinth shows
+   * the egg. Refused for the season in progress, which records its own.
+   */
+  void firstAdd(CommandSource source, Arguments arguments) {
+    Messages messages = messages();
+    Optional<SeasonState> current = seasons.state();
+    int season = arguments.integer("season");
+    String key = arguments.string("key");
+    if (current.isEmpty()) {
+      source.reply(messages.get("season.none"));
+      return;
+    }
+    if (season >= current.get().season()) {
+      source.reply(
+          messages.get("firsts.past-only", "season", Integer.toString(current.get().season())));
+      return;
+    }
+    if (!PAST_FIRSTS.contains(key)) {
+      source.reply(messages.get("firsts.bad-key", "keys", String.join(", ", PAST_FIRSTS)));
+      return;
+    }
+    String typed = arguments.string("player");
+    Optional<PlayerId> player = playerNamed(typed);
+    if (player.isEmpty()) {
+      source.reply(messages.get("firsts.unknown-player", "name", typed));
+      return;
+    }
+    java.time.Instant at = clock.instant();
+    Optional<String> time = arguments.optionalString("time").map(String::strip);
+    if (time.isPresent() && !time.get().isEmpty()) {
+      try {
+        at = parseWhen(time.get());
+      } catch (java.time.DateTimeException | IllegalArgumentException e) {
+        source.reply(messages.get("firsts.bad-time", "time", time.get()));
+        return;
+      }
+    }
+    String name =
+        platform
+            .players()
+            .find(player.get())
+            .map(PlayerRef::name)
+            .or(() -> platform.players().knownName(player.get()))
+            .orElse(typed);
+    seasons.removeFirst(season, key);
+    seasons.addFirst(new SeasonFirst(season, key, "", player.get(), name, at));
+    services.audit().record(actor(source), "first-add", "season-" + season, "ok", key + " " + name);
+    LOG.info("Season {}'s first {} recorded as {} by {}", season, key, name, actor(source));
+    String what =
+        Messages.plain(
+            FirstsTracker.what(messages, new SeasonFirst(season, key, "", player.get(), name, at)));
+    source.reply(
+        messages.get(
+            "firsts.added", "season", Integer.toString(season), "name", name, "what", what));
+    // The season's egg plinth and board show it.
+    seasons.afterSave(() -> services.museum().seasonEnded(season));
+  }
+
+  /** {@code /season firsts remove <season> <key>}: forgets a past season's first. */
+  void firstRemove(CommandSource source, Arguments arguments) {
+    Messages messages = messages();
+    Optional<SeasonState> current = seasons.state();
+    int season = arguments.integer("season");
+    String key = arguments.string("key");
+    if (current.isEmpty()) {
+      source.reply(messages.get("season.none"));
+      return;
+    }
+    if (season >= current.get().season()) {
+      source.reply(
+          messages.get("firsts.past-only", "season", Integer.toString(current.get().season())));
+      return;
+    }
+    if (current.get().firsts(season).stream().noneMatch(f -> f.key().equals(key))) {
+      source.reply(messages.get("firsts.no-first", "season", Integer.toString(season), "key", key));
+      return;
+    }
+    seasons.removeFirst(season, key);
+    services.audit().record(actor(source), "first-remove", "season-" + season, "ok", key);
+    source.reply(messages.get("firsts.removed", "season", Integer.toString(season), "key", key));
+    seasons.afterSave(() -> services.museum().seasonEnded(season));
+  }
+
+  /** A player by name, online or remembered, or by UUID. */
+  private Optional<PlayerId> playerNamed(String typed) {
+    try {
+      return Optional.of(new PlayerId(java.util.UUID.fromString(typed)));
+    } catch (IllegalArgumentException notUuid) {
+      return platform
+          .players()
+          .findByName(typed)
+          .map(PlayerRef::id)
+          .or(() -> platform.players().knownByName(typed));
+    }
+  }
+
+  /** A date ({@code 2025-06-01}) or an ISO time with its zone. */
+  private static java.time.Instant parseWhen(String text) {
+    if (text.length() == 10) {
+      return java.time.LocalDate.parse(text).atStartOfDay(ZoneId.systemDefault()).toInstant();
+    }
+    return com.petepeterepeat.seasons.core.config.ZonedTimes.parse(text).toInstant();
   }
 
   /** A gallery left out at startup, for /season status and admins as they join. */

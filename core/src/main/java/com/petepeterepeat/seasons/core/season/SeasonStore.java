@@ -127,6 +127,12 @@ public final class SeasonStore {
         node.node("zones", "unlocked", zone.getKey()).set(zone.getValue());
       }
       node.node("zones", "dragonKilled").set(zones.dragonKilled());
+      setInstant(node.node("zones"), "dragonKilledAt", zones.dragonKilledAt());
+      for (Map.Entry<String, ZoneState.Countdown> countdown : zones.countdowns().entrySet()) {
+        ConfigurationNode entry = node.node("zones", "countdowns", countdown.getKey());
+        entry.node("from").set(countdown.getValue().from().toString());
+        entry.node("at").set(countdown.getValue().at().toString());
+      }
       node.node("zones", "reachedEnd")
           .setList(
               String.class, zones.reachedEnd().stream().map(PlayerId::toString).sorted().toList());
@@ -374,7 +380,25 @@ public final class SeasonStore {
     } catch (IllegalArgumentException e) {
       throw new IOException("season.json has a damaged zones.reachedEnd", e);
     }
-    return new ZoneState(unlocked, node.node("dragonKilled").getBoolean(false), reached);
+    Map<String, ZoneState.Countdown> countdowns = new HashMap<>();
+    try {
+      for (Map.Entry<Object, ? extends ConfigurationNode> countdown :
+          node.node("countdowns").childrenMap().entrySet()) {
+        countdowns.put(
+            String.valueOf(countdown.getKey()),
+            new ZoneState.Countdown(
+                instant(countdown.getValue().node("from")),
+                instant(countdown.getValue().node("at"))));
+      }
+    } catch (java.time.format.DateTimeParseException e) {
+      throw new IOException("season.json has a damaged zones.countdowns", e);
+    }
+    return new ZoneState(
+        unlocked,
+        node.node("dragonKilled").getBoolean(false),
+        reached,
+        optional(node.node("dragonKilledAt"), Instant::parse),
+        countdowns);
   }
 
   private static List<SeasonFirst> firsts(ConfigurationNode node) throws IOException {

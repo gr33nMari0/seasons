@@ -636,8 +636,44 @@ public final class Museum {
       return;
     }
     NeutralItem item = held.get();
+    // --season and --credit say which season the item belongs to and whom it came from, for an
+    // item from a season before Seasons, such as its dragon egg (1.7.0).
+    List<String> words =
+        new ArrayList<>(
+            java.util.Arrays.asList(
+                arguments.optionalString("label").orElse("").strip().split("\\s+")));
+    words.removeIf(String::isEmpty);
+    OptionalInt season = OptionalInt.empty();
+    Optional<String> credit = Optional.empty();
+    int seasonAt = words.indexOf("--season");
+    if (seasonAt >= 0) {
+      try {
+        int number = Integer.parseInt(words.get(seasonAt + 1));
+        if (number < 1) {
+          throw new NumberFormatException();
+        }
+        season = OptionalInt.of(number);
+        words.remove(seasonAt + 1);
+        words.remove(seasonAt);
+      } catch (IndexOutOfBoundsException | NumberFormatException e) {
+        source.reply(messages.get("museum.add-usage"));
+        return;
+      }
+    }
+    int creditAt = words.indexOf("--credit");
+    if (creditAt >= 0) {
+      if (creditAt + 1 >= words.size()) {
+        source.reply(messages.get("museum.add-usage"));
+        return;
+      }
+      credit = Optional.of(words.get(creditAt + 1));
+      words.remove(creditAt + 1);
+      words.remove(creditAt);
+    }
     Optional<String> label =
-        arguments.optionalString("label").map(String::strip).filter(l -> !l.isEmpty());
+        words.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", words));
+    OptionalInt trophySeason = season;
+    Optional<String> trophyCredit = credit;
     var _ =
         writer
             .submit(() -> files.item(key))
@@ -649,7 +685,7 @@ public final class Museum {
                             .get("museum.occupied", "anchor", key, "item", itemId(there.get())));
                     return CompletableFuture.completedFuture(null);
                   }
-                  return putIn(source, op, ref, slot, item, label);
+                  return putIn(source, op, ref, slot, item, label, trophySeason, trophyCredit);
                 },
                 serverThread)
             .exceptionally(failure -> failed(source, "Adding to " + key, failure));
@@ -662,7 +698,9 @@ public final class Museum {
       HallService.CellRef ref,
       int slot,
       NeutralItem item,
-      Optional<String> label) {
+      Optional<String> label,
+      OptionalInt trophySeason,
+      Optional<String> credit) {
     String key = ref.key();
     if (!claim(source, key)) {
       return CompletableFuture.completedFuture(null);
@@ -678,7 +716,8 @@ public final class Museum {
     String before = ArchiveHash.of(platform.inventories().snapshot(op), false);
     String id = clock.millis() + "-" + counter.incrementAndGet();
     MuseumFiles.Trophy trophy =
-        new MuseumFiles.Trophy(key, label, season, name, clock.instant(), id);
+        new MuseumFiles.Trophy(
+            key, label, trophySeason.orElse(season), credit.orElse(name), clock.instant(), id);
     return journal
         .orElseThrow()
         .append(JournalKind.MUSEUM_STARTED, op, season, payload(id, ADD, key, before))

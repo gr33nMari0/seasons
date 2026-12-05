@@ -388,6 +388,38 @@ class DragonTest {
     List<JournalKind> kinds = journal().stream().map(e -> e.kind()).toList();
     assertThat(kinds).containsSubsequence(JournalKind.EGG_DELIVERED, JournalKind.VAULT_WITHDRAW);
     assertThat(run("/season status")).anyMatch(line -> line.endsWith(", 0 waiting for recovery"));
+    // Everyone hears who holds the egg, once it is theirs.
+    assertThat(broadcasts()).contains("Pat now holds Season 3's dragon egg.");
+    assertThat(posts).contains("Pat now holds Season 3's dragon egg.");
+    assertThat(run("/season status")).anyMatch(line -> line.startsWith("Dragon: slain by Pat"));
+  }
+
+  @Test
+  void theEndComingBackWithTheFlagSetBeforeTheKillHasItClearedAgain() {
+    launched();
+    assertThat(run("/season status"))
+        .anyMatch(line -> line.startsWith("Dragon: alive, and its first kill drops an egg."));
+    // The game didn't save the flag launch cleared, and a restart brought it back (question 412).
+    fake.dragonKilled = true;
+    assertThat(run("/season status"))
+        .anyMatch(line -> line.startsWith("Dragon: alive, but the End says it was killed before"));
+    restart();
+
+    assertThat(fake.dragonKilled).isFalse();
+    fake.dragonKilled = true;
+    dragon().endLoaded();
+    assertThat(fake.dragonKilled).isFalse();
+  }
+
+  @Test
+  void afterTheSeasonsKillTheFlagIsLeftSet() {
+    launched();
+    PlayerRef pat = fake.join("Pat");
+    dragon().died(DRAGON, Optional.of(pat.id()));
+    fake.dragonKilled = true;
+    dragon().endLoaded();
+
+    assertThat(fake.dragonKilled).isTrue();
   }
 
   @Test
