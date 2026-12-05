@@ -141,7 +141,9 @@ See `docs/plans/m13-votes-and-season-picker.md`.
   - an instant overview of the whole ring that generates nothing;
   - suggested spots Seasons proposes and previews before the night;
   - automatic previews for shortlisted pins, all within a chunk budget.
-  Seasons never upgrades the game or deletes chunks. It records each preview's version and warns if the version changes before launch, and the checklist says to upgrade first.
+  Seasons never upgrades the game. It records each preview's version and warns if the version changes before launch, and the checklist says to upgrade first.
+- **Candidates that weren't chosen are pruned** after the winner is accepted: Seasons' own previews, past candidates' areas on record, or an area an admin names. Only untouched chunks go, with a dry run on BlueMap, an admin's confirmation, and a backup; it's done at the next start, before worlds load, and BlueMap is updated. This is the one exception to "no chunk trimming", made at the owner's request.
+- **Game versions** are recorded per season (at launch and on each new version), and backdated by command or file for seasons before Seasons: `/season version set 1 1.21.6 --last`.
 - **The seed is a secret:** detected from the world or set in `secrets.yml` (which detection never overwrites), and never sent to a browser, a log or Discord. That's why Chunkbase, which needs the seed in the browser, isn't used.
 - **Votes:** `/season vote` with kinds `end`, `homecoming`, `spawn` (the picker) and `custom`, with a quorum, a deadline and anonymous or open ballots. A passed vote offers its command to the admin, never runs it.
 - **Events and notifications:** an events calendar with an `.ics` feed, scheduled announcements, Web Push from an installable dashboard (an ADR is needed), and Discord vote posts and login.
