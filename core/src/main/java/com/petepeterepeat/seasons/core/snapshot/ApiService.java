@@ -503,6 +503,33 @@ public final class ApiService {
   }
 
   /**
+   * Everyone who played a season, alts left out, best first by {@code cells.rankBy}: {@code
+   * play-time}, {@code deaths}, {@code travelled}, {@code mob-kills} or a General-tab statistic id.
+   * Anything else ranks by play time. Players hidden from the leaderboards are ranked too; nothing
+   * shows the number behind their place.
+   */
+  public CompletableFuture<List<PlayerId>> ranking(int seasonNumber, String by) {
+    List<PlayerRecord> played =
+        players.all().stream()
+            .filter(r -> r.played(seasonNumber) && !excluded.test(r.id()))
+            .toList();
+    java.util.function.ToLongFunction<Map<String, Long>> measure = Boards.measure(by);
+    return statistics(played, List.of(seasonNumber))
+        .thenApply(stats ->
+            played.stream()
+                .sorted(
+                    java.util.Comparator.<PlayerRecord>comparingLong(r ->
+                            -measure.applyAsLong(
+                                stats.getOrDefault(new Key(r.id(), seasonNumber), Map.of())))
+                        .thenComparing(r ->
+                            java.util.Optional.ofNullable(r.seasons().get(seasonNumber))
+                                .map(PlayerRecord.SeasonPlay::firstSeen)
+                                .orElse(Instant.MAX)))
+                .map(PlayerRecord::id)
+                .toList());
+  }
+
+  /**
    * {@code /web privacy}: saved in the player's record on the server thread, which alone changes
    * records.
    */

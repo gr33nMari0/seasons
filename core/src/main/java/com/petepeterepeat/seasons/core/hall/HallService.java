@@ -904,8 +904,32 @@ public final class HallService {
 
   /** Hands everyone who played a season and has no cell a free one. Returns how many own one. */
   public int assignAll(int season) {
+    return assignAll(season, List.of());
+  }
+
+  /**
+   * Hands everyone who played a season and has no cell a free one, those ranked first in {@code
+   * rank}'s order, each taking the free cell nearest the Hall in a ranked gallery; the rest after,
+   * by who played the season first. Returns how many own one.
+   */
+  int assignAll(int season, List<PlayerId> rank) {
     if (seasonGalleries(season).stream().anyMatch(this::handsOut)) {
-      for (PlayerRecord record : withoutCell(season)) {
+      List<PlayerRecord> waiting = new ArrayList<>(withoutCell(season));
+      if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
+        Map<PlayerId, Integer> place = new HashMap<>();
+        for (int i = 0; i < rank.size(); i++) {
+          place.putIfAbsent(rank.get(i), i);
+        }
+        waiting.sort(
+            Comparator.<PlayerRecord>comparingInt(
+                    r -> place.getOrDefault(r.id(), Integer.MAX_VALUE))
+                .thenComparing(r ->
+                    java.util.Optional.ofNullable(r.seasons().get(season))
+                        .map(PlayerRecord.SeasonPlay::firstSeen)
+                        .orElse(Instant.MAX))
+                .thenComparing(PlayerRecord::lastName));
+      }
+      for (PlayerRecord record : waiting) {
         ensureCell(record.id(), season);
       }
     }
@@ -1020,20 +1044,89 @@ public final class HallService {
     return new ClaimResult.Claimed(claimed);
   }
 
-  /** Whether a gallery hands its cells out by itself: random or ordered assignment. */
+  /** Whether a gallery hands its cells out by itself: random, ordered or ranked assignment. */
   private boolean handsOut(Gallery gallery) {
     SeasonsConfig.CellAssignment strategy = gallery.assignment(config.get().config());
     return strategy == SeasonsConfig.CellAssignment.RANDOM
-        || strategy == SeasonsConfig.CellAssignment.ORDERED;
+        || strategy == SeasonsConfig.CellAssignment.ORDERED
+        || strategy == SeasonsConfig.CellAssignment.RANKED;
   }
 
-  /** The first free cell if its gallery hands cells out in order, else one at random. */
+  private boolean ranks(Gallery gallery) {
+    return gallery.assignment(config.get().config()) == SeasonsConfig.CellAssignment.RANKED;
+  }
+
+  /**
+   * The first free cell if its gallery hands cells out in order, the one nearest the Hall spawn if
+   * it ranks them, else one at random.
+   */
   private CellRef pick(List<CellRef> free) {
     CellRef first = free.getFirst();
-    if (first.gallery().assignment(config.get().config()) == SeasonsConfig.CellAssignment.ORDERED) {
+    SeasonsConfig.CellAssignment strategy = first.gallery().assignment(config.get().config());
+    if (strategy == SeasonsConfig.CellAssignment.ORDERED) {
       return first;
     }
+    if (strategy == SeasonsConfig.CellAssignment.RANKED) {
+      return nearestHub(free.stream().filter(ref -> ranks(ref.gallery())).toList()).orElse(first);
+    }
     return free.get(random.nextInt(free.size()));
+  }
+
+  /**
+   * Of some cells, the one nearest the Hall: straight-line distance from the hub's centre, or the
+   * Hall spawn without a hub, to the middle of the cell (its figure without bounds). Ties go to the
+   * gallery and cell tagged first.
+   */
+  Optional<CellRef> nearestHub(List<CellRef> cells) {
+    Optional<double[]> origin = hubCentre();
+    if (cells.isEmpty() || origin.isEmpty()) {
+      return cells.stream().findFirst();
+    }
+    double[] o = origin.get();
+    CellRef best = null;
+    double bestDistance = Double.MAX_VALUE;
+    for (CellRef ref : cells) {
+      Optional<double[]> at = middle(ref.cell());
+      double distance =
+          at.map(m -> Math.hypot(m[0] - o[0], m[1] - o[1])).orElse(Double.MAX_VALUE / 2);
+      if (distance < bestDistance) {
+        best = ref;
+        bestDistance = distance;
+      }
+    }
+    return Optional.ofNullable(best);
+  }
+
+  /** The hub's centre, or the Hall spawn without a hub, as x and z. */
+  public Optional<double[]> hubCentre() {
+    HallLayout hall = layout();
+    if (hall.hub().isPresent()) {
+      Bounds b = hall.hub().get();
+      return Optional.of(
+          new double[] {(b.minX() + b.maxX() + 1) / 2.0, (b.minZ() + b.maxZ() + 1) / 2.0});
+    }
+    return hall.spawn().map(p -> new double[] {p.x(), p.z()});
+  }
+
+  private static Optional<double[]> middle(Cell cell) {
+    if (cell.bounds().isPresent()) {
+      Bounds b = cell.bounds().get();
+      return Optional.of(
+          new double[] {(b.minX() + b.maxX() + 1) / 2.0, (b.minZ() + b.maxZ() + 1) / 2.0});
+    }
+    return cell.anchor(AnchorType.FIGURE).map(a -> new double[] {a.at().x(), a.at().z()});
+  }
+
+  /**
+   * Players by rank for a season's {@code ranked} galleries, best first, from {@code cells.rankBy}:
+   * worked out off the server thread, as leaderboards are.
+   */
+  private java.util.function.BiFunction<Integer, String, CompletableFuture<List<PlayerId>>>
+      ranking = (season, by) -> CompletableFuture.completedFuture(List.of());
+
+  public void bindRanking(
+      java.util.function.BiFunction<Integer, String, CompletableFuture<List<PlayerId>>> next) {
+    this.ranking = next;
   }
 
   /** Sets or clears a cell's owner for a season, and saves the gallery. */
@@ -1088,12 +1181,63 @@ public final class HallService {
     walls.forget();
     decorating.accept(d -> d.opened(now));
     int season = current.get().season();
+    announcer.broadcast("decorate.broadcast", "season", Integer.toString(season));
+    announcer.discord("decorate.discord", "season", Integer.toString(season));
+    if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
+      // Ranked cells wait for the ranking, which reads statistics off the server thread.
+      String by = config.get().config().cells().rankBy();
+      var _ =
+          ranking
+              .apply(season, by)
+              .exceptionally(failure -> {
+                LOG.warn("Couldn't rank Season {}'s players by {}", season, by, failure);
+                return List.of();
+              })
+              .thenAcceptAsync(
+                  rank -> {
+                    if (state
+                        .get()
+                        .map(s -> s.season() == season && s.decorating().open())
+                        .orElse(false)) {
+                      assignAll(season, rank);
+                      afterAssigning(season);
+                    }
+                  },
+                  platform.scheduler()::runGlobal);
+      rememberWalls(season);
+      return new OpenResult.Ranking(by);
+    }
     int owners = assignAll(season);
-    // Each cell's walls as they are now, before its owner builds against them (questions 342).
+    rememberWalls(season);
+    afterAssigning(season);
+    return new OpenResult.Opened(owners);
+  }
+
+  /** Each cell's walls as they are now, before its owner builds against them (questions 342). */
+  private void rememberWalls(int season) {
     for (Gallery gallery : seasonGalleries(season)) {
       for (Cell cell : gallery.cells()) {
         var _ = walls.remember(new CellRef(gallery, cell));
       }
+    }
+  }
+
+  /**
+   * Once cells are handed out: players who can still claim one are told how, and admins hear of
+   * anyone who earned a cell and has none, so the gallery can be made bigger.
+   */
+  private void afterAssigning(int season) {
+    List<PlayerRecord> without = withoutCell(season);
+    if (!without.isEmpty()
+        && seasonGalleries(season).stream().anyMatch(this::handsOut)
+        && freeCells(season).isEmpty()) {
+      announcer.admins(
+          HallCommands.PERMISSION_ADMIN,
+          "decorate.short",
+          "season",
+          Integer.toString(season),
+          "count",
+          Integer.toString(without.size()));
     }
     if (seasonGalleries(season).stream().anyMatch(this::claims)) {
       for (PlayerRecord record : withoutCell(season)) {
@@ -1106,7 +1250,6 @@ public final class HallService {
         }
       }
     }
-    return new OpenResult.Opened(owners);
   }
 
   /** What opening the window came to. */
@@ -1119,6 +1262,36 @@ public final class HallService {
     record Opened(int owners) implements OpenResult {}
 
     record Refused(String messageKey) implements OpenResult {}
+
+    /** The window opened, and cells go out once players are ranked by {@code by}. */
+    record Ranking(String by) implements OpenResult {}
+  }
+
+  /**
+   * Homecoming has come: the window opens with it, with {@code decorating.opens: homecoming}, if
+   * the season is being played and it isn't open yet.
+   */
+  public void homecomingCame() {
+    if (config.get().config().decorating().opens() != SeasonsConfig.DecoratingOpens.HOMECOMING) {
+      return;
+    }
+    Optional<SeasonState> current = state.get();
+    if (current.isPresent() && playing(current.get()) && !current.get().decorating().open()) {
+      LOG.info("The decorating window for Season {} opens with Homecoming", current.get().season());
+      var _ = open();
+    }
+  }
+
+  /**
+   * How many players who earned a cell this season have none, beyond the free cells there are to
+   * give them, for status and the end's dry run: 0 when there are cells enough.
+   */
+  public int cellsShort(int season) {
+    if (seasonGalleries(season).stream().noneMatch(this::handsOut)) {
+      return 0;
+    }
+    int free = (int) freeCells(season).stream().filter(ref -> handsOut(ref.gallery())).count();
+    return Math.max(0, withoutCell(season).size() - free);
   }
 
   /** {@code /season decorate close}: the window closes and every cell locks, now. */
@@ -1251,6 +1424,7 @@ public final class HallService {
     if (playing(current)
         && !window.open()
         && window.openedAt().isEmpty()
+        && config.get().config().decorating().opens() == SeasonsConfig.DecoratingOpens.BEFORE_END
         && current.plannedEnd().isPresent()) {
       Instant opens =
           current

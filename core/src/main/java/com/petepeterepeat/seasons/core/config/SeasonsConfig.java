@@ -117,8 +117,11 @@ public record SeasonsConfig(
   @ConfigSerializable
   public record Cells(
       @Comment(
-              "How cells are given out when the decorating window opens: random (a random free cell each), claim (players pick one with /hof claim), ordered (the free cells in the order they were tagged) or manual (admins assign with /hof cell assign).")
+              "How cells are given out when the decorating window opens: random (a random free cell each), claim (players pick one with /hof claim), ordered (the free cells in the order they were tagged), ranked (the best on the rankBy leaderboard gets the cell nearest the hub, and so on down) or manual (admins assign with /hof cell assign).")
           CellAssignment assignment,
+      @Comment(
+              "With assignment: ranked, what players are ranked by in the season, highest first: play-time, deaths, travelled, mob-kills, or any General-tab statistic id such as minecraft:jump. Ties go to whoever played the season first.")
+          String rankBy,
       @Comment("Play time a player needs in the season to get a cell.") Duration minPlaytime,
       @Comment(
               "How visitors get into a cell: open (walk in), bounds (refused at its edge while locked) or gate (a gate fills the doorway).")
@@ -159,7 +162,9 @@ public record SeasonsConfig(
   @ConfigSerializable
   public record Decorating(
       @Comment(
-              "The decorating window opens this long before the planned end (or with /season decorate open).")
+              "When the decorating window opens by itself: before-end (opensBefore before the planned end), homecoming (the moment Homecoming happens) or manual (only /season decorate open, which always works).")
+          DecoratingOpens opens,
+      @Comment("With opens: before-end, how long before the planned end the window opens.")
           Duration opensBefore,
       @Comment(
               "Owners stop decorating once their cell locks: afterArchive after their archive, or at launch if that is sooner.")
@@ -590,6 +595,14 @@ public record SeasonsConfig(
     RANDOM,
     CLAIM,
     ORDERED,
+    RANKED,
+    MANUAL
+  }
+
+  /** When the decorating window opens by itself. */
+  public enum DecoratingOpens {
+    BEFORE_END,
+    HOMECOMING,
     MANUAL
   }
 

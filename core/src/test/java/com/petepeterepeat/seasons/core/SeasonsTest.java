@@ -124,8 +124,12 @@ class SeasonsTest {
     TestCommands.run(fake.commands.getFirst(), source, command);
   }
 
+  /** What everyone was told, but the decorating window opening, which has tests of its own. */
   private List<String> broadcasts() {
-    return fake.broadcasts.stream().map(TestSource::plain).toList();
+    return fake.broadcasts.stream()
+        .map(TestSource::plain)
+        .filter(line -> !line.startsWith("Decorating is open!"))
+        .toList();
   }
 
   private Path worldFile(String path) {
@@ -244,7 +248,10 @@ class SeasonsTest {
             "Season 2 ends in 1 day",
             "Season 2 ends in 1 hour",
             "Season 2 ends in 10 minutes");
-    assertThat(posts).hasSize(4).allMatch(p -> p.startsWith("Season 2 ends in "));
+    assertThat(posts)
+        .filteredOn(p -> !p.startsWith("Decorating is open!"))
+        .hasSize(4)
+        .allMatch(p -> p.startsWith("Season 2 ends in "));
     assertThat(fake.visibleBars()).isEmpty();
     assertThat(run("/season info").text()).contains("Phase: Active, Open stage");
   }

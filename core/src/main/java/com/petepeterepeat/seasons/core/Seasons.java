@@ -570,6 +570,8 @@ public final class Seasons implements SeasonsApi {
             audit,
             writer);
     apiService.exclude(roster::isAlt);
+    halls.bindRanking(apiService::ranking);
+    zoning.onHomecoming(halls::homecomingCame);
     api = apiService;
     zoning.onEntered(apiService::zoneEntered);
     archiver.ifPresent(a ->
@@ -1259,6 +1261,54 @@ public final class Seasons implements SeasonsApi {
         platform
             .scheduler()
             .runGlobalLater(LEFT_OUT_NOTICE_DELAY, () -> tellAboutLeftOutFiles(player));
+        platform.scheduler().runGlobalLater(LEFT_OUT_NOTICE_DELAY, () -> tellWhatsNext(player));
+      }
+
+      // What's coming, a moment after joining: Homecoming, the season's end if one is planned, and
+      // the decorating window, with the player's own cell while it is open (1.8.0).
+      private void tellWhatsNext(PlayerRef player) {
+        Zones zoning = zones;
+        HallService halls = hallService;
+        if (zoning == null || platform.players().find(player.id()).isEmpty()) {
+          return;
+        }
+        ConfigSnapshot snapshot = config.get();
+        java.util.List<com.petepeterepeat.seasons.core.message.Message> lines =
+            new java.util.ArrayList<>();
+        for (com.petepeterepeat.seasons.core.zone.Upcoming.Moment moment : zoning.upcoming()) {
+          // Only what tells a player something: not "when an admin opens it", nor no end yet.
+          switch (moment.when()) {
+            case MANUAL, NONE, BEFORE_END -> {
+              continue;
+            }
+            default -> {}
+          }
+          switch (moment.kind()) {
+            case ZONE -> {}
+            case END -> {
+              if (moment.when() != com.petepeterepeat.seasons.core.zone.Upcoming.When.NONE) {
+                lines.add(zoning.say(moment));
+              }
+            }
+            case DECORATING -> {
+              java.util.Optional<HallService.CellRef> cell =
+                  moment.when() == com.petepeterepeat.seasons.core.zone.Upcoming.When.OPEN
+                          && halls != null
+                          && service != null
+                      ? service.state().flatMap(st -> halls.cellOf(player.id(), st.season()))
+                      : java.util.Optional.empty();
+              lines.add(
+                  cell.map(ref -> snapshot.messages().get("coming.your-cell", "cell", ref.key()))
+                      .orElseGet(() -> zoning.say(moment)));
+            }
+            default -> lines.add(zoning.say(moment));
+          }
+        }
+        if (lines.isEmpty()) {
+          return;
+        }
+        platform.players().sendMessage(player.id(), snapshot.messages().get("coming.header"));
+        lines.forEach(line -> platform.players().sendMessage(player.id(), line));
       }
 
       // In Setup, the wizard; on a server set up before 1.6, the checklist, once.

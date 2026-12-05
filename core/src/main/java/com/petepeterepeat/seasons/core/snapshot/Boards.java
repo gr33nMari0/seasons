@@ -40,6 +40,26 @@ public final class Boards {
                     / CM_PER_BLOCK));
   }
 
+  /**
+   * A measure of a player's season statistics by name: {@code play-time} (seconds), {@code deaths},
+   * {@code travelled} (blocks), {@code mob-kills}, or a statistic id; play time for anything else.
+   */
+  public static ToLongFunction<Map<String, Long>> measure(String by) {
+    String name = by.strip().toLowerCase(java.util.Locale.ROOT);
+    return switch (name) {
+      case "deaths" -> s -> s.getOrDefault("minecraft:deaths", 0L);
+      case "travelled", "distance" ->
+          s ->
+              SeasonCard.TRAVEL.stream().mapToLong(id -> s.getOrDefault(id, 0L)).sum()
+                  / CM_PER_BLOCK;
+      case "mob-kills" -> s -> s.getOrDefault("minecraft:mob_kills", 0L);
+      default ->
+          name.startsWith("minecraft:")
+              ? s -> s.getOrDefault(name, 0L)
+              : s -> s.getOrDefault("minecraft:play_time", 0L) / TICKS_PER_SECOND;
+    };
+  }
+
   private static List<LeaderboardEntry> board(
       Map<PlayerName, Map<String, Long>> statistics,
       Set<UUID> hidden,

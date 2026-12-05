@@ -54,6 +54,7 @@ status:
   pets: "<gray>Pets: <count> waiting to travel</gray>"
   furthest: "<gray>Furthest block from 0,0 this season: <distance> blocks, by <name> at <x>, <z></gray>"
   no-furthest: "<gray>No block placed yet this season.</gray>"
+  cells-short: "<yellow>Cells: <count> players who played this season would have no cell; add cells before decorating opens.</yellow>"
   dragon-egg: "<gray>Dragon: alive, and its first kill drops an egg. Gateways: <gateways> of 20</gray>"
   dragon-no-egg: "<yellow>Dragon: alive, but the End says it was killed before, so no egg would drop. Gateways: <gateways> of 20</yellow>"
   dragon-alive: "<gray>Dragon: alive. Gateways: <gateways> of 20</gray>"
@@ -292,6 +293,10 @@ view:
   next: "<yellow>Next page</yellow>"
 
 decorate:
+  broadcast: "<gold>Decorating is open! Everyone who played Season <season> has a cell to make their own: /hof takes you to the Hall.</gold>"
+  discord: "Decorating is open! Everyone who played Season <season> has a cell to make their own."
+  opened-ranking: "<green>The decorating window for Season <season> is open: cells go out by <by>, the best nearest the Hall, as soon as everyone is ranked.</green>"
+  short: "<red><count> players who played Season <season> have no cell, and none is free: add cells, then /hof cell assign, or they get one at their next login.</red>"
   opened: "<green>The decorating window for Season <season> is open: <count> players have cells.</green>"
   opened-one: "<green>The decorating window for Season <season> is open: 1 player has cells.</green>"
   already-open: "<red>The decorating window for Season <season> is already open.</red>"
@@ -1238,6 +1243,56 @@ card:
   hours-minutes: "<hours> h <minutes> min"
   blocks: "<n> blocks"
   author: "Seasons"
+
+# What's coming (1.8.0): /season info, the join message and the dashboard say the same. <time> is
+# a date and time, <left> how long until it, <after> a wait, such as 15 minutes.
+coming:
+  header: "<gold>What's next this season:</gold>"
+  your-cell: "<green>Decorating is open: your cell is <cell>. /hof takes you there.</green>"
+  end:
+    at: "<gray>The season ends</gray> <white><time></white> <gray>(in <left>)</gray>"
+    countdown: "<red>The season ends in <left></red>"
+    dragon: "<gray>No end is planned yet</gray>"
+    dragon-now: "<gray>No end is planned yet</gray>"
+    players-in-end: "<gray>No end is planned yet</gray>"
+    manual: "<gray>No end is planned yet</gray>"
+    homecoming: "<gray>No end is planned yet</gray>"
+    before-end: "<gray>No end is planned yet</gray>"
+    open: "<gray>No end is planned yet</gray>"
+    none: "<gray>No end is planned yet</gray>"
+  homecoming:
+    at: "<gray>Homecoming</gray> <white><time></white> <gray>(in <left>)</gray>"
+    countdown: "<gold>Homecoming in <left></gold>"
+    dragon: "<gray>Homecoming</gray> <white><after> after the dragon falls</white>"
+    dragon-now: "<gray>Homecoming</gray> <white>as soon as the dragon falls</white>"
+    players-in-end: "<gray>Homecoming once <players> players reach the End</gray>"
+    manual: "<gray>Homecoming when an admin opens it</gray>"
+    homecoming: "<gray>Homecoming when an admin opens it</gray>"
+    before-end: "<gray>Homecoming when an admin opens it</gray>"
+    open: "<gray>Homecoming when an admin opens it</gray>"
+    none: "<gray>Homecoming when an admin opens it</gray>"
+  zone:
+    at: "<gray>The <name> opens</gray> <white><time></white> <gray>(in <left>)</gray>"
+    countdown: "<gold>The <name> opens in <left></gold>"
+    dragon: "<gray>The <name> opens <after> after the dragon falls</gray>"
+    dragon-now: "<gray>The <name> opens as soon as the dragon falls</gray>"
+    players-in-end: "<gray>The <name> opens once <players> players reach the End</gray>"
+    manual: "<gray>The <name> opens when an admin opens it</gray>"
+    homecoming: "<gray>The <name> opens at Homecoming</gray>"
+    before-end: "<gray>The <name> opens when an admin opens it</gray>"
+    open: "<gray>The <name> opens when an admin opens it</gray>"
+    none: "<gray>The <name> opens when an admin opens it</gray>"
+  decorating:
+    at: "<gray>Decorating opens</gray> <white><time></white> <gray>(in <left>)</gray>"
+    countdown: "<gray>Decorating opens in <left></gray>"
+    dragon: "<gray>Decorating opens when an admin opens it</gray>"
+    dragon-now: "<gray>Decorating opens when an admin opens it</gray>"
+    players-in-end: "<gray>Decorating opens when an admin opens it</gray>"
+    manual: "<gray>Decorating opens when an admin opens it</gray>"
+    homecoming: "<gray>Decorating opens at Homecoming</gray>"
+    before-end: "<gray>Decorating opens <after> before the season's end, once an end is planned</gray>"
+    open: "<green>Decorating is open: /hof takes you to the Hall</green>"
+    none: "<gray>Decorating opens when an admin opens it</gray>"
 
 countdown:
   second: "<gold><bold><seconds></bold></gold>"
