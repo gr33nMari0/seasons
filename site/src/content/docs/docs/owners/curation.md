@@ -4,7 +4,7 @@ description: "Moving an item out of an archive the only way it can be: saved, lo
 art: shield
 audience: admins
 sidebar:
-  order: 12
+  order: 13
 ---
 
 Archives are view-only forever, and the archive view never becomes an editable chest. **Curators** can still move a single item out, through a curation action that is saved, audited and announced. It's for the rare case (a mob bucket the owner wants back, a heavy core for the museum), not a routine.

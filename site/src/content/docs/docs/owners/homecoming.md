@@ -1,10 +1,10 @@
 ---
 title: Homecoming
-description: Opening the old world for everyone at once, what changes, and unlocking zones one at a time.
+description: Opening the old world for everyone at once, on its own after the dragon or a date, what changes, and unlocking zones one at a time.
 art: lock-open
 audience: owners
 sidebar:
-  order: 3
+  order: 4
 ---
 
 Until Homecoming the old world is locked: nobody can enter old seasons' land, change it or take anything from it, and ender chests stay sealed in each player's vault. **Homecoming unlocks the whole world at once**, so old bases, chests and items are playable again and megaprojects carry on. Nothing is ever wiped.
@@ -24,7 +24,8 @@ For everyone at once, in the same tick:
 - a title and sound for everyone online, a chat broadcast, a Discord post and fireworks at the spawn;
 - every old-world zone switches to its after-Homecoming mode (`off` by default: fully open; or `no-build`);
 - every ender vault becomes withdraw-only for everything (see [The ender vault](/docs/owners/vault/));
-- BlueMap's locked areas are replaced by no-build areas where that applies.
+- BlueMap's locked areas are replaced by no-build areas where that applies;
+- with `decorating.opens: homecoming`, the decorating window opens and everyone is told their cell (see [Decorating and cells](/docs/owners/decorating/)).
 
 The season moves from its **Frontier** stage to **Open**. Homecoming happens once per season. The Hall of Fame stays view-only: Homecoming unlocks the world, never the archives.
 
@@ -44,22 +45,11 @@ When the dragon dies, everyone hears "Homecoming in 15 minutes!" and sees a boss
 
 The wait is counted from the kill, so a restart during it doesn't start it over. `/season zone until homecoming manual` goes back to running it by hand. Homecoming never moves anyone, so players watching the end credits aren't interrupted.
 
-## Unlocking on a schedule
+## Homecoming on its own
 
-Each zone has an unlock condition. The default, **manual**, waits for the command. A zone can instead unlock on its own:
+Homecoming can come by itself instead: on a date, a while after launch, when or a while after the dragon falls, once players reach the End, or any or all of those. Set it with `/season zone until homecoming <condition>`; every kind is in [Unlock conditions](/docs/reference/unlock-conditions/). `/season unlock homecoming` still works at any time.
 
-| Kind | Example |
-| --- | --- |
-| Manual | `/season unlock homecoming` |
-| Fixed date | `date: 2027-01-10T19:00+11:00` |
-| Time after launch | `after: 21d` |
-| A milestone | `dragonKilled: true`, `playersReachedEnd: 3` |
-| A while after the dragon | `dragonKilled: 15m` |
-| A combination | `any: [...]`, `all: [...]` |
-
-Set one with `/season zone until <zone|homecoming> <condition>`, where the condition is `manual`, `homecoming` (zones only), `dragon` or `dragon 15m`, `date 2027-01-10T19:00+11:00`, `after 21d` or `players-in-end 3`. Combinations go in the season's file, then `/season reload`. The manual command always works as an override, whatever the condition.
-
-Anything that unlocks by itself shows the same boss bar for its last 15 minutes. `zones.countdownBar` sets how long, and `0s` turns it off.
+Players always see what Homecoming waits for: in `/season info`, a line when they join, and on the dashboard. The last `zones.countdownBar` (15 minutes) before it shows as a boss bar.
 
 ## One zone at a time
 

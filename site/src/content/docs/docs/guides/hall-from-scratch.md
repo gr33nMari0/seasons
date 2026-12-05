@@ -4,7 +4,7 @@ description: Build a hub and one gallery of cells, mark them with the wand, and 
 art: trophy
 audience: admins
 sidebar:
-  order: 4
+  order: 6
 ---
 
 This walks through a small Hall: a hub with one wing of ten cells for Season 3. Do it in creative.

@@ -4,7 +4,7 @@ description: "Choosing the next season's spawn far out in unexplored land: candi
 art: tree
 audience: owners
 sidebar:
-  order: 3
+  order: 5
 ---
 
 Each season starts at a fresh spawn in land nobody has explored, with the newest terrain. Seasons helps you shortlist candidates, show them to the group, and set the winner.

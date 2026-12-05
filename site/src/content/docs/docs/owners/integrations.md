@@ -4,7 +4,7 @@ description: BlueMap, Discord, LuckPerms, chat bridges and client map mods, and 
 art: map-large
 audience: owners
 sidebar:
-  order: 14
+  order: 15
 ---
 
 Every integration is optional and loads only when its plugin or setting is present. Seasons runs fully without any of them.

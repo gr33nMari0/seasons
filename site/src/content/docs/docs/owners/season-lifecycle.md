@@ -42,11 +42,7 @@ Before launching, set the next spawn with `/season spawn set` (see [Picking a sp
 
 ## The decorating window
 
-Cells are given out when the decorating window opens: `decorating.opensBefore` (7 days by default) before the planned end, or at once with `/season decorate open`. Owners decorate their own cell in survival, with their own blocks.
-
-- Players can swap cells by agreement: both run `/hof swap <player>` within 60 seconds.
-- Admins can assign cells by hand with `/hof cell assign`, before or after the window opens.
-- After archiving, owners get `decorating.afterArchive` (15 minutes by default) to arrange their cell around their new figure. Then the cell locks, or at `/season decorate close`, or at launch, whichever comes first.
+Cells are given out when the decorating window opens: by default `decorating.opensBefore` (7 days) before the planned end; with `decorating.opens: homecoming`, the moment Homecoming happens; or at once with `/season decorate open`. Owners decorate their own cell in survival, with their own blocks, until it locks at the season's end. See [Decorating and cells](/docs/owners/decorating/).
 
 ## Players who were offline
 

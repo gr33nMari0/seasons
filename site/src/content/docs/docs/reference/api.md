@@ -21,9 +21,11 @@ SeasonsApi seasons = reg.getProvider();
 
 Declare Seasons as a dependency in your `paper-plugin.yml`, and check `seasons.apiVersion()` against the range you support.
 
-**Queries:** `version()`, `apiVersion()`, `currentSeason()`, `season()`, `online()`, `isOnline(uuid)`, `profile(uuid)`, `gallery(season)`, `archive(season, uuid)`, `leaderboards(season)`, `waypoints()`, `seasons()`, `museum()`, `pending()`, `audit(count)`, since 1.4 `playerId(name)`, and since 1.5 `audit(query)`, `catalogue()` (the server's advancements, biomes and first items), `advancements(uuid)`, `allAdvancements()`, `firsts(season)` and `hallPlan(season)`. Those that read files return a `CompletableFuture`.
+**Queries:** `version()`, `apiVersion()`, `currentSeason()`, `season()`, `online()`, `isOnline(uuid)`, `profile(uuid)`, `gallery(season)`, `archive(season, uuid)`, `leaderboards(season)`, `waypoints()`, `seasons()`, `museum()`, `pending()`, `audit(count)`, since 1.4 `playerId(name)`, and since 1.5 `audit(query)`, `catalogue()` (the server's advancements, biomes and first items), `advancements(uuid)`, `allAdvancements()`, `firsts(season)` and `hallPlan(season)`, and since 1.8 `hallMap()`. Those that read files return a `CompletableFuture`.
 
-**Events** (`subscribe(listener)`): `PlayerJoined`, `SeasonFirst`, `DragonSlain`, `ZoneEntered`, `PhaseChanged`, `HomecomingStarted`, `PlayerArchived`.
+Since 1.8, `season()` says what's coming: `upcoming()` lists the season's end, Homecoming, each locked zone and the decorating window, soonest first, each with how it comes (`at`, `countdown`, `dragon`, `players-in-end`, `manual`, `homecoming`, `before-end`, `open` or `none`) and when. Each zone also has its dimension, group, what it becomes once unlocked, and when it `opens()`. A hall plan's wings, and the hub, say where they lie relative to the hub's centre, never where in the world.
+
+**Events** (`subscribe(listener)`): `PlayerJoined`, `SeasonFirst`, `DragonSlain`, `ZoneEntered`, `PhaseChanged`, `HomecomingStarted`, `PlayerArchived`, and since 1.8 `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened` and `EggHeld`.
 
 ## The Web API
 
@@ -33,7 +35,7 @@ Seasons Web serves a read-only JSON API under `/api/v1`, versioned, on your dash
 | --- | --- | --- |
 | `GET /.well-known/seasons.json` | Public | The instance: name, versions, features, login methods, game addresses |
 | `POST /api/v1/auth/device`, `GET /api/v1/auth/poll` | Public, rate-limited | A device code; the session once linked |
-| `GET /api/v1/season` | Public | Phase, stage, dates, countdowns |
+| `GET /api/v1/season` | Public | Phase, stage, dates, countdowns, each zone and when it opens, and with `next`, what's coming |
 | `GET /api/v1/seasons` | By visibility | Season history |
 | `GET /api/v1/players/online` | By visibility | Who's online, their dimension and area, never coordinates |
 | `GET /api/v1/players/{uuid}` | Own profile, plus public fields of others | Profile, seasons, cards, awards |
@@ -41,14 +43,15 @@ Seasons Web serves a read-only JSON API under `/api/v1`, versioned, on your dash
 | `GET /api/v1/museum` | By visibility | The museum |
 | `GET /api/v1/leaderboards?season=` | By visibility | Rankings |
 | `GET /api/v1/waypoints`, `/api/v1/links` | By visibility | Shared waypoints and links |
-| `GET /api/v1/events` | By visibility | A server-sent event stream |
+| `GET /api/v1/events` | By visibility | A server-sent event stream: `join`, `first`, `dragon`, `zone`, `phase`, `homecoming`, `archived`, and since 1.8 `zone-open`, `countdown`, `decorating` and `egg` |
 | `GET /api/v1/advancements` | By visibility | The advancements and their criteria, and the biomes |
 | `GET /api/v1/advancements/progress` | By visibility | Everyone's counts this season, never which |
 | `GET /api/v1/players/{uuid}/advancements` | Own, or by visibility | Counts, and for your own or with `progress.criteria`, the criteria |
 | `GET /api/v1/firsts?season=` | By visibility | Firsts claimed and up for grabs |
 | `GET /api/v1/history/online` | By visibility | Players online over a `range` (`24h`, `7d`, `30d`), and by hour |
 | `GET /api/v1/players/{uuid}/history` | Own, or by visibility | Headline stats over a `range` |
-| `GET /api/v1/hall/{season}/plan` | By visibility | Each wing's floor plan, never where it is |
+| `GET /api/v1/hall/{season}/plan` | By visibility | Each wing's floor plan, and where it lies from the hub, never where it is |
+| `GET /api/v1/hall/map` | By visibility | The hub and every gallery and museum, relative to the hub |
 | `GET /api/v1/dashboard` | Public | The page's settings, text and notices |
 | `GET /api/v1/admin/health` | Admin | Tick time, TPS and memory, with their history |
 | `GET /api/v1/admin/pending` | Admin | Players waiting to be archived |

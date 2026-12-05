@@ -4,7 +4,7 @@ description: The marked spots in a cell where Seasons puts the figure, the archi
 art: figure-diamond
 audience: admins
 sidebar:
-  order: 6
+  order: 7
 ---
 
 Anchors are the marked spots inside a cell's bounds where Seasons puts things. Every anchor sits inside its cell's bounds, except a gate's two corners, which may sit in the layer just outside them so the gate fills the doorway.
@@ -32,7 +32,7 @@ Or by command: `/hof cell anchor <cell> <type>` at the block you look at, or at 
 
 `/hof wand mode place` makes the wand pick the block a placed block would fill instead of the block clicked; swap-hands (F) toggles it.
 
-Owners place their own with `/hof kit` while they decorate; see [Decorating](/docs/owners/the-hall/#decorating).
+Owners place their own with `/hof kit` while they decorate; see [Decorating and cells](/docs/owners/decorating/#decorating).
 
 ## Seeing them
 

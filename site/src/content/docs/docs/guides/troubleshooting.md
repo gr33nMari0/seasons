@@ -4,7 +4,7 @@ description: What you see, why it happens, and what to do, for the problems serv
 art: hourglass
 audience: owners
 sidebar:
-  order: 6
+  order: 7
 ---
 
 Start with the console: at startup Seasons writes a short summary, and its last line says which command lists anything that needs attention. `/season status` and `/hof hall check` cover most setup problems.

@@ -4,7 +4,7 @@ description: What happens to ender chests at the end of a season, the vault befo
 art: chest
 audience: owners
 sidebar:
-  order: 10
+  order: 11
 ---
 
 Ender chests count as old-world storage. At the end of a season each player's ender chest is sealed into their **ender vault**, and it opens at Homecoming.

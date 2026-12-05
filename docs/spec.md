@@ -148,7 +148,7 @@ The top row is server-wide and moves only on an admin's command. The bottom row 
 
 **Launch is manual too** (`launch.requireManual: true`). It can be the command, or an op-only button block registered as a `launch` anchor in the Hall. The break between end and launch lasts as long as the admin wants: minutes at the same event, or days.
 
-**Decorating window.** Opens `decorating.opensBefore` (default 7 days) before the planned end, or with `/season decorate open`. Cells are assigned when it opens (see Hall of Fame). After archiving, owners get decorating.afterArchive more (default 15 minutes; 0 turns it off) to arrange their cell around their new figure, in survival inside their own cell. Cells lock when it runs out, at /season decorate close, or at launch, whichever comes first.
+**Decorating window.** Opens by `decorating.opens` (1.8.0): `before-end` (the default), `decorating.opensBefore` (default 7 days) before the planned end; `homecoming`, the moment Homecoming happens (TheRanch); or `manual`. `/season decorate open` opens it at any time. When it opens, everyone hears it in chat and on Discord. Cells are assigned when it opens (see Hall of Fame). After archiving, owners get decorating.afterArchive more (default 15 minutes; 0 turns it off) to arrange their cell around their new figure, in survival inside their own cell. Cells lock when it runs out, at /season decorate close, or at launch, whichever comes first.
 
 **Per-player record.** UUID, last known name, seasons played with play time, archived-through season, cell per season, saved return position, vault state, stat baselines, registered pets, furthest block placed this season, firsts earned, last valid position for zones. The full schema is in Data model.
 
@@ -283,7 +283,9 @@ All four ways write the same gallery file.
 
 - **`random` (default).** When the decorating window opens, everyone who has played the season gets a random free cell and a message saying which. Anyone who first plays later gets one at their next login, or at archive time.
 - **Swaps.** During the decorating window, two players can swap cells: both run `/hof swap <other player>` within 60 seconds. Ops can reassign with `/hof cell assign`.
-- Other strategies: `claim` (players run `/hof claim` during the window), `ordered` (by name or first join) and `manual` (ops assign).
+- Other strategies: `claim` (players run `/hof claim` during the window), `ordered` (by name or first join), `ranked` and `manual` (ops assign).
+- **`ranked`** (1.8.0, TheRanch). Players are ranked by `cells.rankBy` in the season (`play-time` by default; `deaths`, `travelled`, `mob-kills` or any General-tab statistic id), the same numbers as the dashboard's leaderboards, ties to whoever played the season first. The best gets the free cell nearest the hub (straight-line, from the hub's centre, or the Hall spawn without a hub, to the cell's middle), across the season's galleries, the next best the next nearest. Ranking reads statistics off the server thread, so the cells go out a moment after the window opens, and no other path hands out a ranked cell meanwhile. A player first playing later gets the nearest free one. Players hidden from the leaderboards are still ranked.
+- **Enough cells.** `/season status` warns while more players have played than there are free cells; admins are alerted if anyone is left without one when the window opens.
 - **Chosen cells.** `/hof cell assign` before the window opens keeps those cells out of the draw, such as cells near the hub for the server's leaders; everyone else is dealt the rest.
 - Any play time at all earns a cell (`minPlaytime`, default 0).
 - With no free cell left, the player is archived without displays and admins are alerted. `/season end --dry-run` reports any shortfall in advance.
@@ -660,7 +662,8 @@ Every widget and field has a visibility setting in `web.yml`. Players can hide t
 
 | Kind | Widget | Data from |
 | --- | --- | --- |
-| Live | Season clock with Homecoming and end countdowns | Season state |
+| Live | What's coming (1.8.0): a banner along the top of every page counting down to the next timed moment (a zone opening, Homecoming, decorating, the end), else what Homecoming waits for; toasts when a zone opens, a countdown starts, Homecoming comes, decorating opens, the dragon dies and someone holds the egg. Visibility key `next` | Season state, events |
+| Live | Season clock with Homecoming and end countdowns, and what Homecoming and decorating wait for | Season state |
 | Live | Online players: head, dimension, region (the biome, or the nearest named marker or zone within 200 blocks; never coordinates), AFK | Player snapshots |
 | Live | Leaderboards: deaths, play time, distance this season | Stat deltas |
 | Live | Event feed: season firsts, dragon kill, joins, announce-mode zone entries | Event queue |
@@ -668,6 +671,8 @@ Every widget and field has a visibility setting in `web.yml`. Players can hide t
 | Live, admin | Server health | Server metrics |
 | Profile | Seasons played, season cards, awards, Hall of Fame cell, archived gear as text with names, enchants and trims | Player records and archives |
 | Reference | Hall of Fame and museum browser, season history, current rules and zones, shared waypoints | Galleries, seasons, markers |
+| Reference (1.8.0) | Rules and zones: each zone in force with its dimension, what it stops, what it becomes, and when it opens with a live countdown; Homecoming and decorating likewise. Never a zone's edges | Season state |
+| Reference (1.8.0) | The Hall map: the hub and every gallery and museum where they lie relative to the hub, north up, each season a link to its plan. Each season's floor plan is turned flat (never mirrored), the end nearest the hub on the left, with a hub marker. The Hall page, and every season selector, opens on the season being played (the one just ended in the Intermission) | Galleries, hub |
 | Tool | Overworld and Nether coordinate converter | Runs in the browser |
 | Links | Server playlist (Spotify's official embed), Discord, Trello, BlueMap, rules | `web.yml` |
 | Progress (M10) | Biome explorer: Adventuring Time's biomes as tiles by climate, ticked when visited, with the leader's count | Advancement progress |
@@ -976,7 +981,8 @@ resets:
   recipes: keep
   credits: reset                 # reset or keep: the end credits play again each season (1.7.0)
 cells:
-  assignment: random             # random, claim, ordered, manual
+  assignment: random             # random, claim, ordered, ranked, manual (TheRanch: ranked)
+  rankBy: play-time              # with ranked: play-time, deaths, travelled, mob-kills or a statistic id
   minPlaytime: 0
   access: open                   # open, bounds, gate
   containers: [chest, barrel, shulker_box, decorated_pot]
@@ -984,6 +990,7 @@ cells:
   moveOut: false                 # never move anyone out of a cell
   showVault: never               # never, owner, everyone: the sealed ender chest in a cell's archive view
 decorating:
+  opens: before-end              # before-end, homecoming or manual (TheRanch: homecoming)
   opensBefore: 7d
   lockAtEnd: true
   afterArchive: 15m              # time to arrange your cell once archived; then it locks
@@ -1134,7 +1141,7 @@ The core defines ports (interfaces) for everything it needs from the game. The a
 
 | Module | Contains | Depends on |
 | --- | --- | --- |
-| `seasons-api` | Seasons API: public events (`PhaseChanged`, `PlayerArchived`, `ZoneEntered`, `HomecomingStarted`, `SeasonFirst`, `DragonSlain`) and read-only queries for other plugins | Nothing |
+| `seasons-api` | Seasons API: public events (`PhaseChanged`, `PlayerArchived`, `ZoneEntered`, `HomecomingStarted`, `SeasonFirst`, `DragonSlain`; since 1.8 `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened`, `EggHeld`) and read-only queries for other plugins | Nothing |
 | `seasons-core` | State machine, archive and vault policy, advancement snapshots, zone geometry and decisions, pet rules, firsts and awards, unlock evaluation, config records and validation, journal, audit model, the port interfaces | `seasons-api` |
 | `seasons-adapter-paper` | The Paper Seasons Adapter: port implementations, Brigadier commands through Paper's Commands API, event listeners, item storage with serializeAsBytes | Core, Paper API |
 | `seasons-integrations` | BlueMap, Discord webhooks, each enabled only when present | Core |
@@ -1807,6 +1814,8 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A99. The End, locked with a zone drawn from the overworld (`--in the_end`), refuses a real end portal with the zone's own message; `/season unlock end --countdown 5s` shows the broadcast, the bar and the last seconds, then "Go!", and the same portal leads in (1.7.0).
 - A100. With `homecoming.unlock: { dragonKilled: 1m }`, the dragon's death announces the wait and shows a bar while the old world stays locked; Homecoming comes by itself when the minute is up (1.7.0).
 - A101. Before the season's first kill, `/season status` says the next kill drops an egg; after it, a broadcast and a Discord post say the slayer holds the egg (1.7.0).
+- A102. With `cells.assignment: ranked`, `cells.rankBy: deaths`, `decorating.opens: homecoming` and Homecoming 30 seconds after the dragon, `/season info` says what's coming; the dragon's death brings Homecoming, then decorating opens with a broadcast, and the player with most deaths is told the cell nearest the hub, the next the next nearest (1.8.0).
+- A103. The dashboard's banner counts down to the End opening by date; the Rules and zones widget lists the End with its dimension and countdown and Homecoming waiting for the dragon; Server at a glance doesn't say no Homecoming is planned; a toast says the End is open when it opens; the Hall page opens on the season being played, its plan flat with the hub marked, under the Hall map (1.8.0).
 
 **Performance**
 
@@ -1940,6 +1949,10 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | Everyone hears who holds the season's dragon egg once it is theirs | Peter |
 | The end credits play again every season (`resets.credits: reset`) | Peter |
 | Past seasons' dragon slayers can be recorded by command, so their egg plinths fill | Peter |
+| Decorating opens with Homecoming at TheRanch, so nobody waits for an end date on a two-week season | Peter |
+| Cells are ranked by play time by default, the best nearest the hub; the measure is configurable | Peter |
+| The dashboard says what's coming, as the game does, with a banner, toasts and a richer Rules and zones widget; never "no Homecoming planned" when it is automatic | Peter |
+| The Hall page shows a map of the whole Hall, each season's plan lies flat with the hub marked, and every selector opens on the season being played | Peter |
 | The dragon slayer gets the egg, with a fanfare; the museum has an egg plinth per season | Taran, Q28 and Q29 |
 | Old collectibles unlock at Homecoming with everything else | Peter, replacing Taran's answer (Q30) |
 | Cells lock at season end; visitors walk in, in adventure mode | Taran, Q34 and Q35 |
