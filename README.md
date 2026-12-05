@@ -14,10 +14,12 @@ It's a server-side Paper plugin: players install nothing.
 
 - **A Hall of Fame for every season.** Each player gets a cell: a figure wearing their armour in their skin, a chest of everything else they carried, and a season card with their stats, firsts and awards. View-only, forever. Works with any Hall you build.
 - **One-button rollovers.** Reminders count down to a date you set; at a live event, `/season end` archives everyone online (and anyone offline when they next log in), and `/season launch` sends everyone, with their pets, to the new spawn.
-- **The old world, locked until Homecoming.** Zones you draw lock old land (or make it no-build or announce-only), ender chests wait in a vault, and `/season unlock homecoming` opens it all at once.
+- **The old world, locked until Homecoming.** Zones you draw lock old land (or make it no-build or announce-only), ender chests wait in a vault, and Homecoming opens it all at once: by command, on a date, or a while after the season's dragon falls.
+- **Events everyone sees coming.** Countdowns with a boss bar and titles, an End you can lock and open together for the dragon fight, and what's next said the same way in game and on the dashboard.
+- **Decorating, made easy.** Cells go out at Homecoming or before the end, at random or by leaderboard rank with the best nearest the hub; owners decorate their own with a cell kit.
 - **Links anywhere.** Buttons, signs, plates, doorways and floating text that take players to the Hall, any season's spawn or a named point, open to everyone or a permission group.
 - **Season extras.** A dragon egg for each season's slayer, season firsts, awards with trophies, a museum, curation of archived items, BlueMap markers and Discord posts.
-- **Seasons Web, optional.** A live dashboard served from your own server for phones, tablets and second screens, which players can lay out themselves.
+- **Seasons Web, optional.** A live dashboard served from your own server for phones, tablets and second screens: a banner counting down to what's next, leaderboards, firsts, goals, the Hall's floor plans and map, laid out the way each player likes.
 
 Every item move is journalled, so a crash at any moment leaves every item exactly once: archived or still carried, never both and never lost.
 
@@ -49,21 +51,37 @@ The full walkthrough, with a checklist you can tick off, is **[Your first season
 
 | | |
 | --- | --- |
-| [Start here](https://seasonsmc.petepeterepeat.com/docs/) | Install, your first season, how Seasons works, upgrading |
-| [Running a server](https://seasonsmc.petepeterepeat.com/docs/owners/season-lifecycle/) | The lifecycle, rollover day, Homecoming, zones, the Hall, anchors, the museum, links |
-| [Guides](https://seasonsmc.petepeterepeat.com/docs/guides/troubleshooting/) | Picking a spawn, importing a hand-built Hall, regenerating the End, troubleshooting |
-| [Reference](https://seasonsmc.petepeterepeat.com/docs/reference/commands/) | Every command, permission and setting, generated from the code |
+| [Start here](https://seasonsmc.petepeterepeat.com/docs/) | Install, set up, your first season, how Seasons works, upgrading |
+| [Running a server](https://seasonsmc.petepeterepeat.com/docs/owners/season-lifecycle/) | The lifecycle, rollover day, zones, Homecoming, decorating and cells, the Hall, the museum, links, Seasons Web |
+| [Guides](https://seasonsmc.petepeterepeat.com/docs/guides/event-night/) | Running an event night, regenerating the End, picking a spawn, importing a hand-built Hall, troubleshooting |
+| [Reference](https://seasonsmc.petepeterepeat.com/docs/reference/commands/) | Every command, permission and setting (generated from the code), unlock conditions, the API |
 
 ## Roadmap
 
-Seasons has shipped its core (rollovers, the Hall of Fame, the old world and Homecoming, season extras, cell tooling), Seasons Web and reliable links. Next:
+Shipped: rollovers and the Hall of Fame, the old world and Homecoming, season extras, cell tooling, reliable links, Seasons Web with a rich dashboard, the setup wizard, event nights, and what's coming everywhere (1.8.0).
 
-- Adapters for **Fabric** and **NeoForge**, on the same platform-neutral core.
-- **Folia** support.
-- **Bedrock** players through Geyser.
-- Discord login for Seasons Web.
+Next, in order ([full roadmap](docs/plans/roadmap.md)):
 
-Progress, milestone by milestone, is in [docs/progress.md](docs/progress.md); the full design is in [docs/spec.md](docs/spec.md).
+1. **1.8.1**: ops can take any link whatever its `when`, and dependencies brought up to date.
+2. **Season recaps**: a per-player "Wrapped" for every season, history across seasons, and exports.
+3. **Votes and the season picker**: vote in game or on the dashboard, and choose the next spawn together on a shared BlueMap, seed kept secret.
+4. **The live Hall**: live galleries during a season, cells that move, podiums and leaderboards in game.
+5. **Reach**: PlaceholderAPI, LuckPerms contexts, more map plugins, translations.
+6. **The admin web console** (2.0): links, zones and setup from the dashboard.
+7. **Platforms and formats**: new drops, Folia, Fabric, Geyser, and a new world each season.
+
+## Project documents
+
+For contributors, and for anyone (or any AI agent) working on the code:
+
+| Document | What it is |
+| --- | --- |
+| [docs/spec.md](docs/spec.md) | The design, and the source of truth: every rule, setting, command and decision |
+| [docs/plans/roadmap.md](docs/plans/roadmap.md) | Vision, milestones in order, and the plans for what's next in [docs/plans/](docs/plans/) |
+| [docs/progress.md](docs/progress.md) | What each release built, and the scenarios that prove it |
+| [docs/questions.md](docs/questions.md) | Every reading of the spec where it was open, numbered |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents and contributors: branches, tests, docs, the trust rules |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
 
 ## Contributing and security
 

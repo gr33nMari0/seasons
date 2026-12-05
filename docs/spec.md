@@ -1,6 +1,8 @@
 # Seasons — specification
 
-Nov 17, 2026 · @Peter Woodhead
+Nov 17, 2026 · @Peter Woodhead · updated Dec 5, 2026, for 1.8.0
+
+This is the design, and the source of truth for every rule, setting and command. What's built is in `docs/progress.md`, what comes next in `docs/plans/roadmap.md`, and the user docs in `site/`.
 
 ## Summary
 

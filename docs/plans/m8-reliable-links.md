@@ -1,5 +1,7 @@
 # M8 Reliable links: plan
 
+Status: **built**, released as 1.3.0 (#40).
+
 Branch `m8-reliable-links`, from `main` at `45ae4dd` (1.3.0-SNAPSHOT: M7 done in #36 and #37, released as 1.2.0 in #38). Approved by the owner on 2026-11-24. Once the owner agrees the plan, slice 1's first commit writes the spec amendments listed at the end into `docs/spec.md`, and the readings into `docs/questions.md` from 317, straight after M7 part 2's 303 to 316 (which took the numbers this plan first claimed). If anything else lands on `main` first, the readings are renumbered after its last entry when this branch rebases.
 
 ## What M7 (#36, #37) changes for this plan

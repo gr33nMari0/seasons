@@ -1,6 +1,6 @@
 # Progress
 
-Where each milestone stands. A milestone is done when its acceptance scenarios pass in CI (see Milestones in `docs/spec.md`).
+Where each milestone stands. A milestone is done when its acceptance scenarios pass in CI (see Milestones in `docs/spec.md`). What comes next, in order, is in `docs/plans/roadmap.md`.
 
 | Milestone | State | Scenarios passing in CI |
 | --- | --- | --- |
@@ -23,6 +23,10 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | M10 Rich dashboard and web operations | Done (#49, #51, #52), released as 1.5.0 (plan in `docs/plans/m10-rich-dashboard.md`), for 1.5.0: part 1, web operations; part 2, layout and look; part 3, rich data | `m10-web-reload`, `m10-web-check`, `m10-web-upgrade`, `m10-admin-audit`, `m10-layout`, `m10-biomes`, `m10-firsts`, `m10-history`; see M10, below |
 | M11 Setup wizard, zone tools, Hall and museum fixes | Done (#55, #56, #57, #58), released as 1.6.0 (plan in `docs/plans/m11-setup-and-hall.md`). Drawing zones on the dashboard's map moves to M15 | `m11-hall-policy`, `m11-exchange`, `m11-placeholder`, `m11-cell-kit`, `m11-museum`, `m11-zone-draw`, `m11-zone-suggest`, `m11-setup`, `m11-sandbox`, and `m11-alts` (1.6.2); see M11, below |
 | 1.5.1 Docs deploy fix | Released as 1.5.1 | `pages.yml` builds and deploys in separate jobs and waits for the artifact; `release.yml` calls it after the GitHub Release |
+| 1.6.1 Mounts at login | Released as 1.6.1 (#60) | What a player leaves riding comes back with them |
+| 1.6.2 Alts and returning players | Released as 1.6.2 (#61) | `m11-alts`; unit tests for alts, returning players, placeholders and ender chests in cells |
+| 1.7.0 Event night | Released as 1.7.0 (#66) | A99 to A101; see 1.7.0, below |
+| 1.8.0 What's coming | Released as 1.8.0 (#67) | A102, A103; see 1.8.0, below |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 

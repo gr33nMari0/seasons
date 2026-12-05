@@ -1,6 +1,6 @@
 # M10: Rich dashboard and web operations
 
-Status: **approved**, 2026-11-27. The open questions were decided as recorded under Decisions taken. Ships in **1.5.0**. It is part of the roadmap in `docs/plans/roadmap.md`.
+Status: **built**, released as 1.5.0 (#49, #51, #52). Approved 2026-11-27; the open questions were decided as recorded under Decisions taken. It is part of the roadmap in `docs/plans/roadmap.md`.
 
 M10 makes the Seasons Web dashboard a companion that players come back to between sessions, and makes Seasons Web easy to run. It has three parts:
 
