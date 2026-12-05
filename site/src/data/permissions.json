@@ -13,6 +13,7 @@
     {"node": "seasons.admin.hof", "plugin": "Seasons", "default": "op", "description": "Hall of Fame admin commands", "children": ["seasons.admin.links"]},
     {"node": "seasons.admin.links", "plugin": "Seasons", "default": "op", "description": "Make, change and remove Hall links and points anywhere, the link editor and /hof link send", "children": []},
     {"node": "seasons.link.op", "plugin": "Seasons", "default": "op", "description": "Take Hall links whose access is op", "children": []},
+    {"node": "seasons.link.anytime", "plugin": "Seasons", "default": "op", "description": "Take any Hall link whatever its when (such as after-homecoming), unless it is --strict", "children": []},
     {"node": "seasons.link.place", "plugin": "Seasons", "default": "op", "description": "Place link signs from /hof link item", "children": []},
     {"node": "seasons.link.text.style", "plugin": "Seasons", "default": "op", "description": "Style sign and floating text through Seasons", "children": []},
     {"node": "seasons.link.use.*", "plugin": "Seasons", "default": "false", "description": "Take every Hall link whose access is permission with no node of its own", "children": []},

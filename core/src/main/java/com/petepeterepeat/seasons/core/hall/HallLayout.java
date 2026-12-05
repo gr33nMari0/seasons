@@ -158,22 +158,38 @@ public record HallLayout(
    * When a link may be taken (M8): {@code always}, {@code after-homecoming}, {@code stage
    * frontier|open}, or {@code played <season>}.
    */
-  public record When(String kind, OptionalInt season, Optional<String> stage) {
+  public record When(String kind, OptionalInt season, Optional<String> stage, boolean strict) {
     public static final When ALWAYS = new When("always", OptionalInt.empty(), Optional.empty());
+
+    /** Ops and holders of {@code seasons.link.anytime} pass it (1.8.1): not strict. */
+    public When(String kind, OptionalInt season, Optional<String> stage) {
+      this(kind, season, stage, false);
+    }
+
+    /** The flag that makes ops wait too. */
+    public static final String STRICT = "--strict";
 
     /** As the commands and links.yml write it. */
     public String text() {
-      return switch (kind) {
-        case "stage" -> "stage " + stage.orElse("open");
-        case "played" -> "played " + season.orElse(0);
-        default -> kind;
-      };
+      String base =
+          switch (kind) {
+            case "stage" -> "stage " + stage.orElse("open");
+            case "played" -> "played " + season.orElse(0);
+            default -> kind;
+          };
+      return strict ? base + " " + STRICT : base;
     }
 
     /** Reads {@code text()}'s words back, or nothing if they aren't a condition. */
     public static Optional<When> parse(String text) {
-      String[] words =
-          com.petepeterepeat.seasons.core.command.Words.of(text).toArray(String[]::new);
+      java.util.List<String> all =
+          new java.util.ArrayList<>(com.petepeterepeat.seasons.core.command.Words.of(text));
+      boolean strict = all.remove(STRICT);
+      return parseWords(all.toArray(String[]::new))
+          .map(w -> new When(w.kind(), w.season(), w.stage(), strict));
+    }
+
+    private static Optional<When> parseWords(String[] words) {
       if (words.length == 0) {
         return Optional.empty();
       }

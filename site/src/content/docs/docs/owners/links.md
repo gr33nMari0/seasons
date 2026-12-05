@@ -79,6 +79,8 @@ Add more triggers to a link with `/hof link from <id> <source>` (or `/hof link t
 | `stage frontier` / `stage open` | Only in that stage of the season |
 | `played <n>` | Only for players who played season `n` |
 
+**Ops take any link whatever its condition,** so you can walk and test every link before it opens; they're told when players can't take it yet. Give a group of builders the same with `seasons.link.anytime`. Add `--strict` to the condition, such as `/hof link when hub-s1 after-homecoming --strict`, to make ops wait too, for a link whose landing isn't ready. `hof.links.opsSkipWhen: false` makes every link's condition apply to ops. Who may take a link still applies to them.
+
 **Locked land always wins.** A link into land that's locked for that player is refused with the reason, such as "That leads into land locked until Homecoming". Links out of the Hall are refused during the Intermission, except for holders of `seasons.hof.roam`.
 
 ## The link editor

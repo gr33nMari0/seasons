@@ -264,7 +264,10 @@ public record SeasonsConfig(
     @ConfigSerializable
     public record Links(
         @Comment("/hof leave after a link to the Hall goes back to that link.")
-            boolean returnToLink) {}
+            boolean returnToLink,
+        @Comment(
+                "Ops, and holders of seasons.link.anytime, take any link whatever its when (such as after-homecoming), unless the link's when is --strict. Who may take it still applies, and so do locked zones.")
+            boolean opsSkipWhen) {}
 
     /**
      * Where and when /hof works.

@@ -33,6 +33,9 @@ public final class LinkService {
   /** Ops by default: the access a link set to {@code op} asks for. */
   public static final String PERMISSION_OP = "seasons.link.op";
 
+  /** Takes any link whatever its {@code when}, unless it is strict (1.8.1); ops have it. */
+  public static final String PERMISSION_ANYTIME = "seasons.link.anytime";
+
   /** Making, changing and removing links and points anywhere (M8); under seasons.admin.hof. */
   public static final String PERMISSION_ADMIN = "seasons.admin.links";
 
@@ -467,6 +470,33 @@ public final class LinkService {
     if (!allowed) {
       return Optional.of("hof.link.not-allowed");
     }
+    if (skipsWhen(player, link)) {
+      return Optional.empty();
+    }
+    return whenOpen(player, link) ? Optional.empty() : Optional.of("hof.link.not-now");
+  }
+
+  /**
+   * Whether a player takes a link whatever its {@code when} (1.8.1): an op, or a holder of {@code
+   * seasons.link.anytime}, with {@code hof.links.opsSkipWhen} on and the link not strict.
+   */
+  public boolean skipsWhen(PlayerId player, HallLayout.Link link) {
+    return !link.when().strict()
+        && config.get().config().hof().links().opsSkipWhen()
+        && (platform.permissions().isOperator(player)
+            || platform.permissions().has(player, PERMISSION_ANYTIME));
+  }
+
+  /**
+   * Whether only {@link #skipsWhen} lets a player take a link now: its {@code when} would refuse
+   * them otherwise, so they're told players can't yet.
+   */
+  public boolean passedOnlyAsOp(PlayerId player, HallLayout.Link link) {
+    return skipsWhen(player, link) && !whenOpen(player, link);
+  }
+
+  /** Whether a link's {@code when} holds for a player now. */
+  private boolean whenOpen(PlayerId player, HallLayout.Link link) {
     HallLayout.When when = link.when();
     Optional<SeasonState> now = state.get();
     boolean ok =
@@ -490,7 +520,7 @@ public final class LinkService {
                   .orElse(false);
           default -> true;
         };
-    return ok ? Optional.empty() : Optional.of("hof.link.not-now");
+    return ok;
   }
 
   // Finding triggers
