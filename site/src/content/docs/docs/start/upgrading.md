@@ -16,6 +16,13 @@ sidebar:
 
 Every Seasons file records its format version, so a newer Seasons reads older files. Archives store items as vanilla item data, which the game upgrades when it loads them, so they survive game updates too. Updating Seasons and the game separately is safest: one change at a time.
 
+## From 1.8 to 1.8.2
+
+- **`/hof` works from anywhere after Homecoming.** The new `hof.entry.anywhere` defaults to `after-homecoming`: once the old world is open, everyone skips the bed, monster and damage checks, as ops do. Set it to `never` to keep the checks.
+- **Cells without a figure are dealt.** Before such a cell is dealt it gets the default layout (`cells.defaultLayout: auto`): a cell nobody has ever owned, with no anchors, is cleared and laid out; otherwise the anchors it lacks are added. Cells with a figure are left as they are. Set `cells.defaultLayout: none` to keep the old rule, where a cell without a figure isn't dealt. See [Cells laid out for you](/docs/owners/decorating/#cells-laid-out-for-you).
+- **Owned cells show their owner's figure during the season,** with an "in progress" plaque. `cells.inProgressFigure: none` turns it off.
+- **In a ranked gallery, players already waiting when decorating opened are dealt by rank with the next deal,** rather than as they log in. If decorating is open with players waiting, run `/season decorate status`, then `/season decorate deal`.
+
 ## From 1.5 to 1.6
 
 Nothing changes until you ask for it, with two exceptions: cells of players who haven't logged in since a season ended now show a placeholder figure (`cells.placeholder: false` turns them off), and owners get `/hof kit` and reminders while they decorate.

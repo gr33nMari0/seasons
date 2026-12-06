@@ -50,6 +50,10 @@
     "/season reprocess": "1.0.0",
     "/season decorate open": "1.0.0",
     "/season decorate close": "1.0.0",
+    "/season decorate status": "1.8.2",
+    "/season decorate deal": "1.8.2",
+    "/season decorate redeal": "1.8.2",
+    "/season decorate undeal": "1.8.2",
     "/season cancel": "1.0.0",
     "/season reload": "1.0.0",
     "/season validate": "1.0.0",
@@ -187,6 +191,11 @@
     "/hof player": "1.6.0",
     "/hof kit": "1.6.0",
     "/hof cell render": "1.6.0",
+    "/hof cell layout": "1.8.2",
+    "/hof cell layout confirm": "1.8.2",
+    "/hof cell layout cancel": "1.8.2",
+    "/hof cell clear": "1.8.2",
+    "/hof cell clear undo": "1.8.2",
     "/hof cell placeholder": "1.6.0",
     "/hof cell card": "1.6.0",
     "/hof cell card edit": "1.6.0",
@@ -233,7 +242,8 @@
     "/season setup reopen": "1.6.0",
     "/season config check": "1.6.0",
     "/season config upgrade": "1.6.0",
-    "/season config preset": "1.6.0"
+    "/season config preset": "1.6.0",
+    "/hof gallery render": "1.8.2"
   },
   "permissions": {
     "seasons.info": "1.0.0",
