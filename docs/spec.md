@@ -291,6 +291,15 @@ All four ways write the same gallery file.
 - **Chosen cells.** `/hof cell assign` before the window opens keeps those cells out of the draw, such as cells near the hub for the server's leaders; everyone else is dealt the rest.
 - Any play time at all earns a cell (`minPlaytime`, default 0).
 - With no free cell left, the player is archived without displays and admins are alerted. `/season end --dry-run` reports any shortfall in advance.
+- **The default layout (1.8.2).** Just before cells are dealt (when the window opens, by `/season decorate deal`, and during the end countdown), every unowned cell without a figure anchor, in a gallery that deals cells, is brought up to `cells.defaultLayout`. A cell with a figure is dealt as it was built; `/hof cell layout` adds the anchors it lacks.
+  - A cell nobody has ever owned, with none of the layout's anchors, is **cleared** (its bounds set to air; floor, walls and roof lie outside them) and laid out.
+  - Any other cell keeps its blocks and anchors and gains only the anchors it lacks; blocks are placed only into air, and only in a cell nobody has ever owned.
+  - `auto` (the default) places every anchor but the gate from the cell's size and doorway (its gate's side, else its most open side, else the side facing the gallery's entry): the figure on the centre line two-thirds of the way back, facing the doorway; the plaque on the same line at the back, above the figure's head where the cell is tall enough, so it is read from the doorway and never hides the figure; an archive (a barrel) and a trophy (on a pedestal) either side of the figure, mirrored; the entry just inside the doorway. Nothing stands between the entry and the figure. A cell under 3 × 3 × 3 inside isn't laid out.
+  - A template's name stamps that template when it is exactly the size of the cell's inside and could be stamped; otherwise the cell gets `auto` and admins are told.
+  - `none` keeps the rule before 1.8.2: a cell without a figure anchor isn't dealt.
+  - A cell holding anything that clearing would lose (a container's items, a lectern's book, an item frame, an armour stand, a dropped item) is never cleared: it isn't dealt, and admins are told which and why.
+  - Every change to a cell's blocks is journalled (`CELL_CLEAR_STARTED`, `CELL_CLEAR_DONE`) after a snapshot of the cell (its blocks with their block entities, and its anchors) is saved under `data/cells/`. A change a crash cut short is rolled back from its snapshot at the next start. The last 64 changes can be undone with `/hof cell clear undo` or `/hof undo`, if the cell hasn't changed since (or with `--force`).
+- **Dealing by hand (1.8.2).** `/season decorate status` shows the window, how cells go out, who has none and what to run; `/season decorate deal` deals now, as the window's opening does; `/season decorate undeal [--all]` takes back the last deal's cells (or every dealt cell) that nobody has touched since they were dealt; `/season decorate redeal` takes them all back and deals again in order. A cell an admin assigned, or one whose blocks or anchors changed since it was dealt, is never taken back. After an undeal nobody online is handed a cell by themselves until the next deal. Where cells are ranked, a player left waiting when the window opened (no cell was free) is dealt by the next deal, by rank, not as they come by; only a player who first plays after it opened is handed one at once. Every one takes `--dry-run`. Cells dealt by themselves are written down in `data/deals.properties`.
 
 ### Access and decorating
 
@@ -313,6 +322,7 @@ All four ways write the same gallery file.
 
 - **Figure, default mannequin:** a profile with the skin textures captured at archive time, named "Peter · Season 2", standing pose (configurable per cell), immovable, invulnerable, no gravity, silent.
 - **Figure fallback, armour stand:** arms shown, all equipment slots disabled, invulnerable, wearing the player head. Used on game versions without mannequins, or by config.
+- **In progress (1.8.2):** while its season is played, an owned cell shows its owner's figure in their skin with no gear, and a plaque saying the season is in progress and that the cell is finished when the season ends and their things are archived (`cells.inProgressFigure: skin`; `none` shows nothing until they are archived). It moves with its anchors. The archive replaces it in the same cell, and an owner not yet archived when the season ends gets the placeholder below. M14 adds `live` and makes it the default; `skin` stays an option.
 - **Placeholder:** once a season has ended, the cell of an owner who isn't archived yet shows a figure in their skin with no gear and a plaque saying they are arriving soon (`cells.placeholder: true`, M11). Their login catch-up replaces it in the same step. `/hof cell placeholder` shows one for a player who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
 - **Absent players:** `/hof cell placeholder` also takes a player Seasons has no record of, by a name the server remembers or their UUID, so a wing is complete before everyone is back (1.6.2).
 - **Alts:** `/season alt add <alt> <main>` links a person's other account to their main one (1.6.2). An alt's items, archive, vault and pets stay its own, and the rules of zones and rollover are everyone's. It earns no cell, award, first or place on the leaderboards; its archives open from the main account's cells, after the main's pages. Links are an admin's alone: nothing is guessed from addresses or anything else.
@@ -377,7 +387,7 @@ Players visit from a safe spot next to a bed and return to where they left, or t
 | Cooldown | None |
 | Command rate limit | 1 attempt per 5 s |
 
-A failed check tells the player which one failed, such as "Monsters are nearby". Holders of `seasons.hof.anywhere` (ops by default) skip every check but the rate limit.
+A failed check tells the player which one failed, such as "Monsters are nearby". Holders of `seasons.hof.anywhere` (ops by default) skip every check but the rate limit, and so does everyone while `hof.entry.anywhere` applies (1.8.2): `never`, `after-homecoming` (the default: the season's open stage) or `always`.
 
 **Return**
 
@@ -834,6 +844,7 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season end [--dry-run] [--now]` | Start the end countdown at the live event, or skip it; the dry run reports everything that would happen |
 | `/season cancel` | Cancel a countdown before archiving starts |
 | `/season decorate open\|close` | Open or close the decorating window early; opening assigns cells |
+| `/season decorate status` / `deal [--dry-run]` / `undeal [--all] [--dry-run]` / `redeal [--dry-run]` | How the window and the cells stand; deal now; take back untouched dealt cells; take back and deal again (1.8.2) |
 | `/season launch [--dry-run]` | Launch the next season |
 | `/season spawn candidate add <name> [position]` / `move <name> [position]` / `remove <name>` / `list` | Mark spawn candidates at the op's position or a typed one; they appear on BlueMap |
 | `/season spawn set [candidate \| at <position> [yaw]]` / `show [season]` / `clear [season]` | Set the next season's spawn to the op's position, a typed position or a candidate; show or clear it |
@@ -914,6 +925,9 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/hof import <gallery> [cell] [--dry-run\|--backed-up]` | Convert hand-built cells into archive records, once the admin says the world is backed up (M11); /hof import undo \<gallery> \[cell\] puts every item back |
 | `/hof why <cell\|player>` / `player <name>` | Why a cell looks as it does, step by step, and what to run; a player's cells, archives and figures across seasons (M11) |
 | `/hof cell render <cell>` / `placeholder <cell> <player\|none>` / `card <cell> [edit\|clear]` | Draw one cell now; a placeholder by hand; an imported or placeholder cell's card (M11) |
+| `/hof cell layout <cell\|gallery> [--dry-run]` / `confirm` / `cancel` | Bring a cell, or every free cell of a gallery, up to the default layout, shown as outlines first (1.8.2) |
+| `/hof cell clear <cell> [--keep-anchors] [--owned] [--dry-run]` / `clear undo [cell] [--force]` | Clear a cell's inside to air, refused if anything there holds items; put a cell back as it was before its last layout or clear (1.8.2) |
+| `/hof gallery render <gallery>` | Draw every owned cell of a gallery now (1.8.2) |
 | `/hof reconcile [gallery]` | Check and repair displays now |
 | `/hof restore <player> <season>` | Re-render one player's displays |
 | `/museum add <anchor> [label] [--season <n>] [--credit <name>]` / `remove <anchor>` / `story <anchor> [text]` | Manage museum trophies, egg plinths and their stories |
@@ -991,6 +1005,8 @@ cells:
   gates: open                    # open (shut only on purpose) or auto (shut while the cell is locked)
   moveOut: false                 # never move anyone out of a cell
   showVault: never               # never, owner, everyone: the sealed ender chest in a cell's archive view
+  inProgressFigure: skin         # skin or none: an owned cell's figure while its season is played (1.8.2)
+  defaultLayout: auto            # auto, a template name or none: what a cell is brought up to before it is dealt (1.8.2)
 decorating:
   opens: before-end              # before-end, homecoming or manual (TheRanch: homecoming)
   opensBefore: 7d
@@ -1002,7 +1018,7 @@ pets:
 firsts:
   rareItems: [heavy_core, totem_of_undying, trident, nether_star]
 hof:
-  entry: { requireBed: true, bedDistance: 3, anyBed: true, noHostiles: true, noDamageFor: 10s }
+  entry: { anywhere: after-homecoming, requireBed: true, bedDistance: 3, anyBed: true, noHostiles: true, noDamageFor: 10s }
   returnSafety: { hostileRadius: 8, fallbacks: [bed, nearby, spawn] }
   arrivalImmunity: 5s
   sealed: intermission           # intermission, always or never: what leaving the Hall does
@@ -1061,7 +1077,7 @@ All coordinates are placeholders. Item groups name Seasons' own groups or item i
 - Galleries do not overlap each other or the hub; cells sit inside their gallery; anchors sit inside their cell's bounds, but a gate's corners may sit just outside them, and a gate plane stays out of every other cell.
 - The Hall spawn sits inside the hub. A link's id is lower-case letters, digits, - and _.
 - The season spawn and every spawn candidate sit outside the Hall. As with zones, a hand edit that puts one inside is a warning on reload and validate, the dry run reports it, and `/season launch` is refused until it moves; the commands refuse to put one there.
-- Every cell of a `season` gallery has a figure anchor, and every dimension id exists.
+- Every dimension id exists. A season cell is brought up to `cells.defaultLayout` when it is dealt (1.8.2); with `none`, a cell without a figure anchor isn't dealt, and `/season status`, `/hof hall check` and `/season end --dry-run` say so.
 - Entries, the Hall spawn, exits and link areas are at most 32 blocks a side; an entry sits inside its cell or gallery, the Hall spawn inside the hub.
 - `hof.entry.bedDistance` is 0 to 16, and a plaque's scale 0.25 to 4.
 - Zone shapes are well-formed, and the season spawn and every spawn candidate sit outside every zone.
@@ -1817,6 +1833,11 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A100. With `homecoming.unlock: { dragonKilled: 1m }`, the dragon's death announces the wait and shows a bar while the old world stays locked; Homecoming comes by itself when the minute is up (1.7.0).
 - A101. Before the season's first kill, `/season status` says the next kill drops an egg; after it, a broadcast and a Discord post say the slayer holds the egg (1.7.0).
 - A102. With `cells.assignment: ranked`, `cells.rankBy: deaths`, `decorating.opens: homecoming` and Homecoming 30 seconds after the dragon, `/season info` says what's coming; the dragon's death brings Homecoming, then decorating opens with a broadcast, and the player with most deaths is told the cell nearest the hub, the next the next nearest (1.8.0).
+- A105. Cells with bounds and nothing else, `cells.assignment: ranked`, `decorating.opens: homecoming` and Homecoming when the dragon dies, with no admin at any step: the dragon dies, Homecoming comes, and every player who played is dealt a cell by rank, each laid out by `auto` with its figure in the middle; `/season decorate status` says everyone has one (1.8.2).
+- A106. An owned cell shows its owner's figure in their skin and a plaque saying the season is in progress, to everyone; moving the figure's anchor draws it where it now stands; at the season's end the archive takes its place (1.8.2).
+- A107. With the window open and nobody dealt (no figures, `cells.defaultLayout: none`), an admin places a figure in each cell, turns the layout on and deals: the figures stay where placed and the other anchors appear. After a cell nearer the hub is added, `/season decorate redeal` puts the best untouched player there, and a cell built in stays its owner's (1.8.2).
+- A108. With the default `hof.entry.anywhere`, `/hof` with no bed near is refused before Homecoming and works after it; `never` refuses again (1.8.2).
+- A109. `/hof cell clear` on a cell with a filled chest is refused and names the chest; clearing an empty cell and `/hof cell clear undo` put it back block for block; the clear a deal made on its own is put back the same way (1.8.2).
 - A103. The dashboard's banner counts down to the End opening by date; the Rules and zones widget lists the End with its dimension and countdown and Homecoming waiting for the dragon; Server at a glance doesn't say no Homecoming is planned; a toast says the End is open when it opens; the Hall page opens on the season being played, its plan flat with the hub marked, under the Hall map (1.8.0).
 
 **Performance**
@@ -2000,6 +2021,10 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | Gates may take in an archway's decoration and only ever fill or clear their own blocks | Peter |
 | Hand-built cells can stay as they are, beside the automated galleries | Peter |
 | A server operator can wipe Seasons from a test world, behind two confirmations and typing DELETE | Peter |
+| Cells without a figure are dealt with a default layout (every anchor but the gate, the figure central and everything easy to read and reach); cells nobody has owned are cleared first, automatically, with a command to clear any cell and an undo (1.8.2) | Peter |
+| While a season is played, owned cells show their owner's figure in their skin with an "in progress" plaque; M14's live figure becomes the default later, skin only staying an option (1.8.2) | Peter |
+| Every step that runs by itself can be seen, run again, rewound and finished by hand: `/season decorate status`, `deal`, `undeal` and `redeal` (1.8.2) | Peter |
+| `/hof` works from anywhere after Homecoming by default (`hof.entry.anywhere: after-homecoming`) (1.8.2) | Peter |
 
 ## Sources
 

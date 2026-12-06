@@ -109,6 +109,15 @@ The order puts **player value (M10)** and **setup pain (M11)** first. Those are 
 
 The link manager lives in M16. Its paste-a-code mode needs no web writes and could come forward on its own if wanted, but it belongs with the rest of the console.
 
+### 1.8.2: the Hall at Homecoming (built, 2026-12-06)
+
+See `docs/plans/patch-1.8.2-hall-at-homecoming.md`. From Season 3's end at TheRanch:
+- Cells without a figure are dealt, with a default layout.
+- Owners' figures show during the season with an "in progress" plaque.
+- `/season decorate status|deal|redeal` run again what ran by itself.
+- Status warns before Homecoming.
+- `hof.entry.anywhere` optionally lets `/hof` skip the entry checks after Homecoming.
+
 ### 1.8.1: ops pass any link's `when`, and dependencies (ASAP)
 
 See `docs/plans/patch-1.8.1-link-ops.md`.
