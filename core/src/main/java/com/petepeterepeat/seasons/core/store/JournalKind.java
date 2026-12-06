@@ -37,6 +37,12 @@ public enum JournalKind {
   STAMP_STARTED,
   STAMP_DONE,
   /**
+   * A cell's blocks about to change (1.8.2): laid out, cleared or put back. Its id, with the
+   * snapshot of the cell as it was saved under {@code data/cells/}.
+   */
+  CELL_CLEAR_STARTED,
+  CELL_CLEAR_DONE,
+  /**
    * {@code /season reset} confirmed, before its first change to the world (questions 283). Needs no
    * recovery from the journal, which the reset deletes: {@code plugins/Seasons/reset-pending}
    * finishes an interrupted reset at the next start.

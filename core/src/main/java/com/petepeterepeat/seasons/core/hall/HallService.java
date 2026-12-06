@@ -183,7 +183,21 @@ public final class HallService {
     for (Anchor each : cell.get().anchors()) {
       anchors.add(each.equals(anchor) ? each.withFacing(Optional.of(facing)) : each);
     }
-    var _ = saveWithoutRedraw(current.get().withCell(cell.get().withAnchors(anchors)));
+    Gallery next = current.get().withCell(cell.get().withAnchors(anchors));
+    // Bookkeeping, not an edit: an admin's last edit stays undoable (1.8.2).
+    undos.replaceAll((who, undo) ->
+        undo instanceof Undo.OfGallery(String id, Optional<Gallery> before, Optional<Gallery> after)
+                && after.equals(current)
+            ? new Undo.OfGallery(id, before, Optional.of(next))
+            : undo);
+    unclaimed.replaceAll(pending ->
+        pending.undo()
+                    instanceof
+                    Undo.OfGallery(String id, Optional<Gallery> before, Optional<Gallery> after)
+                && after.equals(current)
+            ? new Pending(pending.save(), new Undo.OfGallery(id, before, Optional.of(next)))
+            : pending);
+    var _ = saveWithoutRedraw(next);
   }
 
   /** Which faces of each cell's bounds are walls (1.4.1, H1). */
@@ -511,6 +525,9 @@ public final class HallService {
         implements Undo {}
 
     record OfHall(HallLayout before, HallLayout after) implements Undo {}
+
+    /** A cell's blocks laid out or cleared (1.8.2), put back from its snapshot. */
+    record OfCell(String cell) implements Undo {}
   }
 
   private final Map<String, Undo> undos = new HashMap<>();
@@ -556,6 +573,15 @@ public final class HallService {
 
     record Undone(String file, CompletableFuture<Void> saved, Optional<Gallery> gallery)
         implements UndoResult {}
+
+    /** The last edit laid out or cleared a cell (1.8.2): its snapshot puts it back. */
+    record Cell(String cell) implements UndoResult {}
+  }
+
+  /** Makes a cell's layout or clear the source's last Hall edit, for {@code /hof undo}. */
+  public void claimCellUndo(
+      com.petepeterepeat.seasons.core.command.CommandSource source, String cell) {
+    undos.put(undoKey(source), new Undo.OfCell(cell));
   }
 
   /**
@@ -577,6 +603,10 @@ public final class HallService {
         // An undo is no edit of its own to undo (one level, questions 275).
         unclaimed.removeLast();
         yield new UndoResult.Undone("galleries/" + id + ".yml", saved, before);
+      }
+      case Undo.OfCell(String cell) -> {
+        undos.remove(undoKey(source));
+        yield new UndoResult.Cell(cell);
       }
       case Undo.OfHall(HallLayout before, HallLayout after) -> {
         String name = linksChanged(before, after) ? "links.yml" : "hall.yml";
@@ -771,6 +801,7 @@ public final class HallService {
     return ref.gallery().kind() == Gallery.Kind.SEASON
         && ref.cell().owner(season).isPresent()
         && (ref.cell().placeholder()
+            || inProgressShown(ref)
             || (config.get().config().cells().placeholder()
                 && ended(season)
                 && ref.cell()
@@ -778,6 +809,23 @@ public final class HallService {
                     .flatMap(players::find)
                     .map(r -> r.played(season) && r.archivedThrough() < season)
                     .orElse(false)));
+  }
+
+  /**
+   * Whether a cell shows its owner's figure while its season is played (1.8.2): with {@code
+   * cells.inProgressFigure: skin}, an owned cell of the season being played, its owner not yet
+   * archived into it.
+   */
+  public boolean inProgressShown(CellRef ref) {
+    int season = ref.gallery().season();
+    return ref.gallery().kind() == Gallery.Kind.SEASON
+        && config.get().config().cells().inProgressFigure() == SeasonsConfig.InProgressFigure.SKIN
+        && !ref.cell().placeholder()
+        && state.get().map(s -> s.season() == season && playing(s)).orElse(false)
+        && ref.cell()
+            .owner(season)
+            .map(owner -> players.find(owner).map(r -> r.archivedThrough() < season).orElse(true))
+            .orElse(false);
   }
 
   /** Whether a season is over: a later one is recorded, or its Intermission has begun. */
@@ -890,11 +938,158 @@ public final class HallService {
     CellRef chosen = pick(free);
     CellRef assigned = assign(chosen, season, Optional.of(player));
     tell(player, season, assigned);
+    dealt.dealt(player, assigned, batch);
     if (archived && ended(season)) {
       lateCell.accept(player, assigned);
+    } else if (inProgressShown(assigned)) {
+      redraw.accept(player, season);
     }
     return Optional.of(assigned);
   }
+
+  /** Hears of a cell handed out by itself (a deal or a login), not by an admin (1.8.2). */
+  @FunctionalInterface
+  public interface DealtListener {
+    /**
+     * A cell was dealt.
+     *
+     * @param batch the same for every cell of one deal; 0 for a cell dealt on its own, at a login
+     */
+    void dealt(PlayerId player, CellRef ref, long batch);
+  }
+
+  private DealtListener dealt = (player, ref, batch) -> {};
+
+  /** The deal under way, or 0. */
+  private long batch;
+
+  public void bindDealt(DealtListener next) {
+    this.dealt = next;
+  }
+
+  /**
+   * Lays out a season's cells before they are dealt (1.8.2): completes once every cell that can be
+   * has been brought up to the default layout.
+   */
+  private java.util.function.IntFunction<CompletableFuture<?>> prepare =
+      season -> CompletableFuture.completedFuture(null);
+
+  /** Whether a season's cells need laying out before a deal. */
+  private java.util.function.IntPredicate needsPreparing = season -> false;
+
+  public void bindPrepare(
+      java.util.function.IntPredicate needs,
+      java.util.function.IntFunction<CompletableFuture<?>> next) {
+    this.needsPreparing = needs;
+    this.prepare = next;
+  }
+
+  /**
+   * Deals cells now to everyone who earned one and has none (1.8.2): the season's cells laid out
+   * first, and players ranked first for ranked galleries, both off the server thread; then the
+   * cells go out on it, if {@code wanted} still holds. Nobody gets a cell any other way meanwhile.
+   * Completes with the cells dealt.
+   */
+  public CompletableFuture<List<CellRef>> deal(
+      int season, java.util.function.BooleanSupplier wanted) {
+    holdDeals(season, false);
+    boolean ranked = seasonGalleries(season).stream().anyMatch(this::ranks);
+    boolean preparing = needsPreparing.test(season);
+    if (!ranked && !preparing) {
+      return CompletableFuture.completedFuture(
+          wanted.getAsBoolean() ? assignDealt(season, List.of()) : List.of());
+    }
+    if (rankingFor == season) {
+      return CompletableFuture.failedFuture(new IllegalStateException("already dealing"));
+    }
+    String by = config.get().config().cells().rankBy();
+    rankingFor = season;
+    CompletableFuture<List<PlayerId>> rank =
+        ranked
+            ? ranking
+                .apply(season, by)
+                .exceptionally(failure -> {
+                  LOG.warn("Couldn't rank Season {}'s players by {}", season, by, failure);
+                  return List.of();
+                })
+            : CompletableFuture.completedFuture(List.of());
+    CompletableFuture<?> laid =
+        preparing
+            ? prepare
+                .apply(season)
+                .exceptionally(failure -> {
+                  LOG.warn("Couldn't lay out Season {}'s cells", season, failure);
+                  return null;
+                })
+            : CompletableFuture.completedFuture(null);
+    CompletableFuture<List<CellRef>> out = new CompletableFuture<>();
+    var _ =
+        laid.thenCombine(rank, (l, r) -> r)
+            .whenCompleteAsync(
+                (order, failure) -> {
+                  try {
+                    out.complete(
+                        failure == null && wanted.getAsBoolean()
+                            ? assignDealt(season, order)
+                            : List.of());
+                  } catch (RuntimeException e) {
+                    out.completeExceptionally(e);
+                  } finally {
+                    rankingFor = -1;
+                  }
+                },
+                platform.scheduler()::runGlobal);
+    return out;
+  }
+
+  /**
+   * The season whose cells an admin took back (1.8.2): until they deal again, nobody online is
+   * handed a cell by themselves, so the deal can be put right first. -1 for none.
+   */
+  private int heldFor = -1;
+
+  /** Holds a season's cells back from going out by themselves, or lets them go again. */
+  public void holdDeals(int season, boolean held) {
+    if (held) {
+      heldFor = season;
+    } else if (heldFor == season) {
+      heldFor = -1;
+    }
+  }
+
+  /** Whether a season's cells are held back from going out by themselves. */
+  public boolean dealsHeld(int season) {
+    return heldFor == season;
+  }
+
+  /** Whether a deal of a season's cells is under way, waiting for the layout or the ranking. */
+  public boolean dealing(int season) {
+    return rankingFor == season;
+  }
+
+  /** {@link #assignAll(int, List)}, saying which cells it dealt. */
+  private List<CellRef> assignDealt(int season, List<PlayerId> rank) {
+    List<CellRef> out = new ArrayList<>();
+    DealtListener before = dealt;
+    dealt =
+        (player, ref, deal) -> {
+          out.add(ref);
+          before.dealt(player, ref, deal);
+        };
+    batch = Math.max(clock.millis(), lastBatch + 1);
+    long started = batch;
+    try {
+      assignAll(season, rank);
+    } finally {
+      dealt = before;
+      batch = 0;
+    }
+    lastBatch = started;
+    return out;
+  }
+
+  /** The last deal's batch, so ids keep increasing. */
+  private long lastBatch;
 
   /** Hears of a cell handed out after the season ended, to a player back late (M11 plan, H2). */
   private java.util.function.BiConsumer<PlayerId, CellRef> lateCell = (player, ref) -> {};
@@ -915,22 +1110,7 @@ public final class HallService {
    */
   int assignAll(int season, List<PlayerId> rank) {
     if (seasonGalleries(season).stream().anyMatch(this::handsOut)) {
-      List<PlayerRecord> waiting = new ArrayList<>(withoutCell(season));
-      if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
-        Map<PlayerId, Integer> place = new HashMap<>();
-        for (int i = 0; i < rank.size(); i++) {
-          place.putIfAbsent(rank.get(i), i);
-        }
-        waiting.sort(
-            Comparator.<PlayerRecord>comparingInt(
-                    r -> place.getOrDefault(r.id(), Integer.MAX_VALUE))
-                .thenComparing(r ->
-                    java.util.Optional.ofNullable(r.seasons().get(season))
-                        .map(PlayerRecord.SeasonPlay::firstSeen)
-                        .orElse(Instant.MAX))
-                .thenComparing(PlayerRecord::lastName));
-      }
-      for (PlayerRecord record : waiting) {
+      for (PlayerRecord record : waiting(season, rank)) {
         ensureCell(record.id(), season);
       }
     }
@@ -939,6 +1119,97 @@ public final class HallService {
             .flatMap(g -> g.cells().stream())
             .filter(c -> c.owner(season).isPresent())
             .count();
+  }
+
+  /**
+   * Everyone who earned a cell in a season and has none, in the order a deal hands them out: by
+   * {@code rank} first in a ranked season, then by who played the season first; else by name.
+   */
+  List<PlayerRecord> waiting(int season, List<PlayerId> rank) {
+    List<PlayerRecord> waiting = new ArrayList<>(withoutCell(season));
+    if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
+      Map<PlayerId, Integer> place = new HashMap<>();
+      for (int i = 0; i < rank.size(); i++) {
+        place.putIfAbsent(rank.get(i), i);
+      }
+      waiting.sort(
+          Comparator.<PlayerRecord>comparingInt(r -> place.getOrDefault(r.id(), Integer.MAX_VALUE))
+              .thenComparing(r ->
+                  java.util.Optional.ofNullable(r.seasons().get(season))
+                      .map(PlayerRecord.SeasonPlay::firstSeen)
+                      .orElse(Instant.MAX))
+              .thenComparing(PlayerRecord::lastName));
+    }
+    return waiting;
+  }
+
+  /** A season's players ranked for its ranked galleries; empty if none ranks. */
+  public CompletableFuture<List<PlayerId>> rankFor(int season) {
+    return seasonGalleries(season).stream().anyMatch(this::ranks)
+        ? ranking.apply(season, config.get().config().cells().rankBy())
+        : CompletableFuture.completedFuture(List.of());
+  }
+
+  /**
+   * The cells a deal could hand out (1.8.2): the free ones, and with {@code withLayout} the unowned
+   * ones with bounds that laying out would give a figure.
+   */
+  public List<CellRef> dealable(int season, boolean withLayout) {
+    List<CellRef> out = new ArrayList<>();
+    for (Gallery gallery : seasonGalleries(season)) {
+      if (!handsOut(gallery)) {
+        continue;
+      }
+      for (Cell cell : gallery.cells()) {
+        if (cell.owner(season).isPresent()) {
+          continue;
+        }
+        if (cell.anchor(AnchorType.FIGURE).isPresent()
+            || (withLayout && cell.bounds().isPresent() && layoutFits(cell.bounds().get()))) {
+          out.add(new CellRef(gallery, cell));
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Whether a cell is big enough to lay out, whichever side its doorway is on. */
+  static boolean layoutFits(Bounds b) {
+    return b.maxX() - b.minX() + 1 >= DefaultLayout.MIN_SIZE
+        && b.maxZ() - b.minZ() + 1 >= DefaultLayout.MIN_SIZE
+        && b.maxY() - b.minY() + 1 >= DefaultLayout.MIN_SIZE;
+  }
+
+  /**
+   * Who a deal would give which cell, giving none (a dry run, 1.8.2). In a random gallery the real
+   * deal draws again.
+   */
+  public List<Map.Entry<PlayerId, CellRef>> preview(
+      int season, List<PlayerId> rank, boolean withLayout) {
+    List<Map.Entry<PlayerId, CellRef>> out = new ArrayList<>();
+    List<CellRef> free = new ArrayList<>(dealable(season, withLayout));
+    for (PlayerRecord record : waiting(season, rank)) {
+      if (free.isEmpty()) {
+        break;
+      }
+      CellRef chosen = pick(free);
+      free.removeIf(ref -> ref.key().equals(chosen.key()));
+      out.add(Map.entry(record.id(), chosen));
+    }
+    return out;
+  }
+
+  /** Whether a season's galleries hand cells out by themselves: random, ordered or ranked. */
+  public boolean dealsCells(int season) {
+    return seasonGalleries(season).stream().anyMatch(this::handsOut);
+  }
+
+  /** The assignment a season's galleries use, as written in the config: the first's. */
+  public SeasonsConfig.CellAssignment assignment(int season) {
+    return seasonGalleries(season).stream()
+        .findFirst()
+        .map(g -> g.assignment(config.get().config()))
+        .orElse(config.get().config().cells().assignment());
   }
 
   /** Whether a gallery's cells are claimed with {@code /hof claim}. */
@@ -1181,47 +1452,41 @@ public final class HallService {
     if (current.get().decorating().open()) {
       return new OpenResult.Refused("decorate.already-open");
     }
+    holdDeals(current.get().season(), false);
     Instant now = clock.instant();
     walls.forget();
     decorating.accept(d -> d.opened(now));
     int season = current.get().season();
     announcer.broadcast("decorate.broadcast", "season", Integer.toString(season));
     announcer.discord("decorate.discord", "season", Integer.toString(season));
-    if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
-      // Ranked cells wait for the ranking, which reads statistics off the server thread.
+    boolean ranked = seasonGalleries(season).stream().anyMatch(this::ranks);
+    if (ranked || needsPreparing.test(season)) {
+      // Cells wait for the layout and the ranking, which run off the server thread.
       String by = config.get().config().cells().rankBy();
-      // Nobody gets a cell some other way until everyone is ranked.
-      rankingFor = season;
+      java.util.function.BooleanSupplier stillOpen =
+          () -> state.get().map(s -> s.season() == season && s.decorating().open()).orElse(false);
       var _ =
-          ranking
-              .apply(season, by)
-              .exceptionally(failure -> {
-                LOG.warn("Couldn't rank Season {}'s players by {}", season, by, failure);
-                return List.of();
-              })
-              .thenAcceptAsync(
-                  rank -> {
-                    boolean stillOpen =
-                        state
-                            .get()
-                            .map(s -> s.season() == season && s.decorating().open())
-                            .orElse(false);
-                    try {
-                      if (stillOpen) {
-                        assignAll(season, rank);
-                      }
-                    } finally {
-                      rankingFor = -1;
+          deal(season, stillOpen)
+              .whenCompleteAsync(
+                  (dealt, failure) -> {
+                    if (failure != null) {
+                      LOG.warn("Couldn't deal Season {}'s cells", season, failure);
                     }
-                    if (stillOpen) {
+                    if (stillOpen.getAsBoolean()) {
                       afterAssigning(season);
                     }
                   },
                   platform.scheduler()::runGlobal);
       rememberWalls(season);
-      return new OpenResult.Ranking(by);
+      return ranked ? new OpenResult.Ranking(by) : new OpenResult.Dealing();
     }
-    int owners = assignAll(season);
+    var _ = assignDealt(season, List.of());
+    int owners =
+        (int)
+            seasonGalleries(season).stream()
+                .flatMap(g -> g.cells().stream())
+                .filter(c -> c.owner(season).isPresent())
+                .count();
     rememberWalls(season);
     afterAssigning(season);
     return new OpenResult.Opened(owners);
@@ -1279,6 +1544,9 @@ public final class HallService {
 
     /** The window opened, and cells go out once players are ranked by {@code by}. */
     record Ranking(String by) implements OpenResult {}
+
+    /** The window opened, and cells go out once they are laid out (1.8.2). */
+    record Dealing() implements OpenResult {}
   }
 
   /**
@@ -1304,8 +1572,35 @@ public final class HallService {
     if (seasonGalleries(season).stream().noneMatch(this::handsOut)) {
       return 0;
     }
-    int free = (int) freeCells(season).stream().filter(ref -> handsOut(ref.gallery())).count();
+    int free = dealable(season, layoutOn()).size();
     return Math.max(0, withoutCell(season).size() - free);
+  }
+
+  /** Whether cells are laid out before they are dealt: {@code cells.defaultLayout} isn't none. */
+  public boolean layoutOn() {
+    return !config.get().config().cells().defaultLayout().equalsIgnoreCase("none");
+  }
+
+  /** The season whose cells were laid out for its end, so it happens once. */
+  private int preparedForEnd = -1;
+
+  /**
+   * Lays out a season's cells for its end (1.8.2), once: during the end countdown, so a player
+   * archived without a cell yet is dealt a laid-out one.
+   */
+  public void prepareForEnd(int season) {
+    if (preparedForEnd == season || !needsPreparing.test(season)) {
+      return;
+    }
+    preparedForEnd = season;
+    LOG.info("Laying out Season {}'s cells before its end", season);
+    var _ =
+        prepare
+            .apply(season)
+            .exceptionally(failure -> {
+              LOG.warn("Couldn't lay out Season {}'s cells", season, failure);
+              return null;
+            });
   }
 
   /** {@code /season decorate close}: the window closes and every cell locks, now. */
@@ -1435,6 +1730,9 @@ public final class HallService {
     }
     SeasonState current = found.get();
     Decorating window = current.decorating();
+    if (current.phase() instanceof Phase.Countdown) {
+      prepareForEnd(current.season());
+    }
     if (playing(current)
         && !window.open()
         && window.openedAt().isEmpty()
@@ -1606,16 +1904,34 @@ public final class HallService {
     }
   }
 
-  /** A player who first plays while the window is open gets a cell straight away. */
+  /**
+   * A player who first plays while the window is open gets a cell straight away. Where cells are
+   * ranked, only one who first played after it opened: anyone left waiting before (no cell was free
+   * then) is dealt by rank with the next deal, not in the order they come by (1.8.2).
+   */
   private void handOutLate(PlayerId player, SeasonState current) {
+    int season = current.season();
     if (playing(current)
         && current.decorating().open()
-        && rankingFor != current.season()
-        && seasonGalleries(current.season()).stream().anyMatch(this::handsOut)
-        && cellOf(player, current.season()).isEmpty()
-        && players.find(player).map(r -> earnsCell(r, current.season())).orElse(false)) {
-      ensureCell(player, current.season());
+        && rankingFor != season
+        && heldFor != season
+        && seasonGalleries(season).stream().anyMatch(this::handsOut)
+        && cellOf(player, season).isEmpty()
+        && players.find(player).map(r -> earnsCell(r, season) && late(r, current)).orElse(false)) {
+      ensureCell(player, season);
     }
+  }
+
+  /** Whether a player counts as late for a ranked deal: they first played after it opened. */
+  private boolean late(PlayerRecord record, SeasonState current) {
+    int season = current.season();
+    if (seasonGalleries(season).stream().noneMatch(this::ranks)) {
+      return true;
+    }
+    Optional<Instant> opened = current.decorating().openedAt();
+    Optional<Instant> first =
+        Optional.ofNullable(record.seasons().get(season)).map(PlayerRecord.SeasonPlay::firstSeen);
+    return opened.isEmpty() || first.isEmpty() || first.get().isAfter(opened.get());
   }
 
   /**

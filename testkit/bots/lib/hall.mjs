@@ -216,3 +216,50 @@ export async function selectorData (ctx, admin, selector, path) {
   const i = line.indexOf(marker)
   return i < 0 ? null : line.slice(i + marker.length)
 }
+
+/**
+ * Tags a gallery of `cells` bare cells (1.8.2): bounds only, no anchors, as a Hall built ahead and
+ * never tagged further. Cell i's inside spans 5 × 5 blocks from `x + 6 * i`, 5 high from FLOOR,
+ * open on every side, so the default layout puts its doorway on the north. Resolves with the
+ * cells, each with where the layout puts its anchors.
+ */
+export async function buildBareGallery (ctx, admin, { id = 'season-3', season = 3, cells = 3, x = 20, z = 20 } = {}) {
+  const width = 6 * (cells + 1)
+  await forceload(ctx, admin, x, z, x + width, z + 10)
+  await ctx.command(admin, `/hof gallery create ${id} ${season}`, new RegExp(`^Created gallery ${id} for Season ${season}\\.$`))
+  await ctx.command(admin, `/hof gallery bounds ${id} ${x} ${FLOOR - 1} ${z} ${x + width} ${FLOOR + 10} ${z + 10}`, new RegExp(`^Gallery ${id} now spans `))
+  await ctx.command(admin, `/hof gallery entry ${id} ${x + 1} ${FLOOR} ${z + 1}`, new RegExp(`^Gallery ${id}'s entry is now at `))
+  const built = []
+  for (let i = 0; i < cells; i++) {
+    const x0 = x + 6 * i
+    const z0 = z + 3
+    const cell = {
+      id: `c${i + 1}`,
+      key: `${id}:c${i + 1}`,
+      x0,
+      x1: x0 + 4,
+      z0,
+      z1: z0 + 4,
+      figure: { x: x0 + 2, y: FLOOR, z: z0 + 3 },
+      archive: { x: x0 + 4, y: FLOOR, z: z0 + 3 },
+      pedestal: { x: x0, y: FLOOR, z: z0 + 3 },
+      plaque: { x: x0 + 2, y: FLOOR + 1, z: z0 + 4 },
+      entry: { x: x0 + 2, y: FLOOR, z: z0 }
+    }
+    await ctx.command(admin, `/hof cell new ${id} ${cell.id}`, new RegExp(`^Created cell ${cell.id} in gallery ${id}\\.$`))
+    await ctx.command(admin, `/hof cell bounds ${cell.key} ${cell.x0} ${FLOOR} ${cell.z0} ${cell.x1} ${FLOOR + 4} ${cell.z1}`, new RegExp(`^Cell ${cell.key} now spans `))
+    built.push(cell)
+  }
+  return built
+}
+
+/** Whether a cell has the default layout's blocks: the archive's barrel and the trophy's pedestal. */
+export async function laidOut (ctx, admin, cell) {
+  return await ctx.holds(admin, `block ${cell.archive.x} ${cell.archive.y} ${cell.archive.z} minecraft:barrel`) &&
+    await ctx.holds(admin, `block ${cell.pedestal.x} ${cell.pedestal.y} ${cell.pedestal.z} minecraft:polished_andesite`)
+}
+
+/** Whether a figure stands at a position. */
+export async function figureAt (ctx, admin, at) {
+  return await ctx.holds(admin, `entity @e[type=minecraft:mannequin,x=${at.x},y=${at.y},z=${at.z},dx=0,dy=1,dz=0]`)
+}

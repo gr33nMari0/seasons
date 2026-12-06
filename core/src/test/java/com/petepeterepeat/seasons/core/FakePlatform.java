@@ -312,6 +312,89 @@ public final class FakePlatform {
 
   public boolean dragonKilled = true;
 
+  /** Entities a test put in the world that clearing a cell would lose, such as an item frame. */
+  public final Map<List<Integer>, String> keptEntities = new HashMap<>();
+
+  /** What clearing a box would lose: blocks holding items and kept entities (1.8.2). */
+  List<String> keepsIn(Position min, Position max) {
+    List<String> found = new ArrayList<>();
+    for (Map.Entry<List<Integer>, List<Optional<NeutralItem>>> each : containers.entrySet()) {
+      if (within(each.getKey(), min, max)
+          && each.getValue().stream().anyMatch(Optional::isPresent)) {
+        found.add(blockAt(at(min, each.getKey())).type() + " at " + xyz(each.getKey()));
+      }
+    }
+    for (Map.Entry<List<Integer>, String> each : keptEntities.entrySet()) {
+      if (within(each.getKey(), min, max)) {
+        found.add(each.getValue() + " at " + xyz(each.getKey()));
+      }
+    }
+    java.util.Collections.sort(found);
+    return found;
+  }
+
+  private static boolean within(List<Integer> at, Position min, Position max) {
+    return at.get(0) >= min.blockX()
+        && at.get(0) <= max.blockX()
+        && at.get(1) >= min.blockY()
+        && at.get(1) <= max.blockY()
+        && at.get(2) >= min.blockZ()
+        && at.get(2) <= max.blockZ();
+  }
+
+  private static Position at(Position in, List<Integer> at) {
+    return Position.of(in.dimension(), at.get(0), at.get(1), at.get(2));
+  }
+
+  private static String xyz(List<Integer> at) {
+    return at.get(0) + " " + at.get(1) + " " + at.get(2);
+  }
+
+  /** A box's blocks as lines of {@code dx dy dz type solid passable}, for restore. */
+  byte[] capture(Position min, Position max) {
+    StringBuilder out = new StringBuilder();
+    out.append(max.blockX() - min.blockX())
+        .append(' ')
+        .append(max.blockY() - min.blockY())
+        .append(' ')
+        .append(max.blockZ() - min.blockZ())
+        .append('\n');
+    for (int x = min.blockX(); x <= max.blockX(); x++) {
+      for (int y = min.blockY(); y <= max.blockY(); y++) {
+        for (int z = min.blockZ(); z <= max.blockZ(); z++) {
+          BlockInfo block = blockAt(Position.of(min.dimension(), x, y, z));
+          out.append(x - min.blockX())
+              .append(' ')
+              .append(y - min.blockY())
+              .append(' ')
+              .append(z - min.blockZ())
+              .append(' ')
+              .append(block.type())
+              .append(' ')
+              .append(block.solid())
+              .append(' ')
+              .append(block.passable())
+              .append('\n');
+        }
+      }
+    }
+    return out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+  }
+
+  void restore(byte[] snapshot, Position min) {
+    List<String> lines =
+        new String(snapshot, java.nio.charset.StandardCharsets.UTF_8).lines().toList();
+    for (int i = 1; i < lines.size(); i++) {
+      String[] part = lines.get(i).split(" ", -1);
+      setBlock(
+          min.blockX() + Integer.parseInt(part[0]),
+          min.blockY() + Integer.parseInt(part[1]),
+          min.blockZ() + Integer.parseInt(part[2]),
+          new BlockInfo(
+              part[3], Boolean.parseBoolean(part[4]), Boolean.parseBoolean(part[5]), false));
+    }
+  }
+
   /** Items a test says carry the {@code seasons:archived} tag. */
   public final Set<NeutralItem> archivedItems = new java.util.HashSet<>();
 
@@ -892,6 +975,21 @@ public final class FakePlatform {
           @Override
           public boolean isLoaded(Position position) {
             return true;
+          }
+
+          @Override
+          public List<String> keepsIn(Position min, Position max) {
+            return FakePlatform.this.keepsIn(min, max);
+          }
+
+          @Override
+          public byte[] capture(Position min, Position max) {
+            return FakePlatform.this.capture(min, max);
+          }
+
+          @Override
+          public void restore(byte[] snapshot, Position min) {
+            FakePlatform.this.restore(snapshot, min);
           }
 
           @Override

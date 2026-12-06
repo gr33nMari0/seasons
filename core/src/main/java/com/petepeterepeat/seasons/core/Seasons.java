@@ -44,8 +44,11 @@ import com.petepeterepeat.seasons.core.hall.CellCards;
 import com.petepeterepeat.seasons.core.hall.CellEdits;
 import com.petepeterepeat.seasons.core.hall.CellFixes;
 import com.petepeterepeat.seasons.core.hall.CellKit;
+import com.petepeterepeat.seasons.core.hall.CellLayoutCommands;
+import com.petepeterepeat.seasons.core.hall.CellLayouts;
 import com.petepeterepeat.seasons.core.hall.CellRows;
 import com.petepeterepeat.seasons.core.hall.CellShrink;
+import com.petepeterepeat.seasons.core.hall.Dealer;
 import com.petepeterepeat.seasons.core.hall.Exchange;
 import com.petepeterepeat.seasons.core.hall.Gallery;
 import com.petepeterepeat.seasons.core.hall.Gates;
@@ -391,6 +394,7 @@ public final class Seasons implements SeasonsApi {
     Wand wanding = new Wand(platform, config, halls, cellEdits, this::currentSeason);
     wand = wanding;
     Optional<Stamper> stamper = Optional.empty();
+    Optional<CellLayouts> layouts = Optional.empty();
 
     Optional<Archiver> archiver = Optional.empty();
     Optional<Unarchiver> unarchiver = Optional.empty();
@@ -473,6 +477,33 @@ public final class Seasons implements SeasonsApi {
               clock);
       replay.register(Operation.STAMP, stamping.recovery());
       stamper = Optional.of(stamping);
+      CellLayouts laying =
+          new CellLayouts(
+              platform,
+              config,
+              halls,
+              journal,
+              writer,
+              audit,
+              world.resolve("data/cells"),
+              clock,
+              Optional.of(new TemplateLibrary(world.resolve("templates"), platform.templates())));
+      laying.bindNotice((ref, key) -> {
+        String why =
+            config
+                .get()
+                .messages()
+                .text(
+                    key,
+                    "cell",
+                    ref.key(),
+                    "template",
+                    config.get().config().cells().defaultLayout());
+        announcer.admins(
+            HallCommands.PERMISSION_ADMIN, "alerts.layout-template", "cell", ref.key(), "why", why);
+      });
+      replay.register(Operation.CELL_CLEAR, laying.recovery());
+      layouts = Optional.of(laying);
       curation = curating;
       vault = Optional.of(vaulting);
       vaultService = vaulting;
@@ -571,6 +602,39 @@ public final class Seasons implements SeasonsApi {
             writer);
     apiService.exclude(roster::isAlt);
     halls.bindRanking(apiService::ranking);
+    Dealer dealer =
+        new Dealer(
+            halls,
+            config,
+            layouts,
+            renderer,
+            writer,
+            audit,
+            world.resolve("data/deals.properties"),
+            serverThread);
+    dealer.load();
+    halls.bindDealt(dealer::dealt);
+    halls.bindPrepare(dealer::needsPreparing, dealer::prepare);
+    seasons.onEnding(halls::prepareForEnd);
+    zoning.bindBeforeHomecoming(() -> {
+      for (Map.Entry<String, List<String>> problem : dealer.problems()) {
+        announcer.admins(
+            HallCommands.PERMISSION_ADMIN,
+            "decorate.problem." + problem.getKey(),
+            problem.getValue().toArray(String[]::new));
+      }
+    });
+    dealer.bindAlert(no -> {
+      String cell = no.ref().map(HallService.CellRef::key).orElse("");
+      String why =
+          config
+              .get()
+              .messages()
+              .text("hof.layout." + no.key(), no.placeholders().toArray(String[]::new));
+      announcer.admins(
+          HallCommands.PERMISSION_ADMIN, "alerts.layout-refused", "cell", cell, "why", why);
+      adminAlerts.alert("alerts.layout-refused", "cell", cell, "why", why);
+    });
     apiService.bindUpcoming(zoning::upcoming);
     zoning.onHomecoming(halls::homecomingCame);
     api = apiService;
@@ -742,7 +806,8 @@ public final class Seasons implements SeasonsApi {
                 roster,
                 fight,
                 zoning,
-                museum));
+                museum,
+                dealer));
     commands = built;
     halls.bindLaunch(player ->
         built.launch(
@@ -1088,12 +1153,22 @@ public final class Seasons implements SeasonsApi {
     halls.bindLocking(cellKit::lockAll);
     outlining.bindKit(cellKit::outlines);
     cellKit.start();
+    CellLayoutCommands layoutCommands =
+        new CellLayoutCommands(platform, config, halls, layouts, renderer, clock);
+    hallCommands.bindCellUndo((source, cell) ->
+        layoutCommands.undoCell(
+            source,
+            halls.resolve(cell) instanceof HallService.Resolved.Found(HallService.CellRef ref)
+                ? Optional.of(ref)
+                : Optional.empty(),
+            false));
     outlining.bindPreviews(player -> {
       List<com.petepeterepeat.seasons.core.port.Displays.Outline> all =
           new ArrayList<>(rows.previews(player));
       all.addAll(shrinking.previews(player));
       all.addAll(boxEdits.outlines(player));
       all.addAll(anchorDrag.outlines(player));
+      all.addAll(layoutCommands.previews(player));
       return all;
     });
     LinkEditor linkEditor = new LinkEditor(platform, config, halls, linkCommands, visiting);
@@ -1116,6 +1191,7 @@ public final class Seasons implements SeasonsApi {
             .merge(anchorDrag.root())
             .merge(cellKit.root())
             .merge(museumCommands.root())
+            .merge(layoutCommands.root())
             .merge(
                 new CellCards(platform, config, halls, renderer, reconciling, players, cellEdits)
                     .root())

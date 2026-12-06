@@ -35,15 +35,25 @@ public enum Operation {
    * {@code /hof stamp}: copies of a template placed and their cells written (questions 234). The
    * player is who stamped, if a player did; the season the one being played then, or 0.
    */
-  STAMP(JournalKind.STAMP_STARTED, JournalKind.STAMP_DONE);
+  STAMP(JournalKind.STAMP_STARTED, JournalKind.STAMP_DONE),
+  /**
+   * A cell's blocks laid out, cleared or put back (1.8.2): snapshotted, then changed. Rolled back
+   * from the snapshot if it didn't finish. The player is who asked, if a player did.
+   */
+  CELL_CLEAR(JournalKind.CELL_CLEAR_STARTED, JournalKind.CELL_CLEAR_DONE);
 
   /**
    * What tells two of this operation for the same player and season apart: a vault withdrawal's,
-   * museum change's, curation's or stamp's id, the start of each of its entries' payload, since a
-   * player makes many of them; empty for the rest, which run once per player and season.
+   * museum change's, curation's, stamp's or cell change's id, the start of each of its entries'
+   * payload, since a player makes many of them; empty for the rest, which run once per player and
+   * season.
    */
   public String instance(JournalEntry entry) {
-    return this == VAULT_WITHDRAW || this == MUSEUM || this == CURATE || this == STAMP
+    return this == VAULT_WITHDRAW
+            || this == MUSEUM
+            || this == CURATE
+            || this == STAMP
+            || this == CELL_CLEAR
         ? entry.payloadHash().split("/", 2)[0]
         : "";
   }
@@ -83,6 +93,7 @@ public enum Operation {
       case VAULT_WITHDRAW, VAULT_WITHDRAW_DONE -> Optional.of(VAULT_WITHDRAW);
       case MUSEUM_STARTED, MUSEUM_DONE -> Optional.of(MUSEUM);
       case STAMP_STARTED, STAMP_DONE -> Optional.of(STAMP);
+      case CELL_CLEAR_STARTED, CELL_CLEAR_DONE -> Optional.of(CELL_CLEAR);
       case EGG_DELIVERED, PET_TRAVELLED, GATE_SET, RESET_STARTED -> Optional.empty();
     };
   }

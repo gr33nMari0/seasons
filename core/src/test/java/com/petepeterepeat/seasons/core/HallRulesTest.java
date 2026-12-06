@@ -79,6 +79,11 @@ class HallRulesTest {
   @BeforeEach
   void setUp() throws IOException {
     writeGallery();
+    // These tests count strays and displays; the in-progress figure (1.8.2) is HallPolicyTest's.
+    Files.createDirectories(dir.resolve("plugins/Seasons"));
+    Files.writeString(
+        dir.resolve("plugins/Seasons/config.yml"),
+        "schema-version: 1\ncells: { inProgressFigure: none }\n");
     seasons =
         new Seasons(
             fake.platform(new Capabilities(EnumSet.allOf(Capability.class)), dir),

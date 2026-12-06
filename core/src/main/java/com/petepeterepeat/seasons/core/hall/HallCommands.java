@@ -1822,12 +1822,20 @@ public final class HallCommands {
     source.reply(messages().get(on ? "hof.show.on" : "hof.show.off"));
   }
 
+  /** Puts a cell back from its last layout or clear, for {@code /hof undo} (1.8.2). */
+  private java.util.function.BiConsumer<CommandSource, String> cellUndo = (source, cell) -> {};
+
+  public void bindCellUndo(java.util.function.BiConsumer<CommandSource, String> next) {
+    this.cellUndo = next;
+  }
+
   void undo(CommandSource source, Arguments arguments) {
     switch (hall.undo(source)) {
       case HallService.UndoResult.Nothing nothing ->
           source.reply(messages().get("hof.undo.nothing"));
       case HallService.UndoResult.Changed changed ->
           source.reply(messages().get("hof.undo.changed", "file", changed.file()));
+      case HallService.UndoResult.Cell cell -> cellUndo.accept(source, cell.cell());
       case HallService.UndoResult.Undone undone ->
           edits.saved(
               source,

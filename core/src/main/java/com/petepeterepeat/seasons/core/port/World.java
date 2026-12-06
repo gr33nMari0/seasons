@@ -86,6 +86,33 @@ public interface World {
   /** Plays a note block's note, as hitting it does; nothing if the block isn't one. */
   default void playNote(Position block) {}
 
+  /**
+   * What in a box would be lost by clearing it (1.8.2): each block holding items (a container's, a
+   * lectern's book, a jukebox's disc), and each entity but players and Seasons' own displays,
+   * described for a refusal, such as {@code minecraft:chest at 4 64 7}. Empty if there is nothing.
+   * The chunks must be loaded.
+   */
+  default List<String> keepsIn(Position min, Position max) {
+    return List.of();
+  }
+
+  /**
+   * The blocks of a box, both corners included, as a snapshot {@link #restore} puts back exactly:
+   * block states and block entities, never entities (1.8.2). The chunks must be loaded; server
+   * thread.
+   */
+  default byte[] capture(Position min, Position max) {
+    throw new UnsupportedOperationException("capture");
+  }
+
+  /**
+   * Puts a box's blocks back as {@link #capture} took them, from its minimum corner, nothing
+   * dropped. The chunks must be loaded; server thread.
+   */
+  default void restore(byte[] snapshot, Position min) {
+    throw new UnsupportedOperationException("restore");
+  }
+
   /** Loads (and generates if needed) the chunk holding a position without stalling the tick. */
   CompletableFuture<Void> loadChunk(Position position);
 }

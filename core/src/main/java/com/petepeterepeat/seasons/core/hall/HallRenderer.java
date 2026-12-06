@@ -107,7 +107,12 @@ public final class HallRenderer implements DisplayRenderer {
   /** Draws an owner's placeholder, if their cell shows one now (M11 plan, H2). */
   private CompletableFuture<Void> renderPlaceholder(
       PlayerId player, int season, Optional<Skin> skin) {
-    Optional<HallService.CellRef> ref = hall.cellOf(player, season).filter(hall::placeholderShown);
+    Optional<HallService.CellRef> owned = hall.cellOf(player, season);
+    Optional<HallService.CellRef> ref = owned.filter(hall::placeholderShown);
+    if (owned.isPresent() && ref.isEmpty()) {
+      // What it showed while the season was played (1.8.2) goes once it shows nothing.
+      clear(owned.get());
+    }
     if (ref.isEmpty() || ref.get().cell().bounds().isEmpty()) {
       return CompletableFuture.completedFuture(null);
     }
@@ -135,6 +140,11 @@ public final class HallRenderer implements DisplayRenderer {
     Messages messages = config.get().messages();
     String name = hall.nameOf(owner.get());
     String seasonText = Integer.toString(season);
+    boolean inProgress = hall.inProgressShown(ref);
+    // While the season is played, the skin they wear now if they are online; else the game looks
+    // it up from their profile.
+    Optional<Skin> wearing =
+        inProgress ? platform.players().skin(owner.get()).or(() -> skin) : skin;
     boolean stand =
         ref.gallery().renderer() == FigureRenderer.ARMOUR_STAND
             || !platform.capabilities().has(Capability.MANNEQUINS);
@@ -147,7 +157,7 @@ public final class HallRenderer implements DisplayRenderer {
                     new Figure(
                         HallService.standOn(anchor.at()),
                         messages.get("hof.figure-name", "name", name, "season", seasonText),
-                        skin,
+                        wearing,
                         List.of(),
                         tag(ref, season, DisplayTag.PLACEHOLDER),
                         stand ? Figure.Kind.ARMOUR_STAND : Figure.Kind.MANNEQUIN,
@@ -155,7 +165,9 @@ public final class HallRenderer implements DisplayRenderer {
                         owner))));
     Message plaque =
         messages.get(
-            ref.cell().placeholder() ? "hof.placeholder.kept" : "hof.placeholder.soon",
+            ref.cell().placeholder()
+                ? "hof.placeholder.kept"
+                : inProgress ? "hof.placeholder.in-progress" : "hof.placeholder.soon",
             "name",
             name,
             "season",
