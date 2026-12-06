@@ -145,6 +145,12 @@ public record SeasonsConfig(
               "true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one.")
           boolean placeholder,
       @Comment(
+              "What an owned cell shows while its season is played, before its owner is archived into it: skin (their figure in their skin, with no gear, and a plaque saying the season is in progress) or none (nothing until they are archived).")
+          InProgressFigure inProgressFigure,
+      @Comment(
+              "What a cell is brought up to just before it is dealt: auto (every anchor but the gate, placed from the cell's size and doorway, the figure in the middle facing the doorway), a template's name such as alcove (stamped when it fits the cell, else auto), or none (a cell without a figure anchor isn't dealt). A cell nobody has ever owned and with no anchors is cleared first; otherwise its blocks are kept and only missing anchors are added.")
+          String defaultLayout,
+      @Comment(
               "Who sees the ender chest sealed with an archive, view-only and as it was when it was archived, as an extra page of its cell's archive view: never, owner (and curators) or everyone. The items stay in the owner's vault.")
           ShowVault showVault,
       @Comment(
@@ -272,6 +278,7 @@ public record SeasonsConfig(
     /**
      * Where and when /hof works.
      *
+     * @param anywhere when everyone skips the checks but the rate limit (1.8.2)
      * @param requireBed whether /hof needs a bed near at all (questions 261)
      * @param bedDistance how near a bed a player must stand
      * @param anyBed any bed of any kind, or only their own respawn bed
@@ -284,6 +291,9 @@ public record SeasonsConfig(
      */
     @ConfigSerializable
     public record Entry(
+        @Comment(
+                "When everyone skips the checks below but rateLimit, as holders of seasons.hof.anywhere do: never, after-homecoming or always.")
+            Anywhere anywhere,
         @Comment("Whether /hof needs a bed near at all.") boolean requireBed,
         @Comment("How near a bed a player must stand, 0 to 16 blocks.") int bedDistance,
         @Comment("true: any bed of any kind. false: only their own respawn bed.") boolean anyBed,
@@ -631,6 +641,21 @@ public record SeasonsConfig(
     OWNER,
     /** Every visitor. */
     EVERYONE
+  }
+
+  /** What an owned cell shows while its season is played (1.8.2). */
+  public enum InProgressFigure {
+    /** The owner's figure in their skin, with no gear, and an "in progress" plaque. */
+    SKIN,
+    /** Nothing until the owner is archived. */
+    NONE
+  }
+
+  /** When everyone skips {@code /hof}'s entry checks (1.8.2). */
+  public enum Anywhere {
+    NEVER,
+    AFTER_HOMECOMING,
+    ALWAYS
   }
 
   /** What leaving the Hall's bounds does (questions 245). */
