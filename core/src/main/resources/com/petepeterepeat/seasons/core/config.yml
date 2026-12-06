@@ -83,6 +83,16 @@ cells:
   # their skin with no gear, saying they are arriving soon; their login archives them and draws the
   # real one.
   placeholder: true
+  # What an owned cell shows while its season is played, before its owner is archived into it: skin
+  # (their figure in their skin, with no gear, and a plaque saying the season is in progress) or
+  # none (nothing until they are archived). One of `skin`, `none`.
+  inProgressFigure: skin
+  # What a cell is brought up to just before it is dealt: auto (every anchor but the gate, placed
+  # from the cell's size and doorway, the figure in the middle facing the doorway), a template's
+  # name such as alcove (stamped when it fits the cell, else auto), or none (a cell without a figure
+  # anchor isn't dealt). A cell nobody has ever owned and with no anchors is cleared first;
+  # otherwise its blocks are kept and only missing anchors are added.
+  defaultLayout: auto
   # Who sees the ender chest sealed with an archive, view-only and as it was when it was archived,
   # as an extra page of its cell's archive view: never, owner (and curators) or everyone. The items
   # stay in the owner's vault. One of `never`, `owner`, `everyone`.
@@ -125,6 +135,9 @@ hof:
   # Where and when /hof works. Holders of seasons.hof.anywhere (ops by default) skip every check but
   # rateLimit.
   entry:
+    # When everyone skips the checks below but rateLimit, as holders of seasons.hof.anywhere do:
+    # never, after-homecoming or always. One of `never`, `after-homecoming`, `always`.
+    anywhere: after-homecoming
     # Whether /hof needs a bed near at all.
     requireBed: true
     # How near a bed a player must stand, 0 to 16 blocks.

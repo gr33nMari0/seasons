@@ -556,7 +556,7 @@ class HubTest {
             "Gallery season-3 doesn't touch the hub or a gallery joined to it: walking there is"
                 + " leaving the Hall.",
             "Gallery season-3 has no entry.",
-            "Cell season-3:c1 has no figure.",
+            "Cell season-3:c1 has no figure: it gets the default layout when it's dealt, unless cells.defaultLayout is none.",
             "Cell season-3:c3 is 5 × 6 × 6, where most of season-3's cells are 5 × 6 × 5.",
             "Link gone's block at 0, 70, 30 is air.",
             "season-2 (Season 2): 3 cells, 3 free.",

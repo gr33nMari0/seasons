@@ -854,6 +854,7 @@ public final class Zones implements ZoneGuard, Milestones {
     if (name == null) {
       announcer.broadcast("homecoming.countdown", "when", when);
       announcer.discord("homecoming.countdown-discord", "when", when);
+      beforeHomecoming.run();
     } else {
       announcer.broadcast("zone.countdown.started", "name", name, "when", when);
       announcer.discord("zone.countdown.started-discord", "name", name, "when", when);
@@ -1150,6 +1151,14 @@ public final class Zones implements ZoneGuard, Milestones {
     announcer.broadcast("homecoming.countdown", "when", when);
     announcer.discord("homecoming.countdown-discord", "when", when);
     announcer.admins(SeasonService.ADMIN_PERMISSION, "homecoming.skip-hint", "when", when);
+    beforeHomecoming.run();
+  }
+
+  /** Tells admins what will go wrong at Homecoming, as a countdown to it starts (1.8.2). */
+  private Runnable beforeHomecoming = () -> {};
+
+  public void bindBeforeHomecoming(Runnable next) {
+    this.beforeHomecoming = next;
   }
 
   // Text

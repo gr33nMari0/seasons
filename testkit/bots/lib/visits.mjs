@@ -19,10 +19,16 @@ export const middle = (at) => ({ x: at.x + 0.5, y: at.y, z: at.z + 0.5 })
  * Records Season 2, builds its gallery (x 20 to 38, z 20 to 30, entry at 21, 21) and the hub beside
  * it (x 8 to 19, with the Hall spawn at 18, 21: see lib/hub.mjs), and keeps the chunks around HOME
  * loaded. `sealed` sets hof.sealed: scenarios written before the hub keep the Hall sealed as it
- * was (always); null leaves the default. Resolves with the cells.
+ * was (always); null leaves the default. `anywhere` sets hof.entry.anywhere (never, so the entry
+ * checks apply as before 1.8.2); null leaves the default. Resolves with the cells.
  */
-export async function hallToVisit (ctx, admin, { cells = 2, sealed = 'always', hub = true } = {}) {
+export async function hallToVisit (ctx, admin, { cells = 2, sealed = 'always', hub = true, anywhere = 'never' } = {}) {
   await ctx.command(admin, '/season init 2', /^Recorded Season 2 /)
+  // /season init records a season after Homecoming, when everyone skips /hof's entry checks by
+  // default (1.8.2); scenarios of the checks keep them.
+  if (anywhere) {
+    await ctx.command(admin, `/season config set hof.entry.anywhere ${anywhere}`, /hof\.entry\.anywhere/)
+  }
   const built = await buildGallery(ctx, admin, { cells })
   if (hub) await markHub(ctx, admin)
   await ctx.command(admin, `/forceload add ${HOME.x - 40} ${HOME.z - 40} ${HOME.x + 40} ${HOME.z + 40}`, /^(Marked|No chunks were marked)/)

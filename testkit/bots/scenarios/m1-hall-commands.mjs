@@ -40,6 +40,8 @@ export default {
     await ctx.command(admin, '/hof cell info season-2:c9', /^Cell season-2:c9: free for Season 2; anchors: figure 1/)
     await ctx.command(admin, '/hof cell info season-2:c2', /^There is no cell season-2:c2\.$/)
 
+    // Without the default layout (1.8.2), a cell with no figure isn't handed out.
+    await ctx.command(admin, '/season config set cells.defaultLayout none', /cells\.defaultLayout/)
     await ctx.command(admin, '/season decorate open', /^The decorating window for Season 2 is open: 1 player has cells\.$/)
     const assigned = await owners(ctx, admin, 'season-2', [cells[0], { id: 'c9' }, { id: 'bare' }])
     assert(assigned.bare === null, `the bare cell isn't handed out: ${JSON.stringify(assigned)}`)

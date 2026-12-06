@@ -23,6 +23,7 @@ import com.petepeterepeat.seasons.core.port.ScheduledTask;
 import com.petepeterepeat.seasons.core.season.HumanTime;
 import com.petepeterepeat.seasons.core.season.Phase;
 import com.petepeterepeat.seasons.core.season.SeasonState;
+import com.petepeterepeat.seasons.core.season.Stage;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -145,6 +146,26 @@ public final class HallVisits {
     this.serverThread = platform.scheduler()::runGlobal;
   }
 
+  /**
+   * Whether a player skips the entry checks but the rate limit: holders of {@code
+   * seasons.hof.anywhere}, and everyone while {@code hof.entry.anywhere} applies (1.8.2). After
+   * Homecoming means the season's open stage, as the hub's exchange reads it.
+   */
+  boolean skipsChecks(PlayerId player) {
+    if (platform.permissions().has(player, PERMISSION_ANYWHERE)) {
+      return true;
+    }
+    return switch (config.get().config().hof().entry().anywhere()) {
+      case ALWAYS -> true;
+      case NEVER -> false;
+      case AFTER_HOMECOMING ->
+          state
+              .get()
+              .map(s -> s.phase() instanceof Phase.Active active && active.stage() == Stage.OPEN)
+              .orElse(false);
+    };
+  }
+
   /** Connects the season state, once the season service exists. */
   public void bind(Supplier<Optional<SeasonState>> state) {
     this.state = state;
@@ -251,7 +272,7 @@ public final class HallVisits {
       return;
     }
     // Admins skip every check but the rate limit (questions 262).
-    boolean anywhere = platform.permissions().has(player, PERMISSION_ANYWHERE);
+    boolean anywhere = skipsChecks(player);
     Instant visited = lastVisit.get(player);
     if (!anywhere
         && rules.cooldown().isPositive()
@@ -327,6 +348,7 @@ public final class HallVisits {
     SeasonsConfig.Hof.Entry rules = config.get().config().hof().entry();
     SeasonsConfig.Hof.Entry flying =
         new SeasonsConfig.Hof.Entry(
+            rules.anywhere(),
             false,
             rules.bedDistance(),
             rules.anyBed(),
@@ -341,7 +363,7 @@ public final class HallVisits {
       moveTo(player, destination, "hof.visit.arrived");
       return;
     }
-    boolean anywhere = platform.permissions().has(player, PERMISSION_ANYWHERE);
+    boolean anywhere = skipsChecks(player);
     Optional<EntryChecks.Failure> failed =
         EntryChecks.check(
             flying,

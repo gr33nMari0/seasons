@@ -58,6 +58,9 @@ class HallVisitsTest {
 
   @BeforeEach
   void setUp() throws IOException {
+    // writeGallery's config.yml sets hof.entry.anywhere: never, as the checks themselves are what
+    // these tests look at: everyone skips them after Homecoming by default (1.8.2), and /season
+    // init records a season in its open stage.
     writeGallery();
     start();
     run("/season init 2");
@@ -454,11 +457,30 @@ class HallVisitsTest {
   }
 
   @Test
+  void afterHomecomingEveryoneSkipsTheChecksButTheRateLimit() throws IOException {
+    Files.writeString(
+        dir.resolve("plugins/Seasons/config.yml"),
+        "schema-version: 1\nhof:\n  entry: { anywhere: after-homecoming }\n");
+    run("/season reload");
+    fake.blocks.clear();
+    fake.monsters.add(Position.of(OVERWORLD, 104, 64, 100));
+    hof(alex, "/hof");
+    assertThat(at(alex)).isEqualTo(ENTRY);
+  }
+
+  @Test
+  void withAnywhereNeverTheChecksApplyAfterHomecoming() throws IOException {
+    fake.blocks.clear();
+    hof(alex, "/hof");
+    assertThat(lastHeard(alex)).isEqualTo("You need to be within 3 blocks of a bed.");
+  }
+
+  @Test
   void withoutTheBedRuleOnlyTheOtherChecksApply() throws IOException {
     java.nio.file.Path config = dir.resolve("plugins/Seasons/config.yml");
     java.nio.file.Files.createDirectories(config.getParent());
     java.nio.file.Files.writeString(
-        config, "schema-version: 1\nhof:\n  entry: { requireBed: false }\n");
+        config, "schema-version: 1\nhof:\n  entry: { anywhere: never, requireBed: false }\n");
     run("/season reload");
     fake.blocks.clear();
     fake.monsters.add(Position.of(OVERWORLD, 104, 64, 100));
@@ -591,7 +613,7 @@ class HallVisitsTest {
     Files.createDirectories(dir.resolve("plugins/Seasons"));
     Files.writeString(
         dir.resolve("plugins/Seasons/config.yml"),
-        "schema-version: 1\nhof:\n  sealed: always\ncells:\n  moveOut: true\n");
+        "schema-version: 1\nhof:\n  sealed: always\n  entry: { anywhere: never }\ncells:\n  moveOut: true\n");
     Files.writeString(
         galleries.resolve("season-2.yml"),
         """

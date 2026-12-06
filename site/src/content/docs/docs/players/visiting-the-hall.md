@@ -15,7 +15,7 @@ At the end of every season, everything you carry goes on display in your own cel
 - **By a link:** click a Hall link (a sign, a button, floating text) wherever your server has put one. Links skip the bed.
 - `/hof <season>` goes to that season's gallery; `/hof <player>` to a player's cell.
 
-If `/hof` is refused, the message says why: a monster nearby, recent damage, falling, standing in lava, or no bed near.
+If `/hof` is refused, the message says why: a monster nearby, recent damage, falling, standing in lava, or no bed near. After Homecoming, on most servers, `/hof` works from anywhere: no bed and none of those checks, only a few seconds between tries.
 
 ## Looking around
 

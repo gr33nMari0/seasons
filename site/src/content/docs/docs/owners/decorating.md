@@ -1,6 +1,6 @@
 ---
 title: Decorating and cells
-description: When the decorating window opens, who gets which cell, ranking cells by the leaderboard, and what owners can do in their cell until it locks.
+description: When the decorating window opens, who gets which cell, cells laid out for you, checking and fixing a deal, and what owners can do in their cell until it locks.
 art: house
 audience: owners
 sidebar:
@@ -45,7 +45,7 @@ When the window opens, everyone online hears it in chat and on Discord, and each
 | `manual` | Admins assign every cell with `/hof cell assign <cell> <player>`. |
 
 - Any play time earns a cell (`cells.minPlaytime`, default 0).
-- Anyone who first plays while the window is open gets a free cell at their next login: in a `ranked` gallery, the free one nearest the hub.
+- Anyone who first plays while the window is open gets a free cell at their next login: in a `ranked` gallery, the free one nearest the hub. In a `ranked` gallery, someone who was already waiting when the window opened (because no cell was free then) gets one with the next deal, by rank, rather than as they come by.
 - `/hof cell assign` before the window opens keeps those cells out of the draw.
 - Two players swap cells by agreement: both run `/hof swap <player>` within 60 seconds.
 - With no free cell left, a player is archived without displays and admins are alerted.
@@ -64,9 +64,82 @@ cells:
 
 Ranking reads every player's statistics, so the cells go out a moment after the window opens. Admins who open it by hand are told so.
 
+## Cells laid out for you
+
+You don't have to place a figure in every cell before the window opens. Just before cells are dealt, Seasons brings each free cell that has no figure up to the **default layout**. A cell with a figure is dealt as you built it; `/hof cell layout` adds what it lacks.
+
+```yaml
+cells:
+  defaultLayout: auto
+```
+
+- **A cell nobody has ever owned, with no anchors,** is cleared (everything inside its bounds; the floor, walls and roof are outside them and stay) and laid out from scratch.
+- **Any other cell** keeps its blocks and its anchors, and only gets the anchors it is missing.
+- `auto` places every anchor but the gate, worked out from the cell's size and which side its doorway is on:
+  - the **figure** in the middle, two-thirds of the way back, facing the doorway;
+  - the **plaque** behind it on the same line, above its head when the cell is tall enough, so you read it from the doorway;
+  - a barrel for the **archive** and a pedestal for a **trophy**, one either side of the figure;
+  - the **entry** just inside the doorway, with a clear path to everything.
+- Set `defaultLayout` to a template's name, such as `alcove`, to stamp that template instead. It's used only when the template is exactly the size of the cell's inside; any other cell gets `auto`, and you're told which.
+- `none` turns it off: a cell without a figure anchor isn't dealt.
+
+A cell that holds anything clearing would lose (a chest with items in it, an item frame, an armour stand) is never cleared. It isn't dealt, and admins are told which cell and what is in it. A cell under 3 × 3 × 3 inside is too small to lay out.
+
+Lay cells out yourself, ahead of time, with:
+
+```text
+/hof cell layout season-3 --dry-run
+/hof cell layout season-3
+/hof cell layout confirm
+```
+
+Name one cell (`season-3:c4`) or a gallery for all its free cells. The cells and where each anchor goes are shown as outlines until you confirm, or drop them with `/hof cell layout cancel`.
+
+### Clearing a cell, and putting it back
+
+```text
+/hof cell clear season-3:c4
+/hof cell clear undo season-3:c4
+```
+
+`clear` empties a cell's inside and takes its anchors off (add `--keep-anchors` to keep them). It asks for `--owned` before clearing a cell someone owns. Every clear and every layout, including the ones a deal makes by itself, is saved first, so `/hof cell clear undo` (or `/hof undo` right after) puts the cell back block for block. If something in the cell changed since, add `--force` to put it back anyway.
+
+## The figure while the season is played
+
+From the moment a cell is dealt, everyone sees its owner's figure in their skin, with a plaque saying the season is in progress and that the cell is finished when the season ends and their things are archived. It moves with the figure's anchor as the owner arranges it with `/hof kit`. At the end the archive takes its place in the same cell.
+
+```yaml
+cells:
+  inProgressFigure: skin   # or none, to show nothing until owners are archived
+```
+
+## Checking and fixing a deal
+
+`/season decorate status` shows whether the window is open, how cells go out, how many are owned and free, who earned a cell and has none, and anything that will go wrong, each with a click to the command that fixes it.
+
+| Command | Does |
+| --- | --- |
+| `/season decorate deal` | Deal a cell now to everyone who earned one and has none, laying cells out first, exactly as the window's opening does |
+| `/season decorate undeal` | Take back the last deal's cells that nobody has touched since; `--all` for every cell Seasons dealt |
+| `/season decorate redeal` | Take back every untouched cell, then deal them all again in order, such as after adding cells nearer the hub |
+| `/hof cell assign <cell> <player>` | Give one cell to one player |
+| `/hof gallery render <gallery>` | Draw every owned cell of a gallery again |
+
+Each takes `--dry-run` to see what it would do. A cell you assigned by hand, and a cell its owner has built in, are never taken back. After an undeal, nobody online is handed a cell by themselves until you deal again. The window must be open; if it opened before you fixed things, open it again with `/season decorate open` and it offers to deal.
+
+For example, if decorating opened before your cells were ready:
+
+```text
+/season decorate status
+/hof cell layout season-3
+/hof cell layout confirm
+/season decorate deal --dry-run
+/season decorate deal
+```
+
 ## Make sure there are cells enough
 
-`/season status` warns while more players have played the season than there are free cells, and so does `/season end --dry-run`. Add cells to the gallery (see [The Hall of Fame](/docs/owners/the-hall/)) before the window opens. If someone is left without a cell when it opens, admins are told how many; they get a cell at their next login once there is one, or by `/hof cell assign`.
+`/season status` warns while more players have played the season than there are free cells, and so does `/season end --dry-run`. Both also say which cells will be laid out, and which can't be dealt and why. Add cells to the gallery (see [The Hall of Fame](/docs/owners/the-hall/)) before the window opens. If someone is left without a cell when it opens, admins are told how many; they get a cell at their next login once there is one, or by `/hof cell assign`.
 
 ## Decorating
 

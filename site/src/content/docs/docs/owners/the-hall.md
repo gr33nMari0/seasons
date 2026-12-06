@@ -58,7 +58,7 @@ Mistakes are fixed in place: `/hof cell swap`, `move`, `rename`, `redefine` and 
 
 ## Who gets which cell
 
-Cells are handed out when the decorating window opens: at random, ranked by the leaderboard with the best nearest the hub, claimed by players, in the order they were tagged, or by hand. See [Decorating and cells](/docs/owners/decorating/#who-gets-which-cell).
+Cells are handed out when the decorating window opens: at random, ranked by the leaderboard with the best nearest the hub, claimed by players, in the order they were tagged, or by hand. A cell needs only its bounds: just before it is dealt, Seasons gives it every anchor it lacks with the default layout, and clears it first if nobody has ever owned it. See [Decorating and cells](/docs/owners/decorating/#who-gets-which-cell) and [Cells laid out for you](/docs/owners/decorating/#cells-laid-out-for-you).
 
 ## Getting into cells
 
@@ -171,6 +171,9 @@ If your server already has a hand-built Hall of Fame, you can keep it exactly as
 | `/hof cell move <cell> <dx dy dz>` | Move a cell and its anchors |
 | `/hof cell swap <cell> <other>` | Swap two cells' places, keeping ids and owners |
 | `/hof cell unassign <cell> [season]` | Free a cell |
+| `/hof cell layout <cell or gallery>` | Give a cell, or every free cell of a gallery, the default layout, shown first; `confirm` or `cancel` |
+| `/hof cell clear <cell>` | Clear a cell's inside to air; `/hof cell clear undo <cell>` puts it back |
+| `/hof gallery render <gallery>` | Draw every owned cell of a gallery again |
 | `/hof cell remove <cell>` | Remove a cell with no owner |
 | `/hof cell row cancel` | Drop a row you previewed |
 | `/hof cell shrink <cell> [n] [--all]` | Move a cell's walls out of its bounds; `confirm` writes it, `cancel` drops it |

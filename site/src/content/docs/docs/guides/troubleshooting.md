@@ -21,7 +21,11 @@ To make a link wait for Homecoming whatever covers its destination: `/hof link w
 
 ## "/hof" is refused
 
-The message says which check failed. Defaults: within 3 blocks of any bed, no monsters near, no damage in the last 10 seconds, on the ground, not in lava, fire or powder snow, at most one try every 5 seconds. Each is a setting under `hof.entry`. A link to the Hall skips the bed check.
+The message says which check failed. Defaults: within 3 blocks of any bed, no monsters near, no damage in the last 10 seconds, on the ground, not in lava, fire or powder snow, at most one try every 5 seconds. Each is a setting under `hof.entry`. A link to the Hall skips the bed check. After Homecoming everyone skips them all but the last (`hof.entry.anywhere: after-homecoming`); `never` keeps them, `always` drops them all season.
+
+## Decorating opened, but nobody got a cell
+
+Run `/season decorate status`. It names what stopped the deal: no gallery for the season, too few cells, cells too small to lay out, cells with items in them, or `cells.defaultLayout: none` with cells that have no figure. Fix that, then `/season decorate deal`. See [Checking and fixing a deal](/docs/owners/decorating/#checking-and-fixing-a-deal).
 
 ## Standing on a button or sign doesn't take the link
 

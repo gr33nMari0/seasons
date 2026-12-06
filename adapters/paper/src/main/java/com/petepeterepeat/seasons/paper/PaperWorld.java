@@ -50,6 +50,134 @@ final class PaperWorld implements World {
   }
 
   @Override
+  public List<String> keepsIn(Position min, Position max) {
+    org.bukkit.World world = world(min.dimension());
+    List<String> found = new java.util.ArrayList<>();
+    for (int cx = min.blockX() >> 4; cx <= max.blockX() >> 4; cx++) {
+      for (int cz = min.blockZ() >> 4; cz <= max.blockZ() >> 4; cz++) {
+        for (org.bukkit.block.BlockState state : world.getChunkAt(cx, cz).getTileEntities()) {
+          if (inside(state.getX(), state.getY(), state.getZ(), min, max) && holdsItems(state)) {
+            found.add(
+                state.getType().getKey()
+                    + " at "
+                    + state.getX()
+                    + " "
+                    + state.getY()
+                    + " "
+                    + state.getZ());
+          }
+        }
+      }
+    }
+    org.bukkit.util.BoundingBox box =
+        new org.bukkit.util.BoundingBox(
+            min.blockX(),
+            min.blockY(),
+            min.blockZ(),
+            max.blockX() + 1,
+            max.blockY() + 1,
+            max.blockZ() + 1);
+    for (org.bukkit.entity.Entity entity : world.getNearbyEntities(box)) {
+      if (entity instanceof org.bukkit.entity.Player || seasons(entity)) {
+        continue;
+      }
+      Location at = entity.getLocation();
+      found.add(
+          entity.getType().getKey()
+              + " at "
+              + at.getBlockX()
+              + " "
+              + at.getBlockY()
+              + " "
+              + at.getBlockZ());
+    }
+    return found;
+  }
+
+  private static boolean inside(int x, int y, int z, Position min, Position max) {
+    return x >= min.blockX()
+        && x <= max.blockX()
+        && y >= min.blockY()
+        && y <= max.blockY()
+        && z >= min.blockZ()
+        && z <= max.blockZ();
+  }
+
+  /** Whether a block keeps items of its own: a container's, a lectern's book, a jukebox's disc. */
+  private static boolean holdsItems(org.bukkit.block.BlockState state) {
+    if (state instanceof org.bukkit.block.Jukebox jukebox) {
+      return jukebox.hasRecord();
+    }
+    if (state instanceof org.bukkit.block.Campfire campfire) {
+      for (int slot = 0; slot < campfire.getSize(); slot++) {
+        ItemStack item = campfire.getItem(slot);
+        if (item != null && !item.isEmpty()) {
+          return true;
+        }
+      }
+      return false;
+    }
+    if (state instanceof org.bukkit.block.BrushableBlock brushable) {
+      return !brushable.getItem().isEmpty();
+    }
+    if (state instanceof org.bukkit.inventory.BlockInventoryHolder holder) {
+      return !holder.getInventory().isEmpty();
+    }
+    return false;
+  }
+
+  /** Whether an entity is one Seasons made and keeps: a display, an outline, a marked pet. */
+  private static boolean seasons(org.bukkit.entity.Entity entity) {
+    return entity.getPersistentDataContainer().getKeys().stream()
+        .anyMatch(key -> key.getNamespace().equals(SEASONS_NAMESPACE));
+  }
+
+  /** The namespace of every key Seasons marks its own entities with: the plugin's name. */
+  private static final String SEASONS_NAMESPACE = "seasons";
+
+  @Override
+  public byte[] capture(Position min, Position max) {
+    org.bukkit.structure.StructureManager structures = org.bukkit.Bukkit.getStructureManager();
+    org.bukkit.structure.Structure structure = structures.createStructure();
+    structure.fill(
+        PaperPositions.toLocation(
+            Position.of(min.dimension(), min.blockX(), min.blockY(), min.blockZ())),
+        new org.bukkit.util.BlockVector(
+            max.blockX() - min.blockX() + 1,
+            max.blockY() - min.blockY() + 1,
+            max.blockZ() - min.blockZ() + 1),
+        false);
+    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+    try {
+      structures.saveStructure(out, structure);
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    return out.toByteArray();
+  }
+
+  @Override
+  public void restore(byte[] snapshot, Position min) {
+    org.bukkit.structure.Structure structure;
+    try {
+      structure =
+          org.bukkit.Bukkit.getStructureManager()
+              .loadStructure(new java.io.ByteArrayInputStream(snapshot));
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    structure.place(
+        PaperPositions.toLocation(
+            Position.of(min.dimension(), min.blockX(), min.blockY(), min.blockZ())),
+        false,
+        org.bukkit.block.structure.StructureRotation.NONE,
+        org.bukkit.block.structure.Mirror.NONE,
+        0,
+        1.0f,
+        new java.util.Random());
+  }
+
+  @Override
   public void playNote(Position block) {
     Location at = PaperPositions.toLocation(block);
     if (at.getBlock().getBlockData() instanceof NoteBlock note) {

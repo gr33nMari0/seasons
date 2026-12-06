@@ -63,6 +63,8 @@ class UsageChartsTest {
             cells.moveOut(),
             cells.protectShell(),
             cells.placeholder(),
+            cells.inProgressFigure(),
+            cells.defaultLayout(),
             cells.showVault(),
             cells.requiredAnchors(),
             cells.kitItem());

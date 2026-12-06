@@ -22,7 +22,9 @@ import com.petepeterepeat.seasons.core.config.ConfigLoader;
 import com.petepeterepeat.seasons.core.config.ConfigProblem;
 import com.petepeterepeat.seasons.core.config.ConfigSnapshot;
 import com.petepeterepeat.seasons.core.config.SeasonFile;
+import com.petepeterepeat.seasons.core.config.SeasonsConfig;
 import com.petepeterepeat.seasons.core.config.ZonedTimes;
+import com.petepeterepeat.seasons.core.hall.Dealer;
 import com.petepeterepeat.seasons.core.hall.HallService;
 import com.petepeterepeat.seasons.core.hall.Museum;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
@@ -72,6 +74,7 @@ import org.slf4j.Logger;
 /** The {@code /season} command tree and what each command does. */
 final class SeasonCommands {
   private static final String DRY_RUN = "--dry-run";
+  private static final String ALL = "--all";
   private static final String NOW = "--now";
   private static final String FORCE = "--force";
   private static final String RESTART = "--restart";
@@ -112,7 +115,8 @@ final class SeasonCommands {
       Roster roster,
       com.petepeterepeat.seasons.core.dragon.Dragon dragon,
       com.petepeterepeat.seasons.core.zone.Zones zones,
-      com.petepeterepeat.seasons.core.hall.Museum museum) {}
+      com.petepeterepeat.seasons.core.hall.Museum museum,
+      com.petepeterepeat.seasons.core.hall.Dealer dealer) {}
 
   SeasonCommands(
       Platform platform,
@@ -266,7 +270,26 @@ final class SeasonCommands {
             CommandNode.literal("decorate")
                 .permission(PERMISSION_ADMIN_SEASON)
                 .then(CommandNode.literal("open").executes(this::decorateOpen))
-                .then(CommandNode.literal("close").executes(this::decorateClose)))
+                .then(CommandNode.literal("close").executes(this::decorateClose))
+                .then(CommandNode.literal("status").executes(this::decorateStatus))
+                .then(
+                    CommandNode.literal("deal")
+                        .executes(this::decorateDeal)
+                        .then(
+                            CommandNode.argument("options", ArgumentType.greedy())
+                                .executes(this::decorateDeal)))
+                .then(
+                    CommandNode.literal("redeal")
+                        .executes(this::decorateRedeal)
+                        .then(
+                            CommandNode.argument("options", ArgumentType.greedy())
+                                .executes(this::decorateRedeal)))
+                .then(
+                    CommandNode.literal("undeal")
+                        .executes(this::decorateUndeal)
+                        .then(
+                            CommandNode.argument("options", ArgumentType.greedy())
+                                .executes(this::decorateUndeal))))
         .then(
             CommandNode.literal("cancel")
                 .permission(PERMISSION_ADMIN_SEASON)
@@ -316,6 +339,14 @@ final class SeasonCommands {
       int shortOf = services.hall().cellsShort(state.get().season());
       if (shortOf > 0 && !state.get().decorating().open()) {
         source.reply(messages.get("status.cells-short", "count", Integer.toString(shortOf)));
+      }
+      for (Map.Entry<String, List<String>> problem : services.dealer().problems()) {
+        if (!problem.getKey().equals("short")) {
+          source.reply(
+              messages.get(
+                  "decorate.problem." + problem.getKey(),
+                  problem.getValue().toArray(String[]::new)));
+        }
       }
       services
           .zones()
@@ -646,8 +677,237 @@ final class SeasonCommands {
       case HallService.OpenResult.Ranking ranking ->
           source.reply(
               messages().get("decorate.opened-ranking", "season", season(), "by", ranking.by()));
-      case HallService.OpenResult.Refused refused ->
-          source.reply(messages().get(refused.messageKey(), "season", season()));
+      case HallService.OpenResult.Dealing dealing ->
+          source.reply(messages().get("decorate.opened-dealing", "season", season()));
+      case HallService.OpenResult.Refused refused -> {
+        source.reply(messages().get(refused.messageKey(), "season", season()));
+        if (refused.messageKey().equals("decorate.already-open")) {
+          offerDeal(source);
+        }
+      }
+    }
+  }
+
+  /** Offers a deal when anyone is waiting for a cell and the window is open (1.8.2). */
+  private void offerDeal(CommandSource source) {
+    services
+        .dealer()
+        .status()
+        .filter(s -> s.open() && !s.waiting().isEmpty() && !s.dealing())
+        .ifPresent(s ->
+            source.reply(
+                messages()
+                    .get(
+                        "decorate.deal-offer",
+                        "since",
+                        s.openedAt()
+                            .map(at -> HumanTime.time(at.atZone(ZoneId.systemDefault())))
+                            .orElse("?"),
+                        "count",
+                        Integer.toString(s.waiting().size()))));
+  }
+
+  /** {@code /season decorate status} (1.8.2). */
+  void decorateStatus(CommandSource source, Arguments arguments) {
+    Messages messages = messages();
+    Optional<Dealer.Status> found = services.dealer().status();
+    if (found.isEmpty()) {
+      source.reply(messages.get("decorate.refused", "season", season()));
+      return;
+    }
+    Dealer.Status s = found.get();
+    String season = Integer.toString(s.season());
+    source.reply(messages.get("decorate.status.header", "season", season));
+    if (s.open()) {
+      source.reply(
+          messages.get(
+              "decorate.status.open",
+              "since",
+              s.openedAt()
+                  .map(at -> HumanTime.time(at.atZone(ZoneId.systemDefault())))
+                  .orElse("?")));
+    } else {
+      source.reply(
+          messages.get(
+              "decorate.status.shut",
+              "how",
+              messages.text("decorate.opens." + dashed(s.opens().name()))));
+    }
+    String assignment = dashed(s.assignment().name());
+    source.reply(
+        messages.get(
+            s.assignment() == SeasonsConfig.CellAssignment.RANKED
+                ? "decorate.status.cells-ranked"
+                : "decorate.status.cells",
+            "assignment",
+            assignment,
+            "by",
+            s.rankBy(),
+            "owned",
+            Integer.toString(s.owned()),
+            "free",
+            Integer.toString(s.free())));
+    if (s.toLayOut() > 0) {
+      source.reply(
+          messages.get("decorate.status.lay-out", "count", Integer.toString(s.toLayOut())));
+    }
+    if (s.tooSmall() > 0) {
+      source.reply(
+          messages.get("decorate.status.too-small", "count", Integer.toString(s.tooSmall())));
+    }
+    if (s.dealing()) {
+      source.reply(messages.get("decorate.status.dealing"));
+    }
+    if (s.dealtByItself() > 0) {
+      source.reply(
+          messages.get("decorate.status.dealt", "count", Integer.toString(s.dealtByItself())));
+    }
+    if (s.waiting().isEmpty()) {
+      source.reply(messages.get("decorate.status.all-placed"));
+    } else {
+      source.reply(
+          messages.get(
+              s.open() ? "decorate.status.waiting" : "decorate.status.waiting-shut",
+              "count",
+              Integer.toString(s.waiting().size()),
+              "names",
+              String.join(", ", s.waiting())));
+    }
+    for (Map.Entry<String, List<String>> problem : services.dealer().problems()) {
+      if (!problem.getKey().equals("will-lay-out")) {
+        source.reply(
+            messages.get(
+                "decorate.problem." + problem.getKey(), problem.getValue().toArray(String[]::new)));
+      }
+    }
+  }
+
+  private static String dashed(String constant) {
+    return constant.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+  }
+
+  /** The flags of a decorate command, or empty having said which one isn't known. */
+  private Optional<Flags.Parsed.Ok> decorateFlags(
+      CommandSource source, Arguments arguments, Set<String> known) {
+    Flags.Parsed parsed = Flags.parse(arguments.optionalString("options"), known);
+    if (parsed instanceof Flags.Parsed.Unknown unknown) {
+      source.reply(messages().get("decorate.unknown-flag", "flag", unknown.word()));
+      return Optional.empty();
+    }
+    return Optional.of((Flags.Parsed.Ok) parsed);
+  }
+
+  /** {@code /season decorate deal [--dry-run]} (1.8.2). */
+  void decorateDeal(CommandSource source, Arguments arguments) {
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN));
+    if (flags.isEmpty()) {
+      return;
+    }
+    boolean dryRun = flags.get().has(DRY_RUN);
+    if (!dryRun
+        && services.dealer().needsPreparing(seasons.state().map(SeasonState::season).orElse(0))) {
+      source.reply(messages().get("decorate.deal.laying-out"));
+    }
+    var _ =
+        services
+            .dealer()
+            .deal(actor(source), dryRun)
+            .thenAcceptAsync(outcome -> replyDeal(source, outcome), serverThread());
+  }
+
+  /** {@code /season decorate undeal [--all] [--dry-run]} (1.8.2). */
+  void decorateUndeal(CommandSource source, Arguments arguments) {
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN, ALL));
+    if (flags.isEmpty()) {
+      return;
+    }
+    var _ =
+        services
+            .dealer()
+            .undeal(actor(source), flags.get().has(ALL), flags.get().has(DRY_RUN))
+            .thenAcceptAsync(outcome -> replyDeal(source, outcome), serverThread());
+  }
+
+  /** {@code /season decorate redeal [--dry-run]} (1.8.2). */
+  void decorateRedeal(CommandSource source, Arguments arguments) {
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN));
+    if (flags.isEmpty()) {
+      return;
+    }
+    boolean dryRun = flags.get().has(DRY_RUN);
+    var _ =
+        services
+            .dealer()
+            .redeal(actor(source), dryRun)
+            .thenAcceptAsync(
+                outcomes -> {
+                  outcomes.forEach(outcome -> replyDeal(source, outcome));
+                  if (dryRun && !(outcomes.getFirst() instanceof Dealer.Outcome.Refused)) {
+                    source.reply(messages().get("decorate.redeal.then"));
+                  }
+                },
+                serverThread());
+  }
+
+  private java.util.concurrent.Executor serverThread() {
+    return platform.scheduler()::runGlobal;
+  }
+
+  private void replyDeal(CommandSource source, Dealer.Outcome outcome) {
+    Messages messages = messages();
+    switch (outcome) {
+      case Dealer.Outcome.Refused refused ->
+          source.reply(messages.get("decorate." + refused.key(), "season", season()));
+      case Dealer.Outcome.Dealt dealt -> {
+        if (dealt.cells().isEmpty()) {
+          source.reply(messages.get("decorate.deal.none"));
+          return;
+        }
+        source.reply(
+            messages.get(
+                dealt.dryRun() ? "decorate.deal.would" : "decorate.deal.done",
+                "count",
+                Integer.toString(dealt.cells().size())));
+        for (Map.Entry<PlayerId, HallService.CellRef> each : dealt.cells()) {
+          source.reply(
+              messages.get(
+                  "decorate.deal.line",
+                  "name",
+                  services.hall().nameOf(each.getKey()),
+                  "cell",
+                  each.getValue().key()));
+        }
+        if (dealt.dryRun()
+            && services.hall().assignment(seasons.state().map(SeasonState::season).orElse(0))
+                == SeasonsConfig.CellAssignment.RANDOM) {
+          source.reply(messages.get("decorate.deal.random"));
+        }
+      }
+      case Dealer.Outcome.TakenBack back -> {
+        source.reply(
+            messages.get(
+                back.dryRun() ? "decorate.undeal.would" : "decorate.undeal.done",
+                "count",
+                Integer.toString(back.taken().size())));
+        for (Dealer.Dealt d : back.taken()) {
+          source.reply(
+              messages.get(
+                  "decorate.undeal.line",
+                  "cell",
+                  d.cell(),
+                  "name",
+                  services.hall().nameOf(d.player())));
+        }
+        back.kept()
+            .forEach((cell, why) ->
+                source.reply(
+                    messages.get(
+                        "decorate.undeal.kept",
+                        "cell",
+                        cell,
+                        "why",
+                        messages.text("decorate.kept." + why))));
+      }
     }
   }
 
@@ -1238,6 +1498,15 @@ final class SeasonCommands {
                       for (String warning : result.warnings()) {
                         source.reply(messages().get("config.warning", "warning", warning));
                       }
+                      for (Map.Entry<String, List<String>> problem : services.dealer().problems()) {
+                        if (!problem.getKey().equals("will-lay-out")) {
+                          source.reply(
+                              messages()
+                                  .get(
+                                      "decorate.problem." + problem.getKey(),
+                                      problem.getValue().toArray(String[]::new)));
+                        }
+                      }
                     }));
   }
 
@@ -1347,8 +1616,15 @@ final class SeasonCommands {
   /** How many cells are left for the players who earned one and have none. */
   private void hallDryRun(CommandSource source, Messages messages) {
     int current = seasons.state().map(SeasonState::season).orElse(0);
-    int free = services.hall().freeCells(current).size();
+    int free = services.hall().dealable(current, services.hall().layoutOn()).size();
     int without = services.hall().withoutCell(current).size();
+    for (Map.Entry<String, List<String>> problem : services.dealer().problems()) {
+      if (!problem.getKey().equals("short")) {
+        source.reply(
+            messages.get(
+                "decorate.problem." + problem.getKey(), problem.getValue().toArray(String[]::new)));
+      }
+    }
     if (free >= without) {
       source.reply(
           messages.get(

@@ -63,6 +63,8 @@ Hall of Fame cells: who gets one, and how visitors get in.
 | `cells.moveOut` | `false` | false: nobody is ever moved out of a cell; a shutting gate waits until the cell is empty, and a bounds cell only refuses entry at its edge. true: they are moved to the gallery's entry. |
 | `cells.protectShell` | `true` | true: where a cell's bounds take in its walls, floor or roof (selected from outside rather than inside), its owner can't break them while decorating; only builders can. |
 | `cells.placeholder` | `true` | true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one. |
+| `cells.inProgressFigure` | `skin` | What an owned cell shows while its season is played, before its owner is archived into it: skin (their figure in their skin, with no gear, and a plaque saying the season is in progress) or none (nothing until they are archived). One of `skin`, `none`. |
+| `cells.defaultLayout` | `auto` | What a cell is brought up to just before it is dealt: auto (every anchor but the gate, placed from the cell's size and doorway, the figure in the middle facing the doorway), a template's name such as alcove (stamped when it fits the cell, else auto), or none (a cell without a figure anchor isn't dealt). A cell nobody has ever owned and with no anchors is cleared first; otherwise its blocks are kept and only missing anchors are added. |
 | `cells.showVault` | `never` | Who sees the ender chest sealed with an archive, view-only and as it was when it was archived, as an extra page of its cell's archive view: never, owner (and curators) or everyone. The items stay in the owner's vault. One of `never`, `owner`, `everyone`. |
 | `cells.requiredAnchors` | `[figure, archive, plaque, entry]` | What every cell should have before it locks: figure, archive, plaque or entry. Owners are reminded of what's missing (/hof kit places it), and a trophy anchor too once they have an award or a first. Anything in the cell already, from a template or placed by an admin, counts. |
 | `cells.kitItem` | `brush` | The item /hof kit gives owners while they decorate, taken back when they leave their cell. |
@@ -102,6 +104,7 @@ Visiting the Hall of Fame with /hof.
 | Key | Default | Description |
 | --- | --- | --- |
 | `hof.entry` | | Where and when /hof works. Holders of seasons.hof.anywhere (ops by default) skip every check but rateLimit. |
+| `hof.entry.anywhere` | `after-homecoming` | When everyone skips the checks below but rateLimit, as holders of seasons.hof.anywhere do: never, after-homecoming or always. One of `never`, `after-homecoming`, `always`. |
 | `hof.entry.requireBed` | `true` | Whether /hof needs a bed near at all. |
 | `hof.entry.bedDistance` | `3` | How near a bed a player must stand, 0 to 16 blocks. |
 | `hof.entry.anyBed` | `true` | true: any bed of any kind. false: only their own respawn bed. |

@@ -4,6 +4,25 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-06
+
+### Fixed
+
+- Cells with bounds but no figure anchor were never dealt, so when decorating opened, by itself at Homecoming or by hand, nobody got a cell and nothing had warned beforehand. Just before cells are dealt, each one without a figure is now brought up to the default layout (`cells.defaultLayout: auto`): a cell nobody has ever owned, with no anchors, is cleared and laid out with every anchor but the gate, the figure in the middle facing the doorway, the plaque behind and above it, an archive and a trophy either side and the entry inside the doorway; any other keeps its blocks and anchors and gains only those it lacks. Cells with a figure are dealt as they were built, and `/hof cell layout` adds what they lack. A template's name stamps that template where it fits, and `none` keeps the old rule. A cell holding anything clearing would lose is left alone, and admins are told. Every change to a cell is journalled after a snapshot, rolled back if a crash cuts it short, and can be undone.
+- In a ranked gallery, players already waiting when decorating opened were handed cells as they came by once cells became free, not by rank. They are now dealt by rank with the next deal.
+
+### Added
+
+- `/season decorate status`: the window, how cells go out, who has none, and what will go wrong, with a click to each fix. `/season status`, `/season reload`, `/hof hall check`, `/season end --dry-run` and the start of Homecoming's countdown warn too.
+- `/season decorate deal`, `undeal [--all]` and `redeal`, each with `--dry-run`: deal now, take back cells nobody has touched since they were dealt, and deal them again in order. Opening the window again offers a deal when anyone is waiting.
+- `/hof cell layout <cell|gallery>` (shown first, then `confirm`), `/hof cell clear <cell>` and `/hof cell clear undo [cell]`, also through `/hof undo`, and `/hof gallery render <gallery>`.
+- While a season is played, an owned cell shows its owner's figure in their skin with a plaque saying the season is in progress (`cells.inProgressFigure: skin`; `none` turns it off).
+- `hof.entry.anywhere` (`never`, `after-homecoming` or `always`): when everyone skips `/hof`'s entry checks but the rate limit.
+
+### Changed
+
+- After Homecoming, `/hof` works from anywhere by default (`hof.entry.anywhere: after-homecoming`). Set it to `never` to keep the checks.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed

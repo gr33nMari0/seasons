@@ -40,8 +40,9 @@ Do this while the season is in its Frontier stage, before Homecoming.
      opens: homecoming
    ```
 
-   Then `/season reload`. See [Decorating and cells](/docs/owners/decorating/). `/season status` warns if there aren't cells enough.
-6. **Test the lock:** walk into the end portal yourself. Ops don't bypass zones; only `seasons.zone.bypass` does.
+   Then `/season reload`. See [Decorating and cells](/docs/owners/decorating/). Cells need only their bounds: each is laid out with a figure, plaque, archive, trophy and entry just before it is dealt.
+6. **Check the cells before the dragon:** `/season decorate status` says how many cells are free, which will be laid out, and anything that would leave someone without a cell, such as too few cells or a cell with items in it. Admins hear the same when Homecoming's countdown starts.
+7. **Test the lock:** walk into the end portal yourself. Ops don't bypass zones; only `seasons.zone.bypass` does.
 
 Everyone sees what's coming: `/season info` in game, and the dashboard's banner along the top, which counts down to the End opening. Set `zones.countdownBar` to how long before an opening by date its boss bar should show (15 minutes by default).
 
@@ -55,7 +56,8 @@ Everyone sees what's coming: `/season info` in game, and the dashboard's banner 
 
    A boss bar counts down, the last ten seconds as titles, then **Go!**. With a date set, it opens by itself at that time and the bar shows for the last 15 minutes. `--cancel` stops a countdown, and `/season unlock end` opens it at once.
 2. **The fight.** Players respawn the dragon with four end crystals. When it dies, everyone hears who slew it, then who holds the egg once it's in their hands. Everyone hears "Homecoming in 15 minutes!" and sees a bar.
-3. **Homecoming** comes by itself when the wait is up, or at once with `/season unlock homecoming --now`. It never moves anyone, so players watching the end credits aren't interrupted.
+3. **Homecoming** comes by itself when the wait is up, or at once with `/season unlock homecoming --now`. It never moves anyone, so players watching the end credits aren't interrupted. Decorating opens with it, cells are dealt, and from then on `/hof` works from anywhere.
+4. **If the cells didn't go out as you wanted,** `/season decorate status` says why, `/season decorate redeal` deals the untouched cells again, and `/season decorate deal` deals anyone still waiting. See [Checking and fixing a deal](/docs/owners/decorating/#checking-and-fixing-a-deal).
 4. **Decorating opens with it.** Everyone hears that decorating is open, and each player which cell is theirs.
 5. **Tidy up:** `/season zone remove end`.
 
