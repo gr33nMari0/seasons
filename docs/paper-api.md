@@ -146,6 +146,7 @@ Compiled against `io.papermc.paper:paper-api` 26.3 (see `gradle/libs.versions.to
 | `Bukkit.getAverageTickTime` | `PaperWorld` | Pausing previews and the biome survey while the server is busy (M13) |
 | `PluginManager#isPluginEnabled`, `Bukkit.dispatchCommand`, `#getConsoleSender`, `World#getName` | `PaperWorld` | Chunky's pre-generation around an accepted spawn, and BlueMap's update of pruned regions, through their own commands (M13) |
 | `PluginBootstrap#bootstrap`, `BootstrapContext#getDataDirectory`, `#getLogger`; `bootstrapper` in `paper-plugin.yml` | `SeasonsBootstrap` | A confirmed prune of candidates' land, before any world loads (M13) |
+| `Bukkit.getPluginsFolder` | `PaperWorld` | On scenario servers only: a test's stand-in game version and strongholds (`plugins/Seasons/scenario-*.txt`), since their flat world has none (M13) |
 
 ## BlueMap (`integrations`, only when BlueMap is installed)
 

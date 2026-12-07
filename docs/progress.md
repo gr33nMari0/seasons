@@ -31,6 +31,8 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.8.2 The Hall at Homecoming | Released as 1.8.2 (plan in `docs/plans/patch-1.8.2-hall-at-homecoming.md`; readings in `docs/questions.md` 428 to 435) | A105 to A109 (`a105-bare-cells-at-homecoming`, `a106-in-progress-figure`, `a107-deal-by-hand`, `a108-hof-anywhere-after-homecoming`, `a109-clear-and-undo`); unit: `DefaultLayoutTest`, `CellDealTest`, `HallVisitsTest` |
 | 1.8.3 Hall fixes | Released as 1.8.3: in-progress figures for offline owners; dashboard names for cells assigned by UUID | unit: `CellDealTest` (`anOfflineOwnersCellStillShowsTheirFigureWhileTheSeasonIsPlayed`, `aCellAssignedByUuidToSomeoneSeasonsHasNoRecordOfIsNamedOnTheDashboard`) |
 | 1.8.4 Free play | Released as 1.8.4 (plan in `docs/plans/patch-1.8.4-free-play.md`; readings in `docs/questions.md` 437 to 444): late players wait for final decorating, free play's welcome and status, exits from the selection, the named dragon egg and `/season egg give` | A129 to A131 (`a129-free-play`, `a130-final-decorating`, `a131-exit-from-selection`), A39 updated; unit: `CellDealTest`, `DragonTest`, `MuseumTest` |
+| M12 Season recaps, history and export | Released as 1.9.0 (#75; plan in `docs/plans/m12-recaps-and-history.md`) | A132 to A134; see M12, below |
+| M13 Votes, events and the season picker | Built for 1.10.0 (plan in `docs/plans/m13-votes-and-season-picker.md`; readings 453 to 470) | A115 to A123; see M13, below |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 
@@ -777,3 +779,24 @@ Plan: `docs/plans/m12-recaps-and-history.md`, approved by the owner 2026-12-07 w
 Built: `core/history/` (`Figures`, `SummaryFiles`, `Summaries`, `Recaps`, `HistoryService`, `Bundles`), Seasons API 1.9 (`SeasonFigures`, `RecapView`, `figures()`, `recap()`, `setRecapHidden()`, `RecapsReady`), and in Seasons Web `RecapRoutes`, `Yearbook`, `/web recap`, `/web yearbook`, recap previews and the dashboard's `recap.mjs` (the recap page, seasons side by side, records and careers).
 
 Different from the plan: careers, records and comparisons are worked out in the browser from `GET /api/v1/figures`, so there's no `career` endpoint; the yearbook is written by Seasons Web (`/web yearbook`), which holds the design files it copies, not by `/season yearbook`.
+
+## M13: votes, events and the season picker (1.10.0, branch `m13-votes-and-picker`)
+
+Plan: `docs/plans/m13-votes-and-season-picker.md`, built on the owner's go-ahead (2026-12-08). Readings 453 to 470. Spec amended: Season picker and Votes sections, the seed as a secret, ballots and pins the first web writes, the out-of-scope exception for pruning, `game` in season files, the decision log and scenarios A115 to A123. ADR 0013 records Web Push with the JDK only.
+
+| Scenario | Test |
+| --- | --- |
+| A115: a seed set in secrets.yml; the picker, pins, a vote and Discord; the seed in no response, post or log line, in any encoding; detection never writes secrets.yml | `a115-seed-secret.mjs`; unit: `PickerTest#theSeedLeavesTheServerNowhere…` |
+| A116: a phone-sized player view and the presenter view; a pin near Season 2 warned, a green one with its stronghold; votes live on the presenter; a moderator starts and ends the vote from the dashboard; the winner shown; axe on the phone view | `a116-picker-browsers.mjs`; JS: `picker.test.mjs` (the QR code read back, the map's coordinates, the BlueMap bridge's checks); unit: `PickerTest#aPinNearAPastSeasonIsWarned…`, `WebTest#writesNeedALoginAndTheSessionsCsrfToken` |
+| A117: `/season pick`, `pick vote`, `pick accept` and `--confirm`: the candidate, the spawn, the stronghold, the drafted zone | `a117-pick-in-game.mjs`; unit: `PickerTest#acceptingTheWinner…` |
+| A118: a winner far from every stronghold, bypassed with a reason, accepted; the bypass audited | `a118-bypass.mjs`; unit: `PickerTest#aWinnerFarFromEveryStronghold…` |
+| A119: with BlueMap, the Season picker marker set with land, strongholds and pins, gone when the picker closes; the web addon in BlueMap's web root, talking only to the dashboard's address | `a119-bluemap-picker.mjs`; JS: `picker.test.mjs` (messages from any other address refused) |
+| A120: a verdict anywhere at once with no preview; suggestions prepared after the version is confirmed; a preview ready and one over budget, within the budget | `a120-overview-and-budget.mjs`; unit: `PickerTest#suggestionsArePrepared…`, `#aPinAnywhereInTheRing…` |
+| A121: previews on one version, the server on another: the warning in `/season status` and the launch dry run, and launch goes ahead | `a121-version-warning.mjs` (the scenario-only `scenario-game-version.txt`) |
+| A122: the dry run keeps a built chunk and its neighbours; confirmed, at the next start the losing previews' chunks are pruned, the build stays and the backup is there | `a122-prune.mjs`; unit: `PruneTest` (real region files: the plan, a changed chunk skipped, a crash put back from the backup and run again, the margin not spreading) |
+| A123: `/season version set` and `show`, the picker's red areas, a start on a new version appending to the season played only | `a123-versions.mjs`; unit: `PickerTest#versionsAreBackdated…` |
+| Votes, announcements, calendar and notifications | unit: `PickerTest#aCustomVotePasses…`, `TallyTest`, `PushTest` (a message decrypted as a browser does, the VAPID signature, the .ics feed and its reminders) |
+
+Built: `core/picker/` (`SeedSecret`, `PickerState`, `PickerMap`, `Survey`, `Suggestions`, `Previews`, `Tally`, `PickerService`, `PickerCommands`, `Votes`, `Versions`, `RegionFiles`, `PrunePlan`, `Pruner`, `PruneRunner`), `Announcements`, `PickerLayer` and the world port's picker calls, the Paper bootstrap (`SeasonsBootstrap`), the BlueMap picker set and web addon (`Addon`, `seasons-picker.js`), Seasons API 1.10, and in Seasons Web `PickerRoutes`, `Push`, `Calendar`, CSRF tokens, request bodies for writes, the dashboard's `picker.mjs`, `pickmap.mjs`, `qr.mjs`, `bridge.mjs`, `votes.mjs`, `notify.mjs`, `sw.js` and the app manifest.
+
+Different from the plan: Discord login moves to M16 (questions 465); the coarse biome map is drawn on the dashboard's own map rather than as an image on BlueMap (457); Seasons generates previews itself and uses Chunky only for the accepted spawn (456); the presenter's 2D/3D and focus are moderator cues kept in memory (469). Scenario servers can say where strongholds are (`scenario-strongholds.txt`), since their flat world has none.
