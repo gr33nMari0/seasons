@@ -56,3 +56,8 @@ Yes, up to five: `/pet add` while looking at one. See [Pets](/docs/owners/pets/)
 
 ### Why can't I use /hof here?
 `/hof` needs a bed within 3 blocks, no monsters near and no recent damage. The message says which check failed.
+
+## Help and community
+
+### Where can I ask a question?
+In `#help` on [the Seasons Discord](https://discord.gg/fJrpUPu32H): one post per question. Bugs can also go on [GitHub Issues](https://github.com/gr33nMari0/seasons/issues). See [Help and community](/docs/support/).

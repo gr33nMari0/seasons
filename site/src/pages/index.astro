@@ -5,6 +5,7 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
 import Art from '../components/Art.astro'
 import Icon from '../components/Icon.astro'
+import { DISCORD } from '../lib/community'
 import { downloads, latest, minecraft } from '../lib/release'
 import '../styles/site.css'
 
@@ -247,7 +248,7 @@ const FAQ = [
         <details><summary>{q}</summary><p>{a}</p></details>
       ))}
     </div>
-    <p><a class="text-link" href="/docs/faq/">More answers <Icon name="arrow" /></a></p>
+    <p><a class="text-link" href="/docs/faq/">More answers <Icon name="arrow" /></a> · <a class="text-link" href={DISCORD}>Ask on Discord <Icon name="arrow" /></a></p>
   </section>
 
   <section class="cta" aria-labelledby="cta-title">
@@ -256,6 +257,7 @@ const FAQ = [
     <div class="actions">
       <a class="button" href="/download/"><Icon name="download" /> Download {latest.version}</a>
       <a class="button secondary" href={downloads.github}><Icon name="github" /> Release notes</a>
+      <a class="button secondary" href={DISCORD}><Icon name="discord" /> Join the Discord</a>
     </div>
   </section>
 </div>

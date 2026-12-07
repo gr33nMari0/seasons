@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# The choices GitHub shows before a new issue: questions go to Discord, exploits to private reporting.
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question or get support
+    url: https://discord.gg/fJrpUPu32H
+    about: Ask in #help on the Seasons Discord, one post per question.
+  - name: Report a dupe or an exploit, privately
+    url: https://github.com/gr33nMari0/seasons/security/advisories/new
+    about: Never in a public issue. See SECURITY.md.
+  - name: Read the docs
+    url: https://seasonsmc.petepeterepeat.com/docs/
+    about: Install, setup, guides, troubleshooting and the FAQ.

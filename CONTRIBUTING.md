@@ -1,6 +1,6 @@
 # Contributing to Seasons
 
-Thanks for helping. Please read this before opening a pull request.
+Thanks for helping. Please read this before opening a pull request. To talk about an idea or a change first, use `#dev-chat` or `#feature-ideas` on [the Seasons Discord](https://discord.gg/fJrpUPu32H).
 
 ## Licence grant
 
@@ -53,7 +53,7 @@ The full design is in [docs/spec.md](docs/spec.md).
 
 ## Releasing
 
-Set `version` in `gradle.properties` (for example `1.0.0`, or `1.1.0-beta.1` for a beta), move the changelog's Unreleased entries under that version, merge to `main` and wait for the build to pass. Then `git tag v1.0.0 && git push origin v1.0.0`. `release.yml` attaches both jars and `SHA256SUMS` to a GitHub Release, then publishes the Seasons jar to Hangar and Modrinth with that version's changelog section (ADR 0006). A version with a hyphen is a pre-release on GitHub, the `Beta` channel on Hangar and a beta on Modrinth. The Hangar project (`hangarProject` in `gradle.properties`, with a `Beta` channel) and the Modrinth project (`modrinthProject`) must exist, and the repository needs the secrets `HANGAR_API_TOKEN` and `MODRINTH_TOKEN`. A failed store upload can be re-run on its own from the workflow run. Once the GitHub Release exists, `release.yml` also publishes the public site and docs (it calls `pages.yml`), so they describe the version people can download. Building and deploying the site are separate jobs, so a failed deploy can be re-run on its own. To republish a docs fix between releases, run `pages.yml` by hand from the release tag (`gh workflow run pages.yml --ref v1.0.0`). Afterwards set the version to the next `-SNAPSHOT`.
+Set `version` in `gradle.properties` (for example `1.0.0`, or `1.1.0-beta.1` for a beta), move the changelog's Unreleased entries under that version, merge to `main` and wait for the build to pass. Then `git tag v1.0.0 && git push origin v1.0.0`. `release.yml` attaches both jars and `SHA256SUMS` to a GitHub Release, then publishes the Seasons jar to Hangar and Modrinth with that version's changelog section (ADR 0006). A version with a hyphen is a pre-release on GitHub, the `Beta` channel on Hangar and a beta on Modrinth. The Hangar project (`hangarProject` in `gradle.properties`, with a `Beta` channel) and the Modrinth project (`modrinthProject`) must exist, and the repository needs the secrets `HANGAR_API_TOKEN` and `MODRINTH_TOKEN`. A failed store upload can be re-run on its own from the workflow run. Once the GitHub Release exists, `release.yml` also publishes the public site and docs (it calls `pages.yml`), so they describe the version people can download. Building and deploying the site are separate jobs, so a failed deploy can be re-run on its own. To republish a docs fix between releases, run `pages.yml` by hand from the release tag (`gh workflow run pages.yml --ref v1.0.0`). Finally it posts the release to `#releases` on the community Discord with its changelog section (`.github/scripts/discord-release.sh`): a feature release such as `1.9.0` pings the Release Pings role, a fix is posted without a ping, and a pre-release isn't posted. It needs the secret `DISCORD_RELEASES_WEBHOOK` (the channel's webhook URL) and the variable `DISCORD_RELEASE_ROLE` (the role's id); without the secret it does nothing. Afterwards set the version to the next `-SNAPSHOT`.
 
 ## Store pages
 
