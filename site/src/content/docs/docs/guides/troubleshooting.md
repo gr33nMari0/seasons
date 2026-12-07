@@ -79,4 +79,4 @@ Run `/web reload` to apply it. If `web.yml` has a problem, the dashboard keeps r
 
 ## Chasing anything else
 
-List areas under `logging.debug` in `config.yml` (`hall`, `archive`, `zones`, `discord`, `maps`, `commands`), run `/season reload`, reproduce the problem, read the log, and turn them off again. Then [open an issue](https://github.com/gr33nMari0/seasons/issues) with what you found. Never post a dupe or exploit in public: see the [security policy](https://github.com/gr33nMari0/seasons/blob/main/SECURITY.md).
+List areas under `logging.debug` in `config.yml` (`hall`, `archive`, `zones`, `discord`, `maps`, `commands`), run `/season reload`, reproduce the problem, read the log, and turn them off again. Then ask in `#help` on [the Seasons Discord](https://discord.gg/fJrpUPu32H), or [open an issue](https://github.com/gr33nMari0/seasons/issues), with what you found. Never post a dupe or exploit in public: see the [security policy](https://github.com/gr33nMari0/seasons/blob/main/SECURITY.md).

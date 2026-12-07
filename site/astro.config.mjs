@@ -7,6 +7,7 @@ import { defineConfig } from 'astro/config'
 import starlightLinksValidator from 'starlight-links-validator'
 
 const REPO = 'https://github.com/gr33nMari0/seasons'
+const DISCORD = 'https://discord.gg/fJrpUPu32H'
 
 export default defineConfig({
   site: 'https://seasonsmc.petepeterepeat.com',
@@ -20,7 +21,10 @@ export default defineConfig({
       title: 'Seasons',
       description: 'A Paper plugin that runs your Minecraft server in seasons on one world that never resets.',
       favicon: '/favicon.svg',
-      social: [{ icon: 'github', label: 'GitHub', href: REPO }],
+      social: [
+        { icon: 'discord', label: 'Discord', href: DISCORD },
+        { icon: 'github', label: 'GitHub', href: REPO }
+      ],
       editLink: { baseUrl: `${REPO}/edit/main/site/` },
       customCss: ['./src/styles/theme.css'],
       credits: false,
@@ -43,7 +47,8 @@ export default defineConfig({
         { label: 'Addresses and hosting', items: [{ autogenerate: { directory: 'docs/hosting' } }] },
         { label: 'For players', items: [{ autogenerate: { directory: 'docs/players' } }] },
         { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }, { label: 'Configuration', link: '/docs/reference/config/' }] },
-        { label: 'FAQ', link: '/docs/faq/' }
+        { label: 'FAQ', link: '/docs/faq/' },
+        { label: 'Help and community', link: '/docs/support/' }
       ],
       plugins: [starlightLinksValidator({ errorOnLocalLinks: false, exclude: ['/', '/download/', '/connect/', '/changelog/', '/connect/**', '/docs/reference/config/', '/docs/reference/config/#*'] })]
     })

@@ -84,6 +84,20 @@ jobs:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: ./gradlew :adapters:paper:modrinth -PreleaseJar="$(ls dist/Seasons-*.jar)"
 
+  # The release, posted to #releases on the community Discord with its changelog section
+  # (.github/scripts/discord-release.sh). Feature releases (x.y.0) ping Release Pings; fixes are
+  # posted quietly and pre-releases not at all. Without the webhook secret it does nothing.
+  discord:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Post to Discord
+        env:
+          DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          DISCORD_RELEASE_ROLE: ${{ vars.DISCORD_RELEASE_ROLE }}
+        run: .github/scripts/discord-release.sh "${GITHUB_REF_NAME#v}"
+
   # The practice world (M11): built by the scenario that tests it, and attached to the release. A
   # failure here leaves the release as it is and can be re-run alone.
   sandbox:

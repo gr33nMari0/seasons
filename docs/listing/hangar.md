@@ -78,6 +78,7 @@ Admin commands sit under `/season` and `/hof`, are op-only by default, and are s
 
 ## Links
 
+- [Discord](https://discord.gg/fJrpUPu32H): questions, support and the community. Ask in `#help`.
 - [Documentation](https://seasonsmc.petepeterepeat.com/docs/)
 - [Source code](https://github.com/gr33nMari0/seasons) and [roadmap](https://github.com/gr33nMari0/seasons/blob/main/docs/plans/roadmap.md)
 - [Report a bug](https://github.com/gr33nMari0/seasons/issues). Please don't report dupes or exploits in public: see [SECURITY.md](https://github.com/gr33nMari0/seasons/blob/main/SECURITY.md).

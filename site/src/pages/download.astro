@@ -5,6 +5,7 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
 import Art from '../components/Art.astro'
 import Icon from '../components/Icon.astro'
+import { DISCORD } from '../lib/community'
 import { downloads, latest, minecraft } from '../lib/release'
 import '../styles/site.css'
 ---
@@ -60,7 +61,7 @@ import '../styles/site.css'
       <h2 class="pixel-heading">Check the download</h2>
       <p>Each release lists SHA-256 checksums in <a href={downloads.sums}><code>SHA256SUMS</code></a>. Compare yours:</p>
       <pre class="shell"><code>sha256sum Seasons-{latest.version}.jar</code></pre>
-      <p>Then follow <a href="/docs/start/install/">Install</a> and <a href="/docs/start/first-season/">Your first season</a>.</p>
+      <p>Then follow <a href="/docs/start/install/">Install</a> and <a href="/docs/start/first-season/">Your first season</a>. Questions? Ask in <a href={DISCORD}>the Seasons Discord</a>.</p>
     </div>
   </section>
 </div>
