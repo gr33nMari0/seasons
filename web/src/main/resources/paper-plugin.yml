@@ -12,7 +12,7 @@ dependencies:
       join-classpath: true
 permissions:
   seasons.web:
-    description: /web link, sessions, logout and privacy
+    description: /web link, sessions, logout, privacy and recap
     default: true
   seasons.web.discovery:
     description: /web discovery, the DNS records that let players find the dashboard from the game address
@@ -27,6 +27,7 @@ permissions:
       seasons.web.admin.checklist: true
       seasons.web.admin.setup: true
       seasons.web.admin.reload: true
+      seasons.web.admin.yearbook: true
   seasons.web.admin.audit:
     description: The audit-log widget. Never granted by default
     default: false
@@ -44,4 +45,7 @@ permissions:
     default: op
   seasons.web.admin.reload:
     description: /web reload and /web upgrade, which apply web.yml and add the settings it lacks
+    default: op
+  seasons.web.admin.yearbook:
+    description: /web yearbook, which writes a finished season's yearbook
     default: op

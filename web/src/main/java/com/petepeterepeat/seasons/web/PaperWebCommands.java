@@ -2,6 +2,7 @@
 package com.petepeterepeat.seasons.web;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -18,7 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 /**
- * {@code /web link|sessions|logout|privacy} for players, and {@code /web
+ * {@code /web link|sessions|logout|privacy|recap} for players, and {@code /web
  * discovery|reload|check|upgrade} for admins and the console, through Paper's Commands API.
  */
 final class PaperWebCommands {
@@ -26,6 +27,7 @@ final class PaperWebCommands {
   static final String ADMIN_PERMISSION = "seasons.web.admin";
   static final String DISCOVERY_PERMISSION = "seasons.web.discovery";
   static final String SETUP_PERMISSION = "seasons.web.admin.setup";
+  static final String YEARBOOK_PERMISSION = "seasons.web.admin.yearbook";
   static final String RELOAD_PERMISSION = "seasons.web.admin.reload";
 
   private final Plugin plugin;
@@ -127,6 +129,35 @@ final class PaperWebCommands {
                   return Command.SINGLE_SUCCESS;
                 }))
         .then(
+            Commands.literal("recap")
+                .requires(PaperWebCommands::playerWithWeb)
+                .executes(c -> recap(c, Optional.empty()))
+                .then(Commands.literal("private").executes(c -> recap(c, Optional.of(true))))
+                .then(Commands.literal("public").executes(c -> recap(c, Optional.of(false)))))
+        .then(
+            Commands.literal("yearbook")
+                .requires(PaperWebCommands::mayYearbook)
+                .then(
+                    Commands.argument("season", IntegerArgumentType.integer(1))
+                        .executes(c -> {
+                          CommandSender sender = c.getSource().getSender();
+                          int season = IntegerArgumentType.getInteger(c, "season");
+                          send(
+                              sender,
+                              List.of(
+                                  Line.of("yearbook.writing", "season", Integer.toString(season))));
+                          var _ =
+                              commands
+                                  .get()
+                                  .yearbook(sender.getName(), season)
+                                  .thenAccept(lines ->
+                                      plugin
+                                          .getServer()
+                                          .getGlobalRegionScheduler()
+                                          .execute(plugin, () -> send(sender, lines)));
+                          return Command.SINGLE_SUCCESS;
+                        })))
+        .then(
             Commands.literal("discovery")
                 .requires(PaperWebCommands::mayDiscover)
                 .executes(c -> tell(c, commands.get().discovery()))
@@ -177,6 +208,25 @@ final class PaperWebCommands {
                     Commands.literal("--dry-run")
                         .executes(c -> tell(c, commands.get().upgrade(true)))))
         .build();
+  }
+
+  /** The console, or a holder of {@code seasons.web.admin.yearbook}: yearbooks (M12). */
+  private static boolean mayYearbook(CommandSourceStack s) {
+    return !(s.getSender() instanceof Player) || s.getSender().hasPermission(YEARBOOK_PERMISSION);
+  }
+
+  private int recap(CommandContext<CommandSourceStack> c, Optional<Boolean> hide) {
+    Player p = player(c);
+    var _ =
+        commands
+            .get()
+            .recap(p.getUniqueId(), hide)
+            .thenAccept(lines ->
+                plugin
+                    .getServer()
+                    .getGlobalRegionScheduler()
+                    .execute(plugin, () -> send(p, lines)));
+    return Command.SINGLE_SUCCESS;
   }
 
   private static Player player(CommandContext<CommandSourceStack> c) {

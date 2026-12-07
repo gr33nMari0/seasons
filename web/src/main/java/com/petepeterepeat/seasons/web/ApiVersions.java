@@ -29,6 +29,25 @@ final class ApiVersions {
     }
   }
 
+  /** Whether a running Seasons' API is at least {@code major.minor}, such as 1.9 for recaps. */
+  static boolean atLeast(SeasonsApi seasons, String wanted) {
+    Optional<String> running = of(seasons);
+    if (running.isEmpty()) {
+      return false;
+    }
+    String[] have = running.get().strip().split("[.-]", -1);
+    String[] want = wanted.split("\\.", -1);
+    try {
+      int major = Integer.parseInt(have[0]);
+      int minor = have.length > 1 ? Integer.parseInt(have[1]) : 0;
+      int wantMajor = Integer.parseInt(want[0]);
+      int wantMinor = want.length > 1 ? Integer.parseInt(want[1]) : 0;
+      return major > wantMajor || (major == wantMajor && minor >= wantMinor);
+    } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+      return false;
+    }
+  }
+
   static boolean supported(String version) {
     String[] parts = version.strip().split("[.-]", -1);
     if (parts.length < 2) {

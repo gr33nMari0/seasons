@@ -80,6 +80,16 @@ public record SeasonCard(Message title, List<List<Line>> pages) {
     return pages.stream().flatMap(List::stream).map(Line::plain).toList();
   }
 
+  /**
+   * The card with its owner's recap line (M12) on a page of its own after the highlights' first
+   * page, such as "Recap: 3rd for distance travelled · 2 firsts".
+   */
+  public SeasonCard withRecap(Message line) {
+    List<List<Line>> next = new ArrayList<>(pages);
+    next.add(Math.min(1, next.size()), List.of(new Line(line, Messages.plain(line))));
+    return new SeasonCard(title, next);
+  }
+
   /** The pages as messages, for a book. */
   public List<List<Message>> messages() {
     return pages.stream().map(page -> page.stream().map(Line::message).toList()).toList();

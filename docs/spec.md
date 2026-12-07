@@ -143,7 +143,7 @@ The top row is server-wide and moves only on an admin's command. The bottom row 
 | Active: Frontier stage | Play from the new spawn anywhere outside the old world, which is locked; ender chests are sealed | Homecoming's condition comes true (TheRanch: 15 minutes after the dragon dies), or an admin runs `/season unlock homecoming` |
 | Active: Open stage | The whole world unlocks: old bases, chests and items are playable again; the decorating window opens 7 days before the planned end | An admin runs `/season end` at the live event |
 | Ending | Boss-bar countdown (default 10 minutes; `--now` skips it), then every online player is archived and sent to their cell. Owners get decorating.afterArchive (TheRanch: 15 minutes) to arrange their cell, then every gallery locks | The last online player is archived |
-| Intermission | Everyone is in the Hall, awards and season firsts are announced, late joiners are archived on login | An admin runs `/season launch` |
+| Intermission | Everyone is in the Hall, awards and season firsts are announced, late joiners are archived on login. Once the awards are worked out the season's summary is written and its recaps are ready (M12): announced in chat and on Discord, and each player's recap opens as a book, once, now or at their first login during it | An admin runs `/season launch` |
 | Launch (instant) | World spawn set; title, sound and fireworks; online players teleported to the new spawn in survival with their registered pets; new deaths objective; dragon flag reset; stat baselines taken; old-world zones locked | Becomes Active: Frontier at once |
 
 **Ending is manual.** At TheRanch the group votes to end a season (a Discord poll; Seasons doesn't run votes), and the admin sets a planned end at least a week later with `/season schedule end <time>`. Reminders count down to that time in chat and on Discord at 7 days, 1 day, 1 hour and 10 minutes. Nothing happens on its own at the planned time: the admin runs `/season end` at the live event, so nobody is cut off mid-adventure. A server that wants a hard stop sets `schedule.autoEnd: true`; the countdown then starts at the planned time, or 5 minutes after the next start if the server was down.
@@ -600,6 +600,19 @@ Each winner gets a trophy item display in their cell and a line on the museum's 
 - First to each advancement. Advancements reset every season, so every one is a race again.
 - First to have each item on a configurable rare-items list in their inventory, such as a heavy core, a totem of undying or a trident. Seasons notices within 30 seconds, in the inventory sweep it already runs.
 
+**Season summaries (M12).** When a season's awards are worked out, Seasons writes its summary, `data/summaries/s<n>.json`, kept for good: for every archived player their name, first and last day, play time, the headline figures (play time, deaths, mob and player kills, distance travelled, diamonds, ancient debris, blocks placed and mined, advancements, furthest block placed, jumps, fish caught, villager trades, animals bred, damage dealt), their rank among the season's players for each (1 for the most; ties share a rank; alts and imported cells aren't ranked), their cell, firsts and awards; and for the season its dates, the dragon's slayer and day, its firsts, awards and totals. It is written again when a late player is archived into the season, and on the first start after an upgrade for every finished season with archives but no summary. `/season summary rebuild <season>` writes one again by hand. History, recaps and exports read summaries, never archives. Privacy isn't stored in it: it is the player's choice now.
+
+**Season recaps (M12).** A player's recap of a finished season is a few cards picked by fixed rules from the summaries, with the words in `messages.yml`, so the book, the dashboard and the preview image say the same:
+
+1. The season in one line: play time, days and deaths.
+2. Up to three figures where they placed in the top half of the season's players, as "3rd of 14". Never deaths, never last place, and only when more than one player was ranked.
+3. Each season first they earned, with its day (four by name, then a count), and each award.
+4. Up to three figures that changed by a quarter or more since the last season they played.
+5. Personal bests (better than every earlier season of theirs) and server records (more than anyone in any season so far).
+6. Their cell, and the server's season together.
+
+Recaps are **shared by default**: logged-in players see each other's on the dashboard and with `/season recap`. `/web recap private` keeps a player's recaps, and their figures in yearbooks, to themselves and the admins; `/web recap public` shares them again. A player always sees their own. In game the recap opens as a book (`Players#openBook`): nothing is given, so nothing lands in an inventory that was just archived. The season card gets one line from it on a page of its own, such as "Recap: 1st for distance travelled · 2 firsts". `recaps.openBook` and `recaps.announce` turn the book at the Intermission and the announcement off.
+
 **Deaths display**
 
 - One vanilla scoreboard objective per season (`seasons_deaths_s3`, criterion `deathCount`), so history is kept.
@@ -672,7 +685,7 @@ Why not call the instance from the public site: browsers block cookies set by an
 | Player | Logged in with a linked account | Everything public, plus leaderboards, full profiles with every statistic, and archived gear as text |
 | Admin | Players with `seasons.web.admin`, or the child of it for one widget (M10): `.audit`, `.health`, `.players` | Server health (TPS, tick time, memory), the audit log, pending players |
 
-Every widget and field has a visibility setting in `web.yml`. Players can hide themselves from leaderboards with `/web privacy`.
+Every widget and field has a visibility setting in `web.yml`. Players can hide themselves from leaderboards with `/web privacy`, and keep their recaps private with `/web recap private` (M12). Two keys come with M12, both at the players level by default: `recaps`, others' recaps, and `records`, everyone's figures from finished seasons (records, careers and comparisons). A player hidden with `/web privacy` is left out of figures others see.
 
 **Widgets**
 
@@ -699,6 +712,10 @@ Every widget and field has a visibility setting in `web.yml`. Players can hide t
 | Reference (M10) | Server at a glance: players online over a day or a week, busiest hours, season progress, the dragon, the first to the Nether and the End | History, season state, firsts |
 | Reference (M10) | Hall floor plan: each wing from above, its cells as tiles with their owners, never where it is | Galleries |
 | Links (M10) | Notices pinned by the admins, each until a date | `web.yml` `notices` |
+| Profile (M12) | A season recap, `/recap/<season>[/<uuid>]`: the cards as a deck (a row that scrolls on a phone), where the player sits among the season's players for each placing, every figure with its rank, how to keep it private, and **Download my data** for their own | Summaries |
+| Reference (M12) | Seasons side by side: dates, days, players, the dragon, firsts and award winners; a chosen figure's total by season; two seasons compared figure by figure. On the History page | Summaries |
+| Reference (M12) | Records: the most in one season for each figure, with the runners-up, and the ten best for a chosen figure. On the History page | Summaries |
+| Profile (M12) | Career, on a player's profile: seasons played, awards, firsts, totals, each figure by season, and a link to every recap | Summaries |
 
 Others' **counts** (biomes, advancements) are seen at the players level (`progress.counts`); **which** biomes and criteria someone has only by that player and admins (`progress.criteria`). `/web privacy` hides a player's counts and history from other players. Seasons Web keeps its own **history** for its charts: online counts with server health every 5 minutes and each online player's headline stats every hour, in daily files in `<world>/seasons-web/history/` kept 90 days (`history.enabled`, `history.keep`, `history.sample`). Counts only, never positions.
 
@@ -756,6 +773,10 @@ sessions:
 | `GET /api/v1/history/online?range=` | By visibility | Online counts over time, and by hour (M10) |
 | `GET /api/v1/players/{uuid}/history?range=` | Own, or by visibility | Headline stats over time (M10) |
 | `GET /api/v1/hall/{season}/plan` | By visibility | The floor plan: cells as tiles in blocks from each wing's corner (M10) |
+| `GET /api/v1/figures` | `history`; each player's figures by `records`, own always | Every finished season's summary (M12) |
+| `GET /api/v1/players/{uuid}/recap/{season}` | Own, admin, or `recaps` unless private | A recap's cards, the player's figures and where they sit, without names (M12) |
+| `GET /api/v1/players/{uuid}/export` | Own or admin, once an hour, audited | The player's data as a zip (M12; see Export) |
+| `GET /yearbook/{season}/…` | `hall` | A yearbook written by `/web yearbook` (M12) |
 | `GET /api/v1/admin/health` | Admin | Tick time, TPS, memory, and their history (M10) |
 | `GET /api/v1/admin/audit?limit=&before=&kind=&player=` | Admin (`.audit`) | A page of the audit log, without details, and a cursor to the page before it (M10) |
 | `GET /api/v1/admin/refused` | Admin (`.audit`) | Refused interactions in the Hall and zones, by kind (M10) |
@@ -791,7 +812,7 @@ sessions:
 
 ## Commands and permissions
 
-Players get a handful of commands, plus four web commands with the Seasons Web add-on. Everything else is admin-only. Without a permissions plugin, admin and curation nodes default to ops (Bukkit has no op levels). Bypass nodes default to nobody, ops included, and must be granted explicitly.
+Players get a handful of commands, plus five web commands with the Seasons Web add-on. Everything else is admin-only. Without a permissions plugin, admin and curation nodes default to ops (Bukkit has no op levels). Bypass nodes default to nobody, ops included, and must be granted explicitly.
 
 **Using the commands**
 
@@ -815,6 +836,8 @@ Players get a handful of commands, plus four web commands with the Seasons Web a
 | `/vault` | `seasons.vault` | View, or after Homecoming withdraw from, your ender vault |
 | `/pet add` / `remove <name>` / `list` | `seasons.pet` | Register up to 5 tamed pets to travel to the next season's spawn |
 | `/season info` | `seasons.info` | Phase, stage, the planned end, your cell, your archive status |
+| `/season recap [season] [player]` | `seasons.recap` | Open your recap of a season as a book: the last you played by default, or another player's unless they keep theirs private (M12) |
+| `/season history` / `records` | `seasons.recap` | Every finished season side by side, and the most anyone has done in one season (M12) |
 
 **Web commands** (only with Seasons Web installed and enabled; `seasons.web`, granted to everyone)
 
@@ -824,6 +847,7 @@ Players get a handful of commands, plus four web commands with the Seasons Web a
 | `/web sessions` | List your logged-in devices |
 | `/web logout [all]` | End one session, or all of them |
 | `/web privacy` | Show or hide yourself on leaderboards |
+| `/web recap [private\|public]` | Keep your season recaps, and your figures in yearbooks, to yourself, or share them again; with neither, how they stand (M12) |
 
 Admin dashboard widgets need `seasons.web.admin`, which is never granted by default, or one of its children for one widget: `seasons.web.admin.audit`, `.health` or `.players` (M10), or `.checklist` (M11).
 
@@ -834,6 +858,7 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/web reload` | `seasons.web.admin.reload` | Apply web.yml and messages.yml without a restart, naming the settings that changed. A web.yml with a problem isn't applied: the dashboard keeps running as it was and the problems are listed |
 | `/web check` | `seasons.web.admin.setup` | Check web.yml without applying it (unknown settings with the likely one meant, missing settings, `[fill me]` values), then how the dashboard is reached: the public-url fetched from outside and seen arriving here, the proxy's address and header, discovery records, the game addresses' A, AAAA or SRV records, and the map |
 | `/web upgrade [--dry-run]` | `seasons.web.admin.reload` | Add the settings web.yml lacks, with their defaults and comments, keeping a backup and every line the admin wrote; settings only the admin knows are written as `[fill me]` |
+| `/web yearbook <season>` | `seasons.web.admin.yearbook` | Write a finished season's yearbook (M12; see Export) |
 
 **Season admin** (`seasons.admin.season`)
 
@@ -851,6 +876,8 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season decorate status` / `deal [--late] [--dry-run]` / `undeal [--all] [--dry-run]` / `redeal [--dry-run]` | How the window and the cells stand; deal now (`--late`: the players waiting for final decorating too, 1.8.4); take back untouched dealt cells; take back and deal again (1.8.2) |
 | `/season decorate final [--dry-run]` | Start final decorating now (1.8.4) |
 | `/season egg give <season> [player]` | Give a new dragon egg named for a season to its recorded slayer, or another player (1.8.4) |
+| `/season summary rebuild <season>` | Write a finished season's summary again from its archives (M12) |
+| `/season export <season\|all>` / `export verify <bundle>` | Write a Seasons bundle (`seasons.admin.export`, ops by default), or check one's checksums (M12; see Export) |
 | `/season launch [--dry-run]` | Launch the next season |
 | `/season spawn candidate add <name> [position]` / `move <name> [position]` / `remove <name>` / `list` | Mark spawn candidates at the op's position or a typed one; they appear on BlueMap |
 | `/season spawn set [candidate \| at <position> [yaw]]` / `show [season]` / `clear [season]` | Set the next season's spawn to the op's position, a typed position or a candidate; show or clear it |
@@ -953,6 +980,14 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 
 **Admin conveniences** (ops by default, grantable to a group): `seasons.hof.anywhere` skips the `/hof` entry checks but the rate limit; `seasons.hof.roam` lets the holder leave the Hall during the Intermission. They move only the holder, so unlike the bypass nodes they protect nothing.
 
+## Export (M12)
+
+**A player's own data.** Logged in on the dashboard, **Download my data** gives the player a zip of every season they played: `seasons.json` (their record, each season's figures and recap, and what they were archived with, items described as the archive view describes them), `seasons.txt` (the same in words) and a README. It is for reading: no raw item data, so it can't restore anything. Once an hour per player, audited; an admin may download anyone's.
+
+**A Seasons bundle,** the backup of record. `/season export <season|all>` writes `plugins/Seasons/exports/seasons-s<n>-<time>.zip`: a `manifest.json` (format `seasons-bundle`, version 1, the plugin's version, when, the season, and every file's path, size and SHA-256), and under `files/` Seasons' own files at their paths in `<world>/seasons/`: for one season the players' records, vaults, season state, roster, the Hall's, museum's and links' files, that season's archives, summary, season file and galleries; for `all`, everything but `backups/`. It holds no world data. It is written on the writer thread, so no archive is written meanwhile, reads files and changes nothing, and is audited. `/season export verify <bundle>` checks every checksum and that nothing is missing or extra. Importing a bundle, and signing it, wait for M18; until then a bundle is restored by hand.
+
+**A yearbook.** `/web yearbook <season>` writes a static site of a finished season to `plugins/SeasonsWeb/yearbooks/s<n>/`, and the same zipped: the season at a glance, its awards, its story in firsts by day, the top of the season for six figures, its Hall cells and owners, everyone who played, and a page per player with their honours, figures and archived gear as text. It loads nothing from another site and runs no script: the design's tokens, fonts and art are copied in. A player who keeps their recaps private (`/web recap private`) or hides from leaderboards (`/web privacy`) is named, in their cell and among the players, without figures or gear. The dashboard serves the newest one written at `/yearbook/<n>/` under the Hall's visibility. It carries only the server's own name.
+
 ## Configuration and data files
 
 Human-owned settings, command-editable definitions and plugin-owned state live in separate files. Hand edits and in-game edits never fight, and runtime state never ends up in a file people edit. World-specific files live in the world folder, so a world backup carries them.
@@ -964,6 +999,7 @@ plugins/Seasons/
   config.yml              # human-owned settings, fully commented
   messages.yml            # every player-facing string
   secrets.yml             # webhook URLs (or env SEASONS_DISCORD_WEBHOOK, SEASONS_ADMIN_WEBHOOK)
+  exports/                # Seasons bundles written by /season export (M12)
 <world>/seasons/
   seasons/3.yml           # spawn, zones, unlocks, schedule (command-editable)
   galleries/season-3.yml  # gallery, cells, anchors (command-editable)
@@ -975,6 +1011,7 @@ plugins/Seasons/
   data/archives/s3/<uuid>.dat   # serializeAsBytes, with DataVersion
   data/vaults/<uuid>.dat
   data/journal.log
+  data/summaries/s3.json        # a finished season's summary, kept for good (M12)
   audit/2026-11.jsonl
   backups/                # last 5 copies of every edited file
 ```
@@ -1849,6 +1886,9 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A129. With `opens: homecoming`, `lateCells: final`, `finalStarts: before-end` and `finalBefore: 7d`: the dragon dies, Homecoming comes, and the players who played are dealt cells by rank. A player first joining then is welcomed to Season 3 free play and gets no cell. Planning the end 30 days out puts final decorating 23 days out; when it comes, the late player is dealt the free cell, and a player first joining then is dealt one at login (1.8.4).
 - A130. `/season decorate final --dry-run` lists who it would deal; `deal --late` deals the late player without starting it and `undeal` takes that back; an end planned 3 days out starts final decorating at once, announced once; moving the end later doesn't start it again (1.8.4).
 - A131. With a selection in the hub's roof, bare `/hof hall exit` makes an exit area of it, and passing through it is leaving; `here` takes the block stood in and points at `sel`; with no selection, bare `exit` takes a block. The same holds for `hall spawn` and a gallery's `entry` and `exit` (1.8.4).
+- A132. A season ends: once its awards are worked out its recaps are ready, said in chat with a link; each online player's recap opens as a book and no item is given; `/season recap` opens it again and another player's too; a player who runs `/web recap private` is refused to others but not to an admin; `/season history` lists the season and `/season summary rebuild` writes it again (M12).
+- A133. Logged in, a player sees their own recap on the dashboard as a deck of cards with every figure, and another's while it's shared; once that player keeps theirs private it is gone for others, on the page and in the API; a visitor is asked to log in; the History page shows the seasons side by side and a link to the viewer's recap; axe finds no serious problem in either theme or on a phone (M12).
+- A134. A player downloads their own data as a zip, once an hour, and nobody else's; `/season export` writes a bundle that `verify` accepts; `/web yearbook` writes the season's yearbook, served by the dashboard and loading nothing from another site, with a player who keeps their recaps private named but without figures (M12).
 - A109. `/hof cell clear` on a cell with a filled chest is refused and names the chest; clearing an empty cell and `/hof cell clear undo` put it back block for block; the clear a deal made on its own is put back the same way (1.8.2).
 - A103. The dashboard's banner counts down to the End opening by date; the Rules and zones widget lists the End with its dimension and countdown and Homecoming waiting for the dragon; Server at a glance doesn't say no Homecoming is planned; a toast says the End is open when it opens; the Hall page opens on the season being played, its plan flat with the hub marked, under the Hall map (1.8.0).
 
@@ -1956,7 +1996,7 @@ Season 3 needs M0 to M3. The rest can follow during the season. Each milestone i
 13. **M10 Rich dashboard and web operations** (plan in `docs/plans/m10-rich-dashboard.md`, for 1.5.0). The biome explorer and checklists for multi-step advancements, the firsts board, goals kept in the browser, history charts, a map that fills its card, scrollable widgets, finer admin permissions, `/web reload`, `/web check` and `/web upgrade`, and DNS and hosting guides that start without Cloudflare.
 14. **M11 Setup wizard, zone tools, Hall and museum fixes** (plan in `docs/plans/m11-setup-and-hall.md`, for 1.6.0, with the Hall fixes first in 1.4.1). A Setup phase with a wizard, checkpoints and rollback, presets, and safe import of past seasons. Polygon zones, union and difference zones, zone groups, drafts and drawing tools. A configurable interaction policy and item exchange in the Hall, protected cell shells, placeholder figures for late returners, `/hof why`, owner-placed figures and anchors, and text that doesn't clip. Museums by command, with `/museum` to visit them. A practice world. Released as 1.6.0; drawing zones on the dashboard's map moved to M15.
 15. **Between M11 and M12: 1.7.0 and 1.8.0.** Unlock countdowns, Homecoming after the dragon, End events, past seasons' firsts and the egg-flag fix (1.7.0); what's coming in game and on the dashboard, decorating at Homecoming, ranked cells and the Hall map (1.8.0).
-16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12**: season recaps, history and export. **M13**: votes, events, notifications and the season picker, a seed-safe shared map on BlueMap for choosing the next spawn (`docs/plans/m13-votes-and-season-picker.md`). **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15**: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations). **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms. **M18** (long term): worlds, moving to a new world with the Hall and everyone's history, realms, data apart from worlds, and an optional SeasonsMultiverse (`docs/plans/m18-worlds.md`).
+16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12** (1.9.0, `docs/plans/m12-recaps-and-history.md`): season summaries kept for good, recaps in game and on the dashboard, history across seasons, a player's data, Seasons bundles and yearbooks; scenarios A132 to A134. **M13**: votes, events, notifications and the season picker, a seed-safe shared map on BlueMap for choosing the next spawn (`docs/plans/m13-votes-and-season-picker.md`). **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15**: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations). **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms. **M18** (long term): worlds, moving to a new world with the Hall and everyone's history, realms, data apart from worlds, and an optional SeasonsMultiverse (`docs/plans/m18-worlds.md`).
 17. **Later: Seasons Adapters.** Fabric, then NeoForge, when a real server asks, each passing the same scenario suite. Bedrock players through Geyser if TheRanch wants them, after checking how mannequins and the archive view look to them.
 
 **Open decisions**

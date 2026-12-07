@@ -248,6 +248,15 @@ What Seasons API offers other plugins, such as Seasons Web's dashboard: snapshot
 | `api.refresh` | `30s` | How often who's online (dimension, area, AFK) is refreshed, besides at every join and leave. |
 | `api.afkAfter` | `5m` | How long a player may be idle before they show as AFK. |
 
+### `recaps`
+
+Season recaps (M12): each player's season in a few cards, from the summary written when the season's awards are worked out. Players see theirs with /season recap and on the dashboard; /web recap private keeps theirs to themselves.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `recaps.openBook` | `true` | Open each player's recap as a book when the season's recaps are ready, or when they first log in during the Intermission. Nothing is given: it's a book to read, never an item. |
+| `recaps.announce` | `true` | Say in chat, and post to Discord, that the season's recaps are ready. Names no player and no figure. |
+
 ### `awards`
 
 Awards, worked out when the season ends and announced at the Intermission. Each winner gets a trophy (item) on a free trophy anchor in their cell; ties share the award, and an award whose best is 0 goes to nobody. measure is one of deaths, travelled, play-time, diamonds, dragon, furthest-builder (from the season spawn), advancements, or any General-tab statistic id such as minecraft:jump; off turns an award off. A new id adds an award, named in messages.yml under awards.names, or after its id.

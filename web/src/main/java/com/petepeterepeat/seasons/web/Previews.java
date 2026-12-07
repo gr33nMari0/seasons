@@ -48,9 +48,10 @@ final class Previews {
   private static final Duration WAIT = Duration.ofSeconds(3);
   private static final Pattern IMAGE =
       Pattern.compile(
-          "/og/(server|player|hall|museum|help|history)/([0-9a-fA-F-]{0,36})-([0-9a-f]{12})\\.png");
+          "/og/(server|player|hall|museum|help|history|recap)/([0-9a-fA-F-]{0,41})-([0-9a-f]{12})\\.png");
   private static final Pattern PLAYER = Pattern.compile("/player/([0-9a-fA-F-]{36})");
   private static final Pattern HALL = Pattern.compile("/hall(?:/(\\d{1,4}))?");
+  private static final Pattern RECAP = Pattern.compile("/recap/(\\d{1,4})/([0-9a-fA-F-]{36})");
 
   /** One page's preview: what it says, and the picture's address. */
   record Page(
@@ -133,6 +134,10 @@ final class Previews {
     Matcher player = PLAYER.matcher(path);
     if (player.matches()) {
       return Optional.of(player(UUID.fromString(player.group(1))));
+    }
+    Matcher recap = RECAP.matcher(path);
+    if (recap.matches()) {
+      return Optional.of(recap(Integer.parseInt(recap.group(1)), UUID.fromString(recap.group(2))));
     }
     Matcher hall = HALL.matcher(path);
     if (hall.matches()) {
@@ -245,6 +250,50 @@ final class Previews {
         String.join(" · ", bits),
         t("player-section"),
         new PreviewCards.Art("figure-diamond"),
+        skin);
+  }
+
+  /**
+   * A recap's preview (M12): its headline and best placing, only when recaps are public in web.yml
+   * and its player shares theirs; else a card that names no figure.
+   */
+  private Page recap(int season, UUID id) {
+    Optional<com.petepeterepeat.seasons.api.RecapView> found =
+        publicly.test("recaps")
+            ? api.get().flatMap(a -> await(a.recap(id, season)))
+            : Optional.empty();
+    String number = Integer.toString(season);
+    if (found.isEmpty() || found.get().hidden()) {
+      return make(
+          "recap",
+          number + "-" + id,
+          t("recap-hidden-title", "season", number, "server", serverName.get()),
+          t("recap-hidden"),
+          t("recap-section"),
+          new PreviewCards.Art("hourglass"),
+          Optional.empty());
+    }
+    com.petepeterepeat.seasons.api.RecapView r = found.get();
+    String description =
+        r.cards().stream()
+            .filter(c -> c.kind().equals("placing"))
+            .findFirst()
+            .map(c -> r.headline() + " " + c.text())
+            .orElse(r.headline());
+    Optional<String> skin =
+        config.settings().previews().skins()
+            ? api.get()
+                .flatMap(a -> await(a.profile(id)))
+                .flatMap(PlayerProfile::skin)
+                .filter(u -> u.startsWith("https://textures.minecraft.net/"))
+            : Optional.empty();
+    return make(
+        "recap",
+        number + "-" + id,
+        t("recap-title", "name", r.player().name(), "season", number),
+        description,
+        t("recap-section"),
+        new PreviewCards.Art("hourglass"),
         skin);
   }
 
@@ -393,6 +442,15 @@ final class Previews {
 
   // The pictures
 
+  /** A recap's page from its preview key, {@code <season>-<uuid>}; empty for a bad key. */
+  private static String recapPage(String key) {
+    int dash = key.indexOf('-');
+    if (dash <= 0 || key.length() - dash - 1 != 36) {
+      return "";
+    }
+    return "/recap/" + key.substring(0, dash) + "/" + key.substring(dash + 1);
+  }
+
   /** The picture at an /og/ address: drawn now, or from the cache; empty for any other address. */
   Optional<Reply> image(String path) {
     Matcher m = IMAGE.matcher(path);
@@ -408,6 +466,7 @@ final class Previews {
           case "museum" -> "/museum";
           case "help" -> "/help";
           case "history" -> "/history";
+          case "recap" -> recapPage(key);
           default -> "/";
         };
     if (page.isEmpty()) {

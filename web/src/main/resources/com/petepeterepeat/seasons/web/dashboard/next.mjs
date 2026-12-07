@@ -146,6 +146,7 @@ export function toastText (app, type, d) {
     case 'decorating': return app.t('next.toast.decorating')
     case 'dragon': return d.slayer ? app.t('next.toast.dragon', { name: d.slayer.name }) : null
     case 'egg': return app.t('next.toast.egg', { name: d.player.name })
+    case 'recaps': return app.t('next.toast.recaps', { season: d.season })
     default: return null
   }
 }

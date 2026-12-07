@@ -55,6 +55,8 @@ final class Visibility {
           "my-season",
           "server-glance",
           "notices",
+          "recaps",
+          "records",
           "server-health",
           "pending-players",
           "audit-log",
@@ -88,6 +90,10 @@ final class Visibility {
     d.put("my-season", Level.PLAYERS);
     d.put("server-glance", Level.PUBLIC);
     d.put("notices", Level.PUBLIC);
+    // Season recaps (M12): each player's, unless they keep theirs private with /web recap.
+    d.put("recaps", Level.PLAYERS);
+    // Everyone's figures from finished seasons: records, careers and comparisons (M12).
+    d.put("records", Level.PLAYERS);
     // How many biomes and advancements others have, and which: a player always sees their own.
     d.put("progress.counts", Level.PLAYERS);
     d.put("progress.criteria", Level.ADMINS);

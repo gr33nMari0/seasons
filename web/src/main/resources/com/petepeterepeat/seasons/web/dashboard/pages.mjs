@@ -249,6 +249,14 @@ export function history (app) {
       replace(body, empty(app.t('history.none')))
       return
     }
+    // The viewer's own recaps (M12): the finished seasons they're in.
+    const mine = new Set()
+    if (app.viewer().kind === 'player') {
+      const f = await get('/api/v1/figures')
+      if (f.status === 200) {
+        for (const s of f.json.seasons) if (s.players.some((p) => p.player.uuid === app.viewer().uuid)) mine.add(s.season)
+      }
+    }
     replace(body, el('ol', { class: 'history' }, seasons.map((s) => {
       const name = app.t('hall.season', { season: s.season })
       const span = s.firstSeen
@@ -259,7 +267,8 @@ export function history (app) {
         s.current ? el('span', { class: 'badge' }, app.t('history.now')) : null,
         el('span', {}, s.players === 1 ? app.t('history.player') : app.t('history.players', { count: s.players })),
         el('span', {}, s.firsts === 1 ? app.t('history.first') : app.t('history.firsts', { count: s.firsts })),
-        span ? el('span', { class: 'quiet' }, span) : null)
+        span ? el('span', { class: 'quiet' }, span) : null,
+        mine.has(s.season) ? link(`/recap/${s.season}`, icon('trophy'), app.t('history.recap')) : null)
     })))
   }
   return { node, refresh }

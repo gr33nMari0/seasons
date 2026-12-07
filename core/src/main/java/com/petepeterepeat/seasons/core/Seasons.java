@@ -204,6 +204,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable Zones zones;
   private @Nullable MapService map;
   private @Nullable ApiService api;
+  private com.petepeterepeat.seasons.core.history.@Nullable HistoryService history;
   private final java.util.concurrent.ExecutorService apiWorker =
       java.util.concurrent.Executors.newThreadPerTaskExecutor(
           Thread.ofVirtual().name("seasons-api-", 0).factory());
@@ -643,10 +644,45 @@ public final class Seasons implements SeasonsApi {
     zoning.onHomecoming(halls::homecomingCame);
     api = apiService;
     zoning.onEntered(apiService::zoneEntered);
+    com.petepeterepeat.seasons.core.history.Summaries summarising =
+        new com.petepeterepeat.seasons.core.history.Summaries(
+            new com.petepeterepeat.seasons.core.history.SummaryFiles(
+                world.resolve("data/summaries")),
+            archives,
+            players,
+            writer,
+            seasons::state,
+            () -> List.copyOf(config.get().allGalleries()),
+            clock,
+            serverThread);
+    summarising.exclude(roster::isAlt);
+    com.petepeterepeat.seasons.core.history.HistoryService historyService =
+        new com.petepeterepeat.seasons.core.history.HistoryService(
+            platform,
+            config,
+            summarising,
+            players,
+            seasons::state,
+            announcer,
+            audit,
+            writer,
+            clock,
+            version,
+            SeasonService.ADMIN_PERMISSION);
+    history = historyService;
+    summarising.onReady(season -> {
+      apiService.recapsReady(season);
+      historyService.ready(season);
+    });
+    awarding.onSettled(season -> {
+      var _ = summarising.rebuild(season);
+    });
+    halls.bindRecapLine(historyService::cardLine);
     archiver.ifPresent(a ->
         a.onArchived((player, season) -> {
           awarding.archived(player, season);
           apiService.archived(player, season);
+          summarising.archived(player, season);
         }));
     seasons.onIntermission(awarding::intermission);
     seasons.start();
@@ -731,6 +767,7 @@ public final class Seasons implements SeasonsApi {
     zoning.start();
     // Once the Hall can draw what a crash left undrawn.
     awarding.start();
+    var _ = summarising.start();
     MapService mapping = new MapService(platform, config, seasons::state, zoning, maps);
     map = mapping;
     mapping.start();
@@ -1116,6 +1153,9 @@ public final class Seasons implements SeasonsApi {
                 audit,
                 SeasonService.ADMIN_PERMISSION)
             .nodes());
+    if (history != null) {
+      nodes.addAll(history.nodes());
+    }
     setupLeft = setupCommands::left;
     built.bindHelp(help);
     platform.commands().register(help.decorate(built.root(nodes), suggestions), List.of("seasons"));
@@ -1337,6 +1377,9 @@ public final class Seasons implements SeasonsApi {
         login.ifPresent(l -> l.joined(player, playedBefore));
         if (api != null) {
           api.joined(player);
+        }
+        if (history != null) {
+          history.joined(player);
         }
         // A moment after the join messages, so it isn't lost among them.
         platform
@@ -1918,6 +1961,46 @@ public final class Seasons implements SeasonsApi {
   public Subscription subscribe(java.util.function.Consumer<SeasonsEvent> listener) {
     ApiService running = api;
     return running == null ? () -> {} : running.subscribe(listener);
+  }
+
+  @Override
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.SeasonFigures>> figures() {
+    com.petepeterepeat.seasons.core.history.HistoryService running = history;
+    if (running == null) {
+      return CompletableFuture.completedFuture(List.of());
+    }
+    CompletableFuture<List<com.petepeterepeat.seasons.api.SeasonFigures>> out =
+        new CompletableFuture<>();
+    platform.scheduler().runGlobal(() -> complete(out, running::figures));
+    return out;
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.RecapView>> recap(
+      java.util.UUID player, int season) {
+    com.petepeterepeat.seasons.core.history.HistoryService running = history;
+    if (running == null) {
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+    CompletableFuture<Optional<com.petepeterepeat.seasons.api.RecapView>> out =
+        new CompletableFuture<>();
+    platform.scheduler().runGlobal(() -> complete(out, () -> running.recapView(player, season)));
+    return out;
+  }
+
+  @Override
+  public CompletableFuture<Void> setRecapHidden(java.util.UUID player, boolean hidden) {
+    return api == null
+        ? CompletableFuture.failedFuture(new IllegalStateException("Seasons isn't running"))
+        : api.setRecapHidden(player, hidden);
+  }
+
+  private static <T> void complete(CompletableFuture<T> out, java.util.function.Supplier<T> work) {
+    try {
+      out.complete(work.get());
+    } catch (RuntimeException e) {
+      out.completeExceptionally(e);
+    }
   }
 
   @Override

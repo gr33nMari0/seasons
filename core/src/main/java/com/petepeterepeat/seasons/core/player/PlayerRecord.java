@@ -36,6 +36,8 @@ import java.util.Set;
  * @param lastValid where they last stood outside every blocked zone (questions 177)
  * @param leaderboardHidden whether they hide themselves from the dashboard's leaderboards ({@code
  *     /web privacy}); the record's privacy flag
+ * @param recapHidden whether they keep their season recaps, and their figures in yearbooks, private
+ *     ({@code /web recap private}, 1.9)
  */
 public record PlayerRecord(
     PlayerId id,
@@ -52,7 +54,8 @@ public record PlayerRecord(
     List<Pet> pets,
     List<Notice> notices,
     Optional<Position> lastValid,
-    boolean leaderboardHidden) {
+    boolean leaderboardHidden,
+    boolean recapHidden) {
   public PlayerRecord {
     pets = List.copyOf(pets);
     notices = List.copyOf(notices);
@@ -129,6 +132,7 @@ public record PlayerRecord(
         List.of(),
         List.of(),
         Optional.empty(),
+        false,
         false);
   }
 
@@ -152,7 +156,8 @@ public record PlayerRecord(
         pets,
         notices,
         next,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public boolean played(int season) {
@@ -175,7 +180,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   /** Marks the season played and adds online time to it. */
@@ -202,7 +208,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   /**
@@ -238,7 +245,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   /** Archived into a season; a saved Hall return is dropped, since it belongs to that season. */
@@ -260,7 +268,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   /**
@@ -290,7 +299,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public PlayerRecord withDisplaysRendered(int season) {
@@ -311,7 +321,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public PlayerRecord withDestinationReached() {
@@ -330,7 +341,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   /** Brought into a season, with the statistics it starts from; a saved Hall return is dropped. */
@@ -352,7 +364,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public FurthestBlock furthest(int season) {
@@ -377,7 +390,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public PlayerRecord withHallAdventure(boolean switched) {
@@ -396,7 +410,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public PlayerRecord withHallReturn(Optional<HallReturn> next) {
@@ -415,7 +430,8 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public PlayerRecord withPets(List<Pet> next) {
@@ -434,7 +450,8 @@ public record PlayerRecord(
         next,
         notices,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   public PlayerRecord withNotices(List<Notice> next) {
@@ -453,7 +470,8 @@ public record PlayerRecord(
         pets,
         next,
         lastValid,
-        leaderboardHidden);
+        leaderboardHidden,
+        recapHidden);
   }
 
   /** {@code /web privacy}: hidden from the dashboard's leaderboards, or shown again. */
@@ -473,6 +491,30 @@ public record PlayerRecord(
         pets,
         notices,
         lastValid,
+        hidden,
+        recapHidden);
+  }
+
+  /**
+   * {@code /web recap private|public}: recaps and yearbook figures kept private, or shared (1.9).
+   */
+  public PlayerRecord withRecapHidden(boolean hidden) {
+    return new PlayerRecord(
+        id,
+        lastName,
+        seasons,
+        archivedThrough,
+        seasonEntered,
+        baselines,
+        furthest,
+        pendingDisplays,
+        pendingDestination,
+        hallAdventure,
+        hallReturn,
+        pets,
+        notices,
+        lastValid,
+        leaderboardHidden,
         hidden);
   }
 

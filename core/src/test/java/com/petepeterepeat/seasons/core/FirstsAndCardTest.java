@@ -192,6 +192,8 @@ class FirstsAndCardTest {
     PlayerRef alex = join("Alex");
     run("/season decorate open");
     run("/season end --now");
+    // Their recap opened as a book at the Intermission (M12); the card is the next one.
+    int before = fake.player(alex).books.size();
 
     fake.handler.decide(
         new com.petepeterepeat.seasons.core.event.Intent.UseBlock(
@@ -199,8 +201,8 @@ class FirstsAndCardTest {
             com.petepeterepeat.seasons.core.port.Position.of("minecraft:overworld", 4, -60, 4),
             true));
 
-    assertThat(fake.player(alex).books).hasSize(1);
-    assertThat(fake.player(alex).books.getFirst().getFirst())
+    assertThat(fake.player(alex).books).hasSize(before + 1);
+    assertThat(fake.player(alex).books.getLast().getFirst())
         .extracting(Messages::plain)
         .startsWith("Alex", "Season 2");
   }

@@ -2365,7 +2365,21 @@ public final class HallService {
                         state.get().flatMap(s -> s.awards(season)),
                         cellOf(player, season).map(ref -> ref.cell().card()).orElse(List.of()),
                         messages())),
-            platform.scheduler()::runGlobal);
+            platform.scheduler()::runGlobal)
+        .thenApply(
+            card -> card.map(c -> recapLine.apply(player, season).map(c::withRecap).orElse(c)));
+  }
+
+  private java.util.function.BiFunction<
+          PlayerId, Integer, Optional<com.petepeterepeat.seasons.core.message.Message>>
+      recapLine = (player, season) -> Optional.empty();
+
+  /** The line a season card gets from its owner's recap (M12). Server thread. */
+  public void bindRecapLine(
+      java.util.function.BiFunction<
+              PlayerId, Integer, Optional<com.petepeterepeat.seasons.core.message.Message>>
+          line) {
+    this.recapLine = line;
   }
 
   private void show(PlayerId viewer, List<ArchiveRecord> found, int page) {

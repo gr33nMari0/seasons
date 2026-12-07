@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 public interface SeasonsApi {
   /** This API's version, which Seasons Web checks against the range it supports. */
-  String API_VERSION = "1.8.0";
+  String API_VERSION = "1.9.0";
 
   /**
    * The Seasons plugin version.
@@ -177,6 +177,31 @@ public interface SeasonsApi {
   /** A season's Hall of Fame as a floor plan (since 1.5); empty if it has no galleries. */
   default CompletableFuture<Optional<HallPlan>> hallPlan(int season) {
     return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /**
+   * Every finished season's summary, oldest first (since 1.9), with each player's privacy as it is
+   * now. Hidden players are included with their flags set, so a caller can leave them out.
+   */
+  default CompletableFuture<List<SeasonFigures>> figures() {
+    return CompletableFuture.completedFuture(List.of());
+  }
+
+  /**
+   * A player's recap of a finished season (since 1.9); empty if they didn't play it or it has no
+   * summary yet. A hidden recap is returned with {@link RecapView#hidden()} set: the caller decides
+   * who may see it.
+   */
+  default CompletableFuture<Optional<RecapView>> recap(UUID player, int season) {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /**
+   * Keeps a player's recaps, and their figures in yearbooks, private, or shares them again: their
+   * choice, kept in their player record (since 1.9). Fails if Seasons has no record of them.
+   */
+  default CompletableFuture<Void> setRecapHidden(UUID player, boolean hidden) {
+    return CompletableFuture.failedFuture(new UnsupportedOperationException("Seasons before 1.9"));
   }
 
   /** A subscription to events. */

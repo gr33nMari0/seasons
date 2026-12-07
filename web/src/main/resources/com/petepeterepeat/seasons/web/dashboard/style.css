@@ -174,7 +174,8 @@ button { font: inherit; color: inherit; }
   .grid.placed > .widget { grid-column: var(--span, span 1); }
   .grid:not(.placed) > .widget-map, .grid:not(.placed) > .widget-profile, .grid:not(.placed) > .widget-hall,
   .grid:not(.placed) > .widget-history, .grid:not(.placed) > .widget-museum, .grid:not(.placed) > .widget-audit-log,
-  .grid:not(.placed) > .widget-help-page { grid-column: 1 / -1; }
+  .grid:not(.placed) > .widget-help-page, .grid:not(.placed) > .widget-recap, .grid:not(.placed) > .widget-compare,
+  .grid:not(.placed) > .widget-records, .grid:not(.placed) > .widget-career { grid-column: 1 / -1; }
 }
 
 /* An iPad on its side, or a small laptop: three columns */
@@ -827,3 +828,120 @@ body.screen .next-bar { font-size: 1.4rem; }
 .map-cell.owned { fill: var(--chart-1); fill-opacity: 0.35; }
 .map-label { fill: var(--text); font-family: var(--font-mono); font-weight: 700; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .hall-map a:hover .map-wing, .hall-map a:focus-visible .map-wing { stroke: var(--accent); }
+
+/* Season recaps and history (M12): a deck of cards, where you sit, every figure, records, seasons
+   side by side and careers. Motion only when the device doesn't ask for less. */
+
+.widget-recap, .widget-compare, .widget-records, .widget-career { grid-column: 1 / -1; }
+.recap-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; margin-bottom: 16px; }
+.recap-who .head { width: 72px; height: 72px; font-size: 2.4rem; display: inline-grid; place-items: center; background: var(--surface-2); border: var(--border-width) solid var(--border); }
+.recap-art { width: 80px; height: 80px; image-rendering: pixelated; }
+.eyebrow { margin: 0; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78rem; color: var(--accent-text); font-weight: 700; }
+.recap-hero .big, .recap-kind, .recap-number, .figure-value { font-variant-ligatures: none; font-feature-settings: 'liga' 0; }
+.recap-headline { margin: 6px 0 0; font-size: 1.1rem; color: var(--text); }
+@media (max-width: 640px) {
+  .recap-hero { grid-template-columns: auto 1fr; }
+  .recap-art { display: none; }
+}
+
+.recap-deck { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin: 8px 0 18px; }
+.deck-prev .px { transform: rotate(90deg); }
+.deck-next .px { transform: rotate(-90deg); }
+.widget .recap-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(270px, calc((100% - 32px) / 3));
+  gap: 16px;
+  margin: 0;
+  padding: 6px 14px 22px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 6px;
+  overscroll-behavior-x: contain;
+}
+@media (max-width: 760px) {
+  .widget .recap-cards { grid-auto-columns: 86%; }
+  .recap-deck { grid-template-columns: 1fr; }
+  .deck-prev, .deck-next { display: none; }
+}
+.widget .recap-card {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 250px;
+  padding: 18px;
+  background: var(--surface-2);
+  border: var(--border-width) solid var(--border);
+  box-shadow: var(--shadow-chip);
+}
+.widget .recap-card[data-kind='season'] { border-color: var(--accent); }
+.widget .recap-card[data-kind='placing'], .widget .recap-card[data-kind='record'] { border-color: var(--chart-1); }
+.widget .recap-card[data-kind='award'], .widget .recap-card[data-kind='first'] { border-color: var(--chart-2); }
+.widget .recap-card[data-kind='change'], .widget .recap-card[data-kind='best'] { border-color: var(--chart-3); }
+.recap-kind { margin: 0; display: flex; gap: 6px; align-items: center; font-family: var(--font-pixel); font-weight: 700; color: var(--accent-text); }
+.recap-card-art { width: 56px; height: 56px; image-rendering: pixelated; }
+.recap-text { margin: auto 0 0; font-size: 1.05rem; color: var(--text); }
+.recap-number { margin: 0; font-family: var(--font-pixel); font-weight: 700; font-size: 2.2rem; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.recap-visual { display: flex; gap: 14px; align-items: center; }
+.recap-visual p { margin: 0; }
+.recap-ring { width: 88px; height: 88px; flex: none; }
+.recap-change { display: block; }
+.widget .recap-stats { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px; margin: 0; }
+.recap-stats div { display: flex; flex-direction: column; }
+.recap-stats dt { order: 2; font-size: 0.8rem; color: var(--text-2); }
+.recap-stats dd { order: 1; margin: 0; font-family: var(--font-pixel); font-weight: 700; font-size: 1.15rem; line-height: 1.2; color: var(--text); font-variant-ligatures: none; }
+.will-reveal { transform: translateY(14px) scale(0.98); }
+.will-reveal.seen { transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .will-reveal { transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+
+.recap-where h3, .recap-figures h3 { margin: 18px 0 8px; }
+.widget .where-list li { display: grid; grid-template-columns: minmax(8em, 12em) 1fr 3em; gap: 12px; align-items: center; padding: 6px 0; }
+.where-label { color: var(--text); font-weight: 600; }
+.where-rank { font-family: var(--font-mono); color: var(--accent-text); text-align: right; }
+.strip { margin: 0; min-width: 0; }
+.strip-svg { display: block; width: 100%; height: 18px; overflow: visible; }
+.strip-line { stroke: var(--border); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.strip-dot { stroke: var(--text-3); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.strip-you { stroke: var(--accent); stroke-width: 6; vector-effect: non-scaling-stroke; }
+.strip-ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-2); }
+
+.figure-tiles, .career-tiles { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.widget .figure-tile, .widget .career-tiles li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border-soft); }
+.figure-label { color: var(--text-2); font-size: 0.85rem; }
+.figure-value { font-family: var(--font-pixel); font-weight: 700; font-size: 1.4rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.figure-rank { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-text); }
+
+.recap-foot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.recap-privacy { display: flex; gap: 6px; align-items: center; color: var(--text); }
+.recap-command { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.recap-command code { padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border-soft); color: var(--text); }
+
+.records, .seasons-table, .compare-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.records th, .records td, .seasons-table th, .seasons-table td, .compare-table th, .compare-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
+.records thead th, .seasons-table thead th, .compare-table thead th { color: var(--text-2); font-weight: 600; white-space: nowrap; }
+.records tbody th, .seasons-table tbody th, .compare-table tbody th { color: var(--text); }
+.seasons-table .when { display: block; font-weight: 400; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.delta.up { color: var(--success); }
+.delta.down { color: var(--danger); }
+.records-pick, .compare-controls label { display: inline-flex; gap: 8px; align-items: center; margin: 14px 14px 8px 0; }
+.compare-controls { display: flex; flex-wrap: wrap; }
+.select { font: inherit; min-height: 36px; padding: 2px 8px; border: var(--border-width) solid var(--border-soft); background: var(--surface-2); color: var(--text); }
+.compare-chart h3 { margin: 8px 0; }
+.compare-grid { display: grid; gap: 18px; }
+@media (min-width: 1024px) { .compare-grid { grid-template-columns: 1fr 1fr; } }
+
+.career-trends { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; }
+.widget .career-trends li { display: grid; gap: 2px; }
+.career-recaps { margin: 14px 0 0; }
+@media (max-width: 640px) {
+  .figure-tiles, .career-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .widget .where-list li { grid-template-columns: 1fr auto; }
+  .widget .where-list .strip { grid-column: 1 / -1; grid-row: 2; }
+  .widget .recap-stats { grid-template-columns: 1fr 1fr; }
+  .recap-stats div:first-child { grid-column: 1 / -1; }
+}

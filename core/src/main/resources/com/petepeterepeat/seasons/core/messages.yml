@@ -1353,6 +1353,88 @@ card:
   blocks: "<n> blocks"
   author: "Seasons"
 
+# Season recaps (M12). <figure> is a figure's name from recap.figures, <value> its value with its
+# unit, <rank> a place such as 3rd, <of> how many were ranked.
+recap:
+  headline: "Season <season>: <time> played over <days>, and <deaths> deaths."
+  day: "<n> day"
+  days: "<n> days"
+  headline-imported: "Season <season>, from before Seasons: your cell and honours are in the Hall."
+  placing: "<figure>: <value>, <rank> of <of>."
+  first: "First on the server: you <what>, on day <day>."
+  firsts-more: "And <n> more season firsts."
+  award: "Award: <award>."
+  change-up: "<figure>: <value>, up <by>% on Season <season>'s <before>."
+  change-down: "<figure>: <value>, down <by>% on Season <season>'s <before>."
+  change-times: "<figure>: <value>, <by> times Season <season>'s <before>."
+  best: "Personal best: <value> <figure>."
+  record: "Server record: <value> <figure>, the most in any season."
+  cell: "Your cell: <cell>, in the Hall of Fame."
+  server: "Together, <players> players spent <time>, travelled <travelled> and mined <diamonds> diamonds."
+  hearts: "<n> hearts"
+  card-line: "<dark_aqua>Recap:</dark_aqua> <line>"
+  card-placing: "<rank> for <figure>"
+  card-first: "<n> first"
+  card-firsts: "<n> firsts"
+  card-award: "<n> award"
+  card-awards: "<n> awards"
+  book-title: "<dark_aqua><bold>Your Season <season></bold></dark_aqua>"
+  book-shared: "<gray>Players can see this recap on the dashboard. /web recap private keeps it to you.</gray>"
+  book-private: "<gray>This recap is yours alone. /web recap public shares it.</gray>"
+  ready: "<gold>Season <season>'s recaps are ready.</gold> <click:run_command:'/season recap <season>'><green><u>Open yours</u></green></click>"
+  ready-discord: "Season <season>'s recaps are ready: open yours on the dashboard, or with /season recap in game."
+  none: "<gray>You have no recap of Season <season>: you didn't play it, or its summary isn't written yet.</gray>"
+  none-yet: "<gray>No season has ended since you played, so there's no recap yet.</gray>"
+  no-player: "<red>There's no recap of Season <season> for <name>.</red>"
+  private: "<red><name> keeps their recaps private.</red>"
+  console: "<red>Name a season and a player from the console: /season recap <season> <name>.</red>"
+  figures:
+    play-time: "play time"
+    deaths: "deaths"
+    mob-kills: "mobs killed"
+    player-kills: "players killed"
+    travelled: "distance travelled"
+    diamonds: "diamonds mined"
+    debris: "ancient debris mined"
+    placed: "blocks placed"
+    mined: "blocks mined"
+    advancements: "advancements"
+    furthest: "furthest block placed"
+    jumps: "jumps"
+    fish: "fish caught"
+    trades: "villager trades"
+    bred: "animals bred"
+    damage-dealt: "damage dealt"
+
+# History across seasons (M12): /season history and /season records.
+history:
+  header: "<gold>Every finished season:</gold>"
+  none: "<gray>No season has a summary yet. One is written when a season's awards are worked out.</gray>"
+  line: "<white>Season <season></white> <gray><from> to <to> · <players> players · <firsts> firsts</gray><dragon>"
+  dragon: "<gray> · dragon day <day> by <name></gray>"
+  awards: "<dark_gray>  <awards></dark_gray>"
+  records-header: "<gold>Season records, the most in one season:</gold>"
+  record: "<white><figure></white>: <value> <gray>by <name>, Season <season></gray>"
+  records-none: "<gray>No records yet.</gray>"
+
+summary:
+  rebuilt: "<green>Season <season>'s summary was written again: <players> players.</green>"
+  not-finished: "<red>Season <season> hasn't ended, so it has no summary yet.</red>"
+  busy: "<yellow>Season <season>'s summary is being written; it'll be written again straight after.</yellow>"
+  failed: "<red>Season <season>'s summary couldn't be written: <error>. The server log has more.</red>"
+
+# Seasons bundles (M12): /season export.
+export:
+  started: "<gray>Writing a Seasons bundle of <which>...</gray>"
+  done: "<green>Wrote <file>: <files> files, <size>.</green> <gray>/season export verify <name> checks it.</gray>"
+  failed: "<red>The bundle couldn't be written: <error>.</red>"
+  all: "every season"
+  season: "Season <season>"
+  unknown-season: "<red>Season <season> has nothing to export.</red>"
+  verified: "<green><name> is whole: <files> files match their checksums.</green>"
+  broken: "<red><name> fails its checks: <problems>.</red>"
+  missing: "<red>There's no bundle called <name> in <dir>.</red>"
+
 # What's coming (1.8.0): /season info, the join message and the dashboard say the same. <time> is
 # a date and time, <left> how long until it, <after> a wait, such as 15 minutes.
 coming:
@@ -2094,6 +2176,13 @@ help:
       undeal: "Take back the last deal's cells nobody has built in, or every one with --all."
     egg:
       give: "Give a new dragon egg named for a season to its slayer, or to another player."
+    recap: "Open your recap of a season as a book: the last one you played by default, or another player's."
+    history: "Every finished season side by side: dates, players, the dragon and the awards."
+    records: "The most anyone has done in one season, for each headline figure."
+    summary:
+      rebuild: "Write a finished season's summary again from its archives."
+    export: "Write a Seasons bundle of a season, or all of them, as a backup of record; or check one with verify."
+    export.verify: "Check a Seasons bundle's checksums."
     cancel: "Cancel the end countdown."
     reload: "Reload every Seasons file, all or nothing."
     validate: "Check every Seasons file without reloading."

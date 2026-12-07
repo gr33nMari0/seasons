@@ -312,7 +312,9 @@ final class Web implements AutoCloseable {
                 key -> next.visibility().allows(key, Viewer.ANONYMOUS),
                 clock,
                 cards(),
-                previewHttp));
+                previewHttp),
+            audit,
+            folder.resolve("yearbooks"));
     try {
       WebServer started = new WebServer(next, routes, sessions, limiter, hub, log, selfCheck);
       started.start();
@@ -452,6 +454,10 @@ final class Web implements AutoCloseable {
             o.add("player", Routes.player(e.player()));
             yield "egg";
           }
+          case SeasonsEvent.RecapsReady e -> {
+            o.addProperty("season", e.season());
+            yield "recaps";
+          }
         };
     o.addProperty("type", type);
     hub.publish("event-feed", type, o);
@@ -583,6 +589,15 @@ final class Web implements AutoCloseable {
 
   Path folder() {
     return folder;
+  }
+
+  Assets assets() {
+    return assets;
+  }
+
+  /** The server's name as the dashboard shows it. */
+  String serverName() {
+    return name;
   }
 
   String version() {
