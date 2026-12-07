@@ -579,6 +579,7 @@ public final class Seasons implements SeasonsApi {
     pets.bind(seasons::state, zoning::decide);
     fight.bind(seasons);
     museum.bind(seasons::state, reconciling);
+    fight.bindSlain(season -> seasons.afterSave(() -> museum.dragonSlain(season)));
     seasons.onEnding(museum::seasonEnded);
     archiver.ifPresent(a -> a.bind(seasons::state));
     Awards awarding = new Awards(config, archives, writer, seasons, announcer, clock, serverThread);

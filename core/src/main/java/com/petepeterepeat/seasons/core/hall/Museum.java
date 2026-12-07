@@ -24,7 +24,6 @@ import com.petepeterepeat.seasons.core.scenario.CrashPoint;
 import com.petepeterepeat.seasons.core.scenario.CrashPoints;
 import com.petepeterepeat.seasons.core.season.Awards;
 import com.petepeterepeat.seasons.core.season.FirstsTracker;
-import com.petepeterepeat.seasons.core.season.Phase;
 import com.petepeterepeat.seasons.core.season.SeasonAwards;
 import com.petepeterepeat.seasons.core.season.SeasonFirst;
 import com.petepeterepeat.seasons.core.season.SeasonState;
@@ -427,7 +426,11 @@ public final class Museum {
     }
     List<Optional<NeutralItem>> slots =
         new ArrayList<>(java.util.Collections.nCopies(ROWS, Optional.<NeutralItem>empty()));
-    slots.set(MIDDLE, Optional.of(item.orElseGet(() -> platform.dragonFight().eggItem())));
+    slots.set(
+        MIDDLE,
+        Optional.of(
+            item.orElseGet(() ->
+                slain(trophy).map(this::egg).orElseGet(() -> platform.dragonFight().eggItem()))));
     platform.menus().openViewOnly(viewer, title, slots);
     if (held.story().isPresent()) {
       platform.players().actionBar(viewer, messages().get("museum.has-story"));
@@ -590,6 +593,12 @@ public final class Museum {
 
   /** At season end: draws the egg on the season's plinth, with the slayer's name. */
   public void seasonEnded(int season) {
+    dragonSlain(season);
+    redrawBoards(season);
+  }
+
+  /** When the season's dragon falls (1.8.4): its egg plinth shows a copy of the egg at once. */
+  public void dragonSlain(int season) {
     for (Gallery gallery : hall.galleries()) {
       if (gallery.kind() != Gallery.Kind.MUSEUM) {
         continue;
@@ -601,7 +610,17 @@ public final class Museum {
         }
       }
     }
-    redrawBoards(season);
+  }
+
+  /** The egg a plinth shows: named for its season and slayer, as the slayer's own (1.8.4). */
+  private NeutralItem egg(SeasonFirst slain) {
+    Messages messages = messages();
+    String number = Integer.toString(slain.season());
+    return platform
+        .dragonFight()
+        .eggItem(
+            messages.get("dragon.egg-name", "season", number),
+            messages.get("dragon.egg-lore", "season", number, "name", slain.name()));
   }
 
   void add(CommandSource source, Arguments arguments) {
@@ -1036,7 +1055,7 @@ public final class Museum {
         lines.addAll(awards);
         Message plaque = lines.size() == 1 ? head : Message.lines(lines);
         if (slain.isPresent()) {
-          show(ref, trophy, i == 0, platform.dragonFight().eggItem(), plaque, planned);
+          show(ref, trophy, i == 0, egg(slain.get()), plaque, planned);
         } else if (!awards.isEmpty()) {
           // No slayer, so no egg, but the season's plaque still lists its winners (questions 201).
           plaque(ref, trophy, i == 0, plaque, planned);
@@ -1105,19 +1124,20 @@ public final class Museum {
         .toList();
   }
 
-  /** The slayer of a season that has ended, if it had one. */
+  /** The slayer of an egg plinth's season, if it is one and they are on record. */
+  private Optional<SeasonFirst> slain(Anchor trophy) {
+    return trophy.egg().isPresent() ? slayer(trophy.egg().getAsInt()) : Optional.empty();
+  }
+
+  /** The slayer of a season up to the one played now, once its dragon has fallen (1.8.4). */
   private Optional<SeasonFirst> slayer(int season) {
     Optional<SeasonState> current = state.get();
     if (current.isEmpty()) {
       return Optional.empty();
     }
     SeasonState s = current.get();
-    boolean ended =
-        s.season() > season
-            || (s.season() == season
-                && (s.phase() instanceof Phase.Archiving
-                    || s.phase() instanceof Phase.Intermission));
-    if (!ended) {
+    // From the kill (1.8.4): the slayer holds the real egg, and the museum shows a copy at once.
+    if (season > s.season()) {
       return Optional.empty();
     }
     return s.firsts(season).stream().filter(f -> f.key().equals(FirstsTracker.DRAGON)).findFirst();

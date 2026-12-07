@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.paper;
 
+import com.petepeterepeat.seasons.core.message.Message;
 import com.petepeterepeat.seasons.core.port.DragonFight;
 import com.petepeterepeat.seasons.core.port.NeutralItem;
 import com.petepeterepeat.seasons.core.port.Position;
+import java.util.List;
 import java.util.Optional;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -37,6 +40,12 @@ final class PaperDragonFight implements DragonFight, Listener {
   private static final int PISTON_REACH = 16;
 
   private volatile boolean guarded;
+
+  private final PaperText text;
+
+  PaperDragonFight(PaperText text) {
+    this.text = text;
+  }
 
   @Override
   public boolean setPreviouslyKilled(boolean previouslyKilled) {
@@ -167,6 +176,16 @@ final class PaperDragonFight implements DragonFight, Listener {
   @Override
   public NeutralItem eggItem() {
     return new NeutralItem(ItemStack.of(Material.DRAGON_EGG).serializeAsBytes());
+  }
+
+  @Override
+  public NeutralItem eggItem(Message name, Message lore) {
+    ItemStack egg = ItemStack.of(Material.DRAGON_EGG);
+    egg.editMeta(meta -> {
+      meta.displayName(text.render(name).decoration(TextDecoration.ITALIC, false));
+      meta.lore(List.of(text.render(lore).decoration(TextDecoration.ITALIC, false)));
+    });
+    return new NeutralItem(egg.serializeAsBytes());
   }
 
   /** The block the game puts the egg on: the top of the portal's column. */

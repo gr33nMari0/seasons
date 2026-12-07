@@ -42,4 +42,14 @@ public interface DragonFight {
 
   /** One dragon egg, as an item. */
   NeutralItem eggItem();
+
+  /**
+   * One dragon egg named for its season, such as "Season 3 Dragon Egg", with a line of lore such as
+   * "Slain by Alex" (1.8.4).
+   */
+  default NeutralItem eggItem(
+      com.petepeterepeat.seasons.core.message.Message name,
+      com.petepeterepeat.seasons.core.message.Message lore) {
+    return eggItem();
+  }
 }

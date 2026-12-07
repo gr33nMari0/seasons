@@ -27,6 +27,19 @@ public final class FakeItems {
     return new NeutralItem(Nbt.writeCompressed(nbt));
   }
 
+  /** An item with a custom name and one line of lore, as plain text in its components. */
+  public static NeutralItem named(String id, String name, String lore) {
+    Map<String, Object> nbt = new LinkedHashMap<>();
+    nbt.put("id", id);
+    nbt.put("count", 1);
+    Map<String, Object> components = new LinkedHashMap<>();
+    components.put("minecraft:custom_name", name);
+    components.put("minecraft:lore", lore);
+    nbt.put("components", components);
+    nbt.put("DataVersion", DATA_VERSION);
+    return new NeutralItem(Nbt.writeCompressed(nbt));
+  }
+
   public static List<Optional<NeutralItem>> empty(int size) {
     return new ArrayList<>(Collections.nCopies(size, Optional.<NeutralItem>empty()));
   }

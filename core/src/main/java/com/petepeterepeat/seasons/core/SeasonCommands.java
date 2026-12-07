@@ -243,6 +243,18 @@ final class SeasonCommands {
                     CommandNode.argument("season", ArgumentType.integer(1, Integer.MAX_VALUE))
                         .executes(this::firsts)))
         .then(
+            CommandNode.literal("egg")
+                .permission(PERMISSION_ADMIN_SEASON)
+                .then(
+                    CommandNode.literal("give")
+                        .then(
+                            CommandNode.argument(
+                                    "season", ArgumentType.integer(1, Integer.MAX_VALUE))
+                                .executes(this::eggGive)
+                                .then(
+                                    CommandNode.argument("player", ArgumentType.word())
+                                        .executes(this::eggGive)))))
+        .then(
             CommandNode.literal("archive")
                 .permission(PERMISSION_ADMIN_SEASON)
                 .then(CommandNode.argument("player", ArgumentType.word()).executes(this::archive)))
@@ -545,6 +557,61 @@ final class SeasonCommands {
     current
         .flatMap(s -> s.awards(number))
         .ifPresent(awards -> Awards.lines(messages, awards).forEach(source::reply));
+  }
+
+  /**
+   * {@code /season egg give <season> [player]} (1.8.4): a new dragon egg named for the season, to
+   * its recorded slayer or another player.
+   */
+  void eggGive(CommandSource source, Arguments arguments) {
+    Messages messages = messages();
+    int season = arguments.integer("season");
+    String number = Integer.toString(season);
+    Optional<String> typed = arguments.optionalString("player").map(String::strip);
+    Optional<PlayerId> to = Optional.empty();
+    Optional<String> toName = Optional.empty();
+    if (typed.isPresent()) {
+      to = playerNamed(typed.get());
+      if (to.isEmpty()) {
+        source.reply(messages.get("dragon.give.unknown-player", "name", typed.get()));
+        return;
+      }
+      PlayerId id = to.get();
+      toName =
+          Optional.of(
+              platform
+                  .players()
+                  .find(id)
+                  .map(PlayerRef::name)
+                  .or(() -> platform.players().knownName(id))
+                  .orElse(typed.get()));
+    }
+    var _ =
+        services
+            .dragon()
+            .giveAgain(season, to, toName, actor(source))
+            .thenAcceptAsync(
+                result -> {
+                  switch (result) {
+                    case com.petepeterepeat.seasons.core.dragon.Dragon.GiveResult.Refused r ->
+                        source.reply(messages.get("dragon.give." + r.key(), "season", number));
+                    case com.petepeterepeat.seasons.core.dragon.Dragon.GiveResult.Given g ->
+                        source.reply(
+                            messages.get(
+                                g.inHand() ? "dragon.give.given" : "dragon.give.returned",
+                                "name",
+                                g.name(),
+                                "season",
+                                number,
+                                "slayer",
+                                g.slayer()));
+                  }
+                },
+                serverThread())
+            .exceptionally(failure -> {
+              source.reply(messages.get("dragon.give.failed", "error", String.valueOf(failure)));
+              return null;
+            });
   }
 
   /**
