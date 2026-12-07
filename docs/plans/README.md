@@ -12,6 +12,7 @@ The roadmap and one plan per milestone. Work follows `roadmap.md`'s order; a pla
 | [m11-setup-and-hall.md](m11-setup-and-hall.md) | 1.6.0 | Built: the setup wizard, zone tools, Hall and museum fixes |
 | [patch-1.8.1-link-ops.md](patch-1.8.1-link-ops.md) | 1.8.1 | Built: ops pass any link's `when`; Dependabot PRs resolved |
 | [patch-1.8.2-hall-at-homecoming.md](patch-1.8.2-hall-at-homecoming.md) | 1.8.2 | Built: cells dealt with a default layout, in-progress figures, re-runnable decorating, `/hof` anywhere after Homecoming |
+| [patch-1.8.4-free-play.md](patch-1.8.4-free-play.md) | 1.8.4 | Final, for approval: free play with a final decorating week; exits from the selection |
 | M12, in the roadmap | 1.9.0 | **Next**, outline: season recaps, history and export |
 | [m13-votes-and-season-picker.md](m13-votes-and-season-picker.md) | 1.10.0 | Proposed: votes, events, and the season picker on BlueMap |
 | [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | Proposed: live galleries, cells that move, live displays |
