@@ -11,11 +11,11 @@ The season picker works best as an event: you share your screen on a Discord str
 
 ## Set up
 
-- [ ] The picker is open (`/season pick open`) and the suggestions' previews are ready (`/season pick status`).
-- [ ] The dashboard has an https `public-url`, so the QR code and the link work from phones. Players need to be logged in: show them the login steps a day before.
-- [ ] On the streaming computer, open **/screen/picker** in a browser, full screen. It's large, dark and has no controls, so nothing private shows on the stream. It never shows where anyone is in game.
-- [ ] On another screen or a phone, open **/admin/picker**, logged in as a moderator (`seasons.picker.moderate`). Every control is here.
-- [ ] Optional: players turn on notifications from the picker page, so they hear when the vote opens and when it's about to close.
+- The picker is open (`/season pick open`) and the suggestions' previews are ready (`/season pick status`).
+- The dashboard has an https `public-url`, so the QR code and the link work from phones. Players need to be logged in: show them the login steps a day before.
+- On the streaming computer, open **/screen/picker** in a browser, full screen. It's large, dark and has no controls, so nothing private shows on the stream. It never shows where anyone is in game.
+- On another screen or a phone, open **/admin/picker**, logged in as a moderator (`seasons.picker.moderate`). Every control is here.
+- Optional: players turn on notifications from the picker page, so they hear when the vote opens and when it's about to close.
 
 ## The night
 
