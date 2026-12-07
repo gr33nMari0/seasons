@@ -144,7 +144,9 @@ public final class HallRenderer implements DisplayRenderer {
     // While the season is played, the skin they wear now if they are online; else the game looks
     // it up from their profile.
     Optional<Skin> wearing =
-        inProgress ? platform.players().skin(owner.get()).or(() -> skin) : skin;
+        inProgress && platform.players().find(owner.get()).isPresent()
+            ? platform.players().skin(owner.get()).or(() -> skin)
+            : skin;
     boolean stand =
         ref.gallery().renderer() == FigureRenderer.ARMOUR_STAND
             || !platform.capabilities().has(Capability.MANNEQUINS);

@@ -12,6 +12,7 @@ import com.petepeterepeat.seasons.core.map.MapPublisher;
 import com.petepeterepeat.seasons.core.port.BlockInfo;
 import com.petepeterepeat.seasons.core.port.Capabilities;
 import com.petepeterepeat.seasons.core.port.Capability;
+import com.petepeterepeat.seasons.core.port.PlayerId;
 import com.petepeterepeat.seasons.core.port.PlayerRef;
 import com.petepeterepeat.seasons.core.port.Position;
 import com.petepeterepeat.seasons.core.season.SeasonState;
@@ -432,6 +433,41 @@ class CellDealTest {
     hof("/hof gallery render season-3");
     assertThat(fake.displays.values())
         .noneMatch(d -> d.tag().endsWith("/placeholder") && d.figure().isPresent());
+  }
+
+  @Test
+  void anOfflineOwnersCellStillShowsTheirFigureWhileTheSeasonIsPlayed() throws IOException {
+    played();
+    open();
+    for (PlayerRef player : players.values()) {
+      fake.leave(player);
+    }
+    fake.displays.clear();
+
+    hof("/hof gallery render season-3");
+
+    assertThat(fake.displays.values())
+        .filteredOn(d -> d.tag().endsWith("/placeholder") && d.figure().isPresent())
+        .hasSize(3);
+  }
+
+  @Test
+  void aCellAssignedByUuidToSomeoneSeasonsHasNoRecordOfIsNamedOnTheDashboard() throws Exception {
+    PlayerRef robin =
+        new PlayerRef(
+            new PlayerId(
+                java.util.UUID.nameUUIDFromBytes("Robin".getBytes(StandardCharsets.UTF_8))),
+            "Robin");
+    fake.remember(robin);
+
+    hof("/hof cell assign season-3:c1 " + robin.id().uuid());
+
+    var view = seasons.gallery(3).get(10, java.util.concurrent.TimeUnit.SECONDS).orElseThrow();
+    assertThat(view.cells())
+        .filteredOn(c -> c.cell().equals("c1"))
+        .singleElement()
+        .satisfies(c ->
+            assertThat(c.owner()).hasValueSatisfying(o -> assertThat(o.name()).isEqualTo("Robin")));
   }
 
   @Test
