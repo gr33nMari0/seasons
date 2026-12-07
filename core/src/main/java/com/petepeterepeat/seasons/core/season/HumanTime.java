@@ -16,7 +16,35 @@ public final class HumanTime {
   private static final DateTimeFormatter UTC =
       DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm 'UTC'", Locale.ROOT);
 
+  private static final DateTimeFormatter DAY =
+      DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT);
+
   private HumanTime() {}
+
+  /** A day, such as "2026-11-23" (1.8.4). */
+  public static String day(ZonedDateTime time) {
+    return DAY.format(time);
+  }
+
+  /**
+   * A duration roughly, in its largest unit, rounded to the nearest (1.8.4): "7 days" for 6 days 23
+   * hours 59 seconds, "3 hours", "5 minutes".
+   */
+  public static String roughly(Messages messages, Duration duration) {
+    long seconds = Math.max(0, duration.toSeconds());
+    long unit;
+    if (seconds >= 86_400 - 1_800) {
+      unit = 86_400;
+    } else if (seconds >= 3_600 - 30) {
+      unit = 3_600;
+    } else if (seconds >= 60) {
+      unit = 60;
+    } else {
+      unit = 1;
+    }
+    return duration(
+        messages, Duration.ofSeconds(Math.max(1, Math.round((double) seconds / unit)) * unit));
+  }
 
   /** A duration in its largest whole unit, such as "7 days", "1 hour" or "90 minutes". */
   public static String duration(Messages messages, Duration duration) {

@@ -44,7 +44,8 @@ const KINDS = {
   end: ['at', 'countdown', 'none'],
   homecoming: ['at', 'countdown', 'dragon', 'players-in-end', 'manual'],
   zone: ['at', 'countdown', 'dragon', 'players-in-end', 'manual', 'homecoming'],
-  decorating: ['at', 'countdown', 'homecoming', 'before-end', 'open', 'manual']
+  decorating: ['at', 'countdown', 'homecoming', 'before-end', 'open', 'manual'],
+  final: ['at', 'countdown', 'before-end', 'manual']
 }
 
 test('every moment the plugin can send reads as words, live or as a date', () => {

@@ -182,6 +182,9 @@ public final class Seasons implements SeasonsApi {
   /** How long after an admin joins they hear about galleries left out at startup. */
   private static final java.time.Duration LEFT_OUT_NOTICE_DELAY = java.time.Duration.ofSeconds(3);
 
+  /** A join this soon after a player first played the season is their first (1.8.4). */
+  private static final java.time.Duration FIRST_JOIN = java.time.Duration.ofMinutes(2);
+
   private @Nullable ScheduledTask flusher;
   private @Nullable HallService hallService;
   private @Nullable LinkService linkService;
@@ -576,6 +579,7 @@ public final class Seasons implements SeasonsApi {
     pets.bind(seasons::state, zoning::decide);
     fight.bind(seasons);
     museum.bind(seasons::state, reconciling);
+    fight.bindSlain(season -> seasons.afterSave(() -> museum.dragonSlain(season)));
     seasons.onEnding(museum::seasonEnded);
     archiver.ifPresent(a -> a.bind(seasons::state));
     Awards awarding = new Awards(config, archives, writer, seasons, announcer, clock, serverThread);
@@ -1350,9 +1354,20 @@ public final class Seasons implements SeasonsApi {
           return;
         }
         ConfigSnapshot snapshot = config.get();
+        java.util.Optional<SeasonState> now =
+            service == null ? java.util.Optional.empty() : service.state();
+        boolean freePlay = halls != null && now.map(halls::freePlay).orElse(false);
+        if (freePlay && halls != null) {
+          greetFreePlay(player, now.get(), halls, snapshot);
+        }
         java.util.List<com.petepeterepeat.seasons.core.message.Message> lines =
             new java.util.ArrayList<>();
         for (com.petepeterepeat.seasons.core.zone.Upcoming.Moment moment : zoning.upcoming()) {
+          // In free play the greeting says what decorating means for this player.
+          if (freePlay
+              && moment.kind() == com.petepeterepeat.seasons.core.zone.Upcoming.Kind.DECORATING) {
+            continue;
+          }
           // Only what tells a player something: not "when an admin opens it", nor no end yet.
           switch (moment.when()) {
             case MANUAL, NONE, BEFORE_END -> {
@@ -1386,6 +1401,74 @@ public final class Seasons implements SeasonsApi {
         }
         platform.players().sendMessage(player.id(), snapshot.messages().get("coming.header"));
         lines.forEach(line -> platform.players().sendMessage(player.id(), line));
+      }
+
+      // Free play's greeting (1.8.4): an owner hears of their cell; a player waiting for final
+      // decorating is welcomed in full the first time they play the season, and briefly after.
+      private void greetFreePlay(
+          PlayerRef player, SeasonState now, HallService halls, ConfigSnapshot snapshot) {
+        com.petepeterepeat.seasons.core.message.Messages messages = snapshot.messages();
+        int season = now.season();
+        String number = Integer.toString(season);
+        java.util.Optional<HallService.CellRef> cell = halls.cellOf(player.id(), season);
+        if (cell.isPresent()) {
+          platform
+              .players()
+              .sendMessage(
+                  player.id(),
+                  messages.get(
+                      "decorate.free-play-owner", "season", number, "cell", cell.get().key()));
+          return;
+        }
+        PlayerStore records = store;
+        java.util.Optional<com.petepeterepeat.seasons.core.player.PlayerRecord> record =
+            records == null ? java.util.Optional.empty() : records.find(player.id());
+        boolean waits = record.map(r -> halls.waitsForFinal(r, now)).orElse(false);
+        boolean firstTime =
+            record
+                .flatMap(r -> java.util.Optional.ofNullable(r.seasons().get(season)))
+                .map(p -> !p.firstSeen().isBefore(clock.instant().minus(FIRST_JOIN)))
+                .orElse(true);
+        if (!waits || !firstTime) {
+          platform
+              .players()
+              .sendMessage(player.id(), messages.get("decorate.free-play", "season", number));
+          return;
+        }
+        com.petepeterepeat.seasons.core.config.SeasonsConfig.Decorating decorating =
+            snapshot.config().decorating();
+        String cellWhen =
+            decorating.finalStarts()
+                    == com.petepeterepeat.seasons.core.config.SeasonsConfig.FinalStarts.BEFORE_END
+                ? messages.text(
+                    "decorate.free-play-cell-final",
+                    "before",
+                    HumanTime.duration(messages, decorating.finalBefore()))
+                : messages.text("decorate.free-play-cell-end");
+        java.util.Optional<String> dragon =
+            now.firsts(season).stream()
+                .filter(f -> f.key().equals(FirstsTracker.DRAGON))
+                .findFirst()
+                .map(f -> HumanTime.day(f.at().atZone(java.time.ZoneId.systemDefault())));
+        platform
+            .players()
+            .sendMessage(
+                player.id(),
+                dragon.isPresent()
+                    ? messages.get(
+                        "decorate.free-play-welcome",
+                        "season",
+                        number,
+                        "dragon",
+                        dragon.get(),
+                        "cell",
+                        cellWhen)
+                    : messages.get(
+                        "decorate.free-play-welcome-no-dragon",
+                        "season",
+                        number,
+                        "cell",
+                        cellWhen));
       }
 
       // In Setup, the wizard; on a server set up before 1.6, the checklist, once.

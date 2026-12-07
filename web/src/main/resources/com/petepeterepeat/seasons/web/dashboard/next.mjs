@@ -48,7 +48,7 @@ export function timed (m) {
 
 /** The pixel glyph for a kind of moment. */
 function glyph (m) {
-  return { end: 'clock', homecoming: 'home', zone: 'unlock', decorating: 'star' }[m.kind] ?? 'clock'
+  return { end: 'clock', homecoming: 'home', zone: 'unlock', decorating: 'star', final: 'star' }[m.kind] ?? 'clock'
 }
 
 /**

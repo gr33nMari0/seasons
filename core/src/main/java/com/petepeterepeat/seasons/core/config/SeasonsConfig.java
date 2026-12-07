@@ -173,6 +173,15 @@ public record SeasonsConfig(
       @Comment("With opens: before-end, how long before the planned end the window opens.")
           Duration opensBefore,
       @Comment(
+              "A player who first plays after the window opened: dealt a cell at their next login (login), or not until final decorating starts (final), so a long season's free play hands out no cells.")
+          LateCells lateCells,
+      @Comment(
+              "Final decorating, which deals a cell to everyone still without one, late players too: none, or before-end (finalBefore before the planned end; nothing until an end is planned).")
+          FinalStarts finalStarts,
+      @Comment(
+              "With finalStarts: before-end, how long before the planned end final decorating starts.")
+          Duration finalBefore,
+      @Comment(
               "Owners stop decorating once their cell locks: afterArchive after their archive, or at launch if that is sooner.")
           boolean lockAtEnd,
       @Comment(
@@ -610,6 +619,18 @@ public record SeasonsConfig(
     ORDERED,
     RANKED,
     MANUAL
+  }
+
+  /** When a player who first plays after the window opened is dealt a cell (1.8.4). */
+  public enum LateCells {
+    LOGIN,
+    FINAL
+  }
+
+  /** When final decorating starts by itself (1.8.4). */
+  public enum FinalStarts {
+    NONE,
+    BEFORE_END
   }
 
   /** When the decorating window opens by itself. */

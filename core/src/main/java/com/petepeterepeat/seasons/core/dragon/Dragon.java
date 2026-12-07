@@ -9,6 +9,7 @@ import com.petepeterepeat.seasons.core.config.SeasonsConfig;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.DragonEvents;
+import com.petepeterepeat.seasons.core.port.NeutralItem;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import com.petepeterepeat.seasons.core.port.PlayerRef;
@@ -120,6 +121,13 @@ public final class Dragon implements DragonEvents {
     this.crash = crash;
     this.clock = clock;
     this.serverThread = platform.scheduler()::runGlobal;
+  }
+
+  /** Hears of the season's first kill, once it is recorded (1.8.4): the museum shows its egg. */
+  private java.util.function.IntConsumer slain = season -> {};
+
+  public void bindSlain(java.util.function.IntConsumer next) {
+    this.slain = next;
   }
 
   /** Where the season state lives; before {@link #start}. */
@@ -346,6 +354,7 @@ public final class Dragon implements DragonEvents {
     Kill kill = new Kill(slayer, name, clock.instant(), egg, before, Optional.empty());
     update(d -> d.withKill(kill));
     seasons().addFirst(new SeasonFirst(season, FirstsTracker.DRAGON, "", who, name, kill.at()));
+    slain.accept(season);
     audit.record(
         AuditLog.SEASONS,
         "dragon",
@@ -508,10 +517,7 @@ public final class Dragon implements DragonEvents {
         writer
             .submit(() ->
                 vaults.addReturned(
-                    slayer,
-                    platform.dragonFight().eggItem(),
-                    clock.instant(),
-                    Optional.of(ref(season))))
+                    slayer, egg(season, kill.name()), clock.instant(), Optional.of(ref(season))))
             .thenRunAsync(
                 () -> {
                   update(d -> d.withKill(kill.withEgg(Egg.RETURNED, kill.eggAt())));
@@ -623,6 +629,87 @@ public final class Dragon implements DragonEvents {
   /** What the vault remembers the season's egg by. */
   static String ref(int season) {
     return "egg-s" + season;
+  }
+
+  /**
+   * A dragon egg named for its season and slayer (1.8.4): "Season 3 Dragon Egg", "Slain by Alex".
+   */
+  NeutralItem egg(int season, String slayer) {
+    Messages messages = config.get().messages();
+    String number = Integer.toString(season);
+    return platform
+        .dragonFight()
+        .eggItem(
+            messages.get("dragon.egg-name", "season", number),
+            messages.get("dragon.egg-lore", "season", number, "name", slayer));
+  }
+
+  /** What giving a season's egg again came to (1.8.4). */
+  public sealed interface GiveResult {
+    /** Refused, with a {@code messages.yml} key under {@code dragon.give.}. */
+    record Refused(String key) implements GiveResult {}
+
+    /**
+     * On the player's Returned page, and in their inventory if they were online with room.
+     *
+     * @param name who was given it
+     * @param slayer who slew the season's dragon, as the egg's lore says
+     * @param inHand whether it went into their inventory, not only onto their Returned page
+     */
+    record Given(PlayerId player, String name, String slayer, boolean inHand)
+        implements GiveResult {}
+  }
+
+  /**
+   * {@code /season egg give <season> [player]} (1.8.4): a new egg for a season whose slayer is
+   * recorded, named for it, to the slayer or to another player: on their vault's Returned page,
+   * then into their inventory if they are online with room. The museum's display egg is untouched.
+   */
+  public java.util.concurrent.CompletableFuture<GiveResult> giveAgain(
+      int season, Optional<PlayerId> to, Optional<String> toName, String actor) {
+    Optional<SeasonState> current = state();
+    Optional<SeasonFirst> slain =
+        current.flatMap(s ->
+            s.firsts(season).stream()
+                .filter(f -> f.key().equals(FirstsTracker.DRAGON))
+                .findFirst());
+    if (slain.isEmpty()) {
+      return java.util.concurrent.CompletableFuture.completedFuture(
+          new GiveResult.Refused("no-slayer"));
+    }
+    if (vault.isEmpty()) {
+      return java.util.concurrent.CompletableFuture.completedFuture(
+          new GiveResult.Refused("no-vault"));
+    }
+    PlayerId player = to.orElse(slain.get().player());
+    String name = toName.orElse(slain.get().name());
+    String reference = ref(season) + "-again-" + java.util.UUID.randomUUID();
+    NeutralItem egg = egg(season, slain.get().name());
+    return vault
+        .get()
+        .returnItem(
+            player,
+            egg,
+            "Season " + season + " dragon egg, given again by " + actor,
+            Optional.of(reference))
+        .thenComposeAsync(
+            done -> {
+              audit.record(
+                  actor,
+                  "egg-give",
+                  name,
+                  "ok",
+                  "Season " + season + ", slain by " + slain.get().name());
+              if (platform.players().find(player).isEmpty()) {
+                return java.util.concurrent.CompletableFuture.completedFuture(false);
+              }
+              return vault
+                  .get()
+                  .deliver(player, reference, "dragon.egg-given-again", "dragon.egg-returned");
+            },
+            serverThread)
+        .thenApply(
+            inHand -> (GiveResult) new GiveResult.Given(player, name, slain.get().name(), inHand));
   }
 
   private static String payload(int season, Position at) {

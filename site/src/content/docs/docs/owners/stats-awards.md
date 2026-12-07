@@ -48,7 +48,7 @@ Broadcast in chat and on Discord, and recorded on the season card:
 
 ## A dragon egg every season
 
-Each launch clears the End's previously-killed flag (`dragon.newEggEachSeason`), so the season's first dragon kill drops a new egg. The **slayer** is whoever caused the final blow, an arrow or a crystal they set off included; failing that, whoever dealt the most damage. Seasons gives them the egg with a fanfare: a title for everyone, fireworks over the portal, a broadcast and a Discord post. If they can't take it, it goes to the Returned page of their vault. With `dragon.eggTo: portal`, the egg stays on the portal as in the game.
+Each launch clears the End's previously-killed flag (`dragon.newEggEachSeason`), so the season's first dragon kill drops a new egg. The **slayer** is whoever caused the final blow, an arrow or a crystal they set off included; failing that, whoever dealt the most damage. Seasons gives them the egg, named "Season 3 Dragon Egg" with "Slain by Alex" under it, with a fanfare: a title for everyone, fireworks over the portal, a broadcast and a Discord post. If they can't take it, it goes to the Returned page of their vault. The museum's egg plinth for the season shows a copy from then on, and `/season egg give <season>` gives the slayer another (see [Giving an egg again](/docs/owners/museum/#giving-an-egg-again)). With `dragon.eggTo: portal`, the egg stays on the portal as in the game.
 
 ## Deaths
 

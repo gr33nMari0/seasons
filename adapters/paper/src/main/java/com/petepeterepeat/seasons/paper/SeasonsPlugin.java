@@ -78,7 +78,7 @@ public final class SeasonsPlugin extends JavaPlugin {
     Clock clock = Clock.systemUTC();
     Scheduler scheduler = new PaperScheduler(this, server, players, executor);
     // Only on a scenario test server, and only from the JVM's start-up flags (docs/adr/0003).
-    PaperDragonFight dragonFight = new PaperDragonFight();
+    PaperDragonFight dragonFight = new PaperDragonFight(text);
     Optional<ScenarioHooks> hooks = Optional.empty();
     Displays shown = displays;
     if (Boolean.getBoolean(ScenarioHooks.PROPERTY)) {

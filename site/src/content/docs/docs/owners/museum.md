@@ -42,7 +42,7 @@ Players click a plinth to see its item with its whole tooltip, and sneak and cli
 
 ## The egg wall
 
-`/hof museum plinth egg museum <season>` puts a season's egg plinth on the block you look at. The wand's anchor menu in a museum offers **Egg plinth for Season N** too: a trophy anchor tagged with that season. When a season ends, its plinth shows a dragon egg labelled "Season 3 · slain by Alex", with the season's awards listed below. A season with no dragon slayer shows the awards with no egg.
+`/hof museum plinth egg museum <season>` puts a season's egg plinth on the block you look at. The wand's anchor menu in a museum offers **Egg plinth for Season N** too: a trophy anchor tagged with that season. Once the season's dragon falls, its plinth shows a copy of the egg labelled "Season 3 · slain by Alex", and when the season ends the season's awards are listed below it. A season with no dragon slayer shows the awards with no egg.
 
 `/season end --dry-run` warns when no museum has an egg plinth for the season ending.
 
@@ -56,7 +56,20 @@ A season played before you installed Seasons has no recorded slayer, so its egg 
 
 The date is optional. `/season firsts 1` lists what Season 1 has, and `/season firsts remove 1 dragon` takes it back. It works for any season before the one in progress, with `dragon`, `nether` or `end`.
 
-The real egg goes to the player who slew the dragon: each season's first dragon kill drops a new egg (`dragon.newEggEachSeason`), and Seasons hands it to the slayer with a fanfare, or to the Returned page of their vault if they can't take it. Once it's theirs, everyone hears who holds it, in chat and on Discord. `/season status` says beforehand whether the next kill drops an egg.
+The real egg goes to the player who slew the dragon, named "Season 3 Dragon Egg" with "Slain by Alex" under it, to keep, build with or show off in their base: each season's first dragon kill drops a new egg (`dragon.newEggEachSeason`), and Seasons hands it to the slayer with a fanfare, or to the Returned page of their vault if they can't take it. Once it's theirs, everyone hears who holds it, in chat and on Discord. `/season status` says beforehand whether the next kill drops an egg.
+
+### Giving an egg again
+
+A slayer whose egg went into the museum, or into their archive at the end of the season, can have another one. This gives a new egg, named for the season and its slayer, to the season's recorded slayer, or to the player you name:
+
+```text
+/season egg give 1
+/season egg give 1 Alex
+```
+
+It goes into their inventory if they're online with room, and otherwise waits on the Returned page of their vault. The museum's copy is untouched. A season with no recorded slayer needs one first: `/season firsts add 1 dragon Alex`.
+
+A dragon egg placed as a block loses its name, as any named block does, and it still teleports when someone hits it. An egg carried at the end of the season is archived with the rest of the inventory, so tell slayers to place theirs somewhere first.
 
 ## Putting items on display
 

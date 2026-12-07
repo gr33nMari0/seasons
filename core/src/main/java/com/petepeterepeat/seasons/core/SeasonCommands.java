@@ -75,6 +75,7 @@ import org.slf4j.Logger;
 final class SeasonCommands {
   private static final String DRY_RUN = "--dry-run";
   private static final String ALL = "--all";
+  private static final String LATE = "--late";
   private static final String NOW = "--now";
   private static final String FORCE = "--force";
   private static final String RESTART = "--restart";
@@ -242,6 +243,18 @@ final class SeasonCommands {
                     CommandNode.argument("season", ArgumentType.integer(1, Integer.MAX_VALUE))
                         .executes(this::firsts)))
         .then(
+            CommandNode.literal("egg")
+                .permission(PERMISSION_ADMIN_SEASON)
+                .then(
+                    CommandNode.literal("give")
+                        .then(
+                            CommandNode.argument(
+                                    "season", ArgumentType.integer(1, Integer.MAX_VALUE))
+                                .executes(this::eggGive)
+                                .then(
+                                    CommandNode.argument("player", ArgumentType.word())
+                                        .executes(this::eggGive)))))
+        .then(
             CommandNode.literal("archive")
                 .permission(PERMISSION_ADMIN_SEASON)
                 .then(CommandNode.argument("player", ArgumentType.word()).executes(this::archive)))
@@ -278,6 +291,13 @@ final class SeasonCommands {
                         .then(
                             CommandNode.argument("options", ArgumentType.greedy())
                                 .executes(this::decorateDeal)))
+                .then(
+                    CommandNode.literal("final")
+                        .executes(this::decorateFinal)
+                        .then(
+                            CommandNode.argument("options", ArgumentType.greedy())
+                                .suggests((s, t) -> List.of(DRY_RUN))
+                                .executes(this::decorateFinal)))
                 .then(
                     CommandNode.literal("redeal")
                         .executes(this::decorateRedeal)
@@ -318,7 +338,7 @@ final class SeasonCommands {
     } else {
       SeasonState current = state.get();
       source.reply(messages.get("status.season", "season", Integer.toString(current.season())));
-      source.reply(messages.get("status.phase", "phase", phase(messages, current.phase())));
+      source.reply(messages.get("status.phase", "phase", phase(messages, current)));
       plannedEnd(source, "status", current);
       if (current.phase() instanceof Phase.Countdown countdown) {
         Duration left = Duration.between(clock.instant(), countdown.endsAt());
@@ -406,7 +426,7 @@ final class SeasonCommands {
     }
     SeasonState current = state.get();
     source.reply(messages.get("info.season", "season", Integer.toString(current.season())));
-    source.reply(messages.get("info.phase", "phase", phase(messages, current.phase())));
+    source.reply(messages.get("info.phase", "phase", phase(messages, current)));
     plannedEnd(source, "info", current);
     if (source.player().isPresent()) {
       Optional<HallService.CellRef> cell =
@@ -537,6 +557,61 @@ final class SeasonCommands {
     current
         .flatMap(s -> s.awards(number))
         .ifPresent(awards -> Awards.lines(messages, awards).forEach(source::reply));
+  }
+
+  /**
+   * {@code /season egg give <season> [player]} (1.8.4): a new dragon egg named for the season, to
+   * its recorded slayer or another player.
+   */
+  void eggGive(CommandSource source, Arguments arguments) {
+    Messages messages = messages();
+    int season = arguments.integer("season");
+    String number = Integer.toString(season);
+    Optional<String> typed = arguments.optionalString("player").map(String::strip);
+    Optional<PlayerId> to = Optional.empty();
+    Optional<String> toName = Optional.empty();
+    if (typed.isPresent()) {
+      to = playerNamed(typed.get());
+      if (to.isEmpty()) {
+        source.reply(messages.get("dragon.give.unknown-player", "name", typed.get()));
+        return;
+      }
+      PlayerId id = to.get();
+      toName =
+          Optional.of(
+              platform
+                  .players()
+                  .find(id)
+                  .map(PlayerRef::name)
+                  .or(() -> platform.players().knownName(id))
+                  .orElse(typed.get()));
+    }
+    var _ =
+        services
+            .dragon()
+            .giveAgain(season, to, toName, actor(source))
+            .thenAcceptAsync(
+                result -> {
+                  switch (result) {
+                    case com.petepeterepeat.seasons.core.dragon.Dragon.GiveResult.Refused r ->
+                        source.reply(messages.get("dragon.give." + r.key(), "season", number));
+                    case com.petepeterepeat.seasons.core.dragon.Dragon.GiveResult.Given g ->
+                        source.reply(
+                            messages.get(
+                                g.inHand() ? "dragon.give.given" : "dragon.give.returned",
+                                "name",
+                                g.name(),
+                                "season",
+                                number,
+                                "slayer",
+                                g.slayer()));
+                  }
+                },
+                serverThread())
+            .exceptionally(failure -> {
+              source.reply(messages.get("dragon.give.failed", "error", String.valueOf(failure)));
+              return null;
+            });
   }
 
   /**
@@ -762,6 +837,31 @@ final class SeasonCommands {
       source.reply(
           messages.get("decorate.status.dealt", "count", Integer.toString(s.dealtByItself())));
     }
+    if (s.finalStarted()) {
+      source.reply(messages.get("decorate.status.final-started"));
+    } else if (s.finalAt().isPresent()) {
+      Duration left = Duration.between(clock.instant(), s.finalAt().get());
+      source.reply(
+          messages.get(
+              "decorate.status.final-at",
+              "time",
+              HumanTime.time(s.finalAt().get().atZone(ZoneId.systemDefault())),
+              "left",
+              HumanTime.roughly(messages, left)));
+    } else if (!s.late().isEmpty()
+        || config.get().config().decorating().finalStarts()
+            == SeasonsConfig.FinalStarts.BEFORE_END) {
+      source.reply(messages.get("decorate.status.final-unplanned"));
+    }
+    if (!s.late().isEmpty()) {
+      source.reply(
+          messages.get(
+              "decorate.status.late",
+              "count",
+              Integer.toString(s.late().size()),
+              "names",
+              String.join(", ", s.late())));
+    }
     if (s.waiting().isEmpty()) {
       source.reply(messages.get("decorate.status.all-placed"));
     } else {
@@ -799,11 +899,12 @@ final class SeasonCommands {
 
   /** {@code /season decorate deal [--dry-run]} (1.8.2). */
   void decorateDeal(CommandSource source, Arguments arguments) {
-    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN));
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN, LATE));
     if (flags.isEmpty()) {
       return;
     }
     boolean dryRun = flags.get().has(DRY_RUN);
+    boolean late = flags.get().has(LATE);
     if (!dryRun
         && services.dealer().needsPreparing(seasons.state().map(SeasonState::season).orElse(0))) {
       source.reply(messages().get("decorate.deal.laying-out"));
@@ -811,7 +912,20 @@ final class SeasonCommands {
     var _ =
         services
             .dealer()
-            .deal(actor(source), dryRun)
+            .deal(actor(source), dryRun, late)
+            .thenAcceptAsync(outcome -> replyDeal(source, outcome), serverThread());
+  }
+
+  /** {@code /season decorate final [--dry-run]} (1.8.4). */
+  void decorateFinal(CommandSource source, Arguments arguments) {
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN));
+    if (flags.isEmpty()) {
+      return;
+    }
+    var _ =
+        services
+            .dealer()
+            .startFinal(actor(source), flags.get().has(DRY_RUN))
             .thenAcceptAsync(outcome -> replyDeal(source, outcome), serverThread());
   }
 
@@ -858,6 +972,8 @@ final class SeasonCommands {
     switch (outcome) {
       case Dealer.Outcome.Refused refused ->
           source.reply(messages.get("decorate." + refused.key(), "season", season()));
+      case Dealer.Outcome.Said said ->
+          source.reply(messages.get("decorate." + said.key(), "season", season()));
       case Dealer.Outcome.Dealt dealt -> {
         if (dealt.cells().isEmpty()) {
           source.reply(messages.get("decorate.deal.none"));
@@ -1894,6 +2010,22 @@ final class SeasonCommands {
   private void refuse(CommandSource source, Transition.Refused refused) {
     String next = seasons.state().map(s -> Integer.toString(s.season() + 1)).orElse("?");
     source.reply(messages().get(refused.messageKey(), "season", season(), "next", next));
+  }
+
+  /**
+   * The phase as {@code /season status} and {@code /season info} say it, with free play or final
+   * decorating after the Open stage (1.8.4).
+   */
+  private String phase(Messages messages, SeasonState current) {
+    String said = phase(messages, current.phase());
+    if (config.get().config().decorating().lateCells() == SeasonsConfig.LateCells.FINAL
+        && current.phase() instanceof Phase.Active active
+        && active.stage() == Stage.OPEN) {
+      return said
+          + messages.text(
+              current.decorating().finalStarted() ? "phase.final-decorating" : "phase.free-play");
+    }
+    return said;
   }
 
   static String phase(Messages messages, Phase phase) {

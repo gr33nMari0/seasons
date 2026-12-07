@@ -23,7 +23,7 @@ Declare Seasons as a dependency in your `paper-plugin.yml`, and check `seasons.a
 
 **Queries:** `version()`, `apiVersion()`, `currentSeason()`, `season()`, `online()`, `isOnline(uuid)`, `profile(uuid)`, `gallery(season)`, `archive(season, uuid)`, `leaderboards(season)`, `waypoints()`, `seasons()`, `museum()`, `pending()`, `audit(count)`, since 1.4 `playerId(name)`, and since 1.5 `audit(query)`, `catalogue()` (the server's advancements, biomes and first items), `advancements(uuid)`, `allAdvancements()`, `firsts(season)` and `hallPlan(season)`, and since 1.8 `hallMap()`. Those that read files return a `CompletableFuture`.
 
-Since 1.8, `season()` says what's coming: `upcoming()` lists the season's end, Homecoming, each locked zone and the decorating window, soonest first, each with how it comes (`at`, `countdown`, `dragon`, `players-in-end`, `manual`, `homecoming`, `before-end`, `open` or `none`) and when. Each zone also has its dimension, group, what it becomes once unlocked, and when it `opens()`. A hall plan's wings, and the hub, say where they lie relative to the hub's centre, never where in the world.
+Since 1.8, `season()` says what's coming: `upcoming()` lists the season's end, Homecoming, each locked zone and the decorating window, soonest first, each with how it comes (`at`, `countdown`, `dragon`, `players-in-end`, `manual`, `homecoming`, `before-end`, `open` or `none`) and when. Each zone also has its dimension, group, what it becomes once unlocked, and when it `opens()`. Since 1.8.4, `upcoming()` can include `final` (final decorating), and on a server whose late players wait for it, `decorating()` says whether the season is in `free-play` or `final` decorating, and when final decorating starts. A hall plan's wings, and the hub, say where they lie relative to the hub's centre, never where in the world.
 
 **Events** (`subscribe(listener)`): `PlayerJoined`, `SeasonFirst`, `DragonSlain`, `ZoneEntered`, `PhaseChanged`, `HomecomingStarted`, `PlayerArchived`, and since 1.8 `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened` and `EggHeld`.
 
@@ -35,7 +35,7 @@ Seasons Web serves a read-only JSON API under `/api/v1`, versioned, on your dash
 | --- | --- | --- |
 | `GET /.well-known/seasons.json` | Public | The instance: name, versions, features, login methods, game addresses |
 | `POST /api/v1/auth/device`, `GET /api/v1/auth/poll` | Public, rate-limited | A device code; the session once linked |
-| `GET /api/v1/season` | Public | Phase, stage, dates, countdowns, each zone and when it opens, and with `next`, what's coming |
+| `GET /api/v1/season` | Public | Phase, stage, dates, countdowns, each zone and when it opens, with `next`, what's coming, and on a server with [final decorating](/docs/owners/decorating/#long-seasons-free-play-and-final-decorating), `decorating.stage` (`free-play` or `final`) and `decorating.finalAt` |
 | `GET /api/v1/seasons` | By visibility | Season history |
 | `GET /api/v1/players/online` | By visibility | Who's online, their dimension and area, never coordinates |
 | `GET /api/v1/players/{uuid}` | Own profile, plus public fields of others | Profile, seasons, cards, awards |
