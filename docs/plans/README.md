@@ -14,8 +14,8 @@ The roadmap and one plan per milestone. Work follows `roadmap.md`'s order; a pla
 | [patch-1.8.2-hall-at-homecoming.md](patch-1.8.2-hall-at-homecoming.md) | 1.8.2 | Built: cells dealt with a default layout, in-progress figures, re-runnable decorating, `/hof` anywhere after Homecoming |
 | [patch-1.8.4-free-play.md](patch-1.8.4-free-play.md) | 1.8.4 | Built: free play with a final decorating week; exits from the selection; the named dragon egg, given again by command |
 | [m12-recaps-and-history.md](m12-recaps-and-history.md) | 1.9.0 | Built: season summaries, recaps, history views, exports, bundles and yearbooks |
-| [m13-votes-and-season-picker.md](m13-votes-and-season-picker.md) | 1.10.0 | **Next**, proposed: votes, events, and the season picker on BlueMap |
-| [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | Proposed: live galleries, cells that move, live displays |
+| [m13-votes-and-season-picker.md](m13-votes-and-season-picker.md) | 1.10.0 | Built: the season picker, previews, versions and pruning; votes, events and notifications |
+| [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | **Next**, proposed: live galleries, cells that move, live displays |
 | M15, in the roadmap | 1.12.0 | Outline: reach |
 | [m16-admin-web-console.md](m16-admin-web-console.md) | 2.0.0 | Proposed: the admin web console, with the link manager |
 | M17, in the roadmap | ongoing | Outline: platforms |

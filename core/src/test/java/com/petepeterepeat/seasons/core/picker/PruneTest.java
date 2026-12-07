@@ -29,12 +29,19 @@ class PruneTest {
   @TempDir Path dir;
   private final Clock clock = Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC);
 
-  /** A chunk's data: untouched land, or with play time or a block players place. */
+  /**
+   * A chunk's data: untouched land, or with play time or a block players place. Its palette is
+   * text, as games since 26 write it, for a concrete block, and compounds otherwise.
+   */
   private static byte[] chunk(long inhabited, String block) {
     Map<String, Object> palette = new LinkedHashMap<>();
     palette.put("Name", block);
     Map<String, Object> states = new LinkedHashMap<>();
-    states.put("palette", Nbt.NbtList.ofCompounds(List.of(palette)));
+    states.put(
+        "palette",
+        block.endsWith("_concrete")
+            ? new Nbt.NbtList(Nbt.stringType(), List.of(block))
+            : Nbt.NbtList.ofCompounds(List.of(palette)));
     Map<String, Object> section = new LinkedHashMap<>();
     section.put("block_states", states);
     Map<String, Object> root = new LinkedHashMap<>();
@@ -79,6 +86,25 @@ class PruneTest {
     chunks.put(31, chunk(20 * 60 * 60, "minecraft:stone"));
     region(folder.resolve("region/r.0.0.mca"), chunks);
     return folder;
+  }
+
+  @Test
+  void theMarginDoesNotSpreadFromChunksKeptOnlyForTheMargin() throws IOException {
+    Path folder = dir.resolve("wide");
+    Map<Integer, byte[]> chunks = new LinkedHashMap<>();
+    for (int x = 0; x < 20; x++) {
+      chunks.put(x, chunk(0, x == 0 ? "minecraft:white_concrete" : "minecraft:grass_block"));
+    }
+    region(folder.resolve("region/r.0.0.mca"), chunks);
+    java.util.Set<Long> wanted = new java.util.LinkedHashSet<>();
+    for (int x = 0; x < 20; x++) {
+      wanted.add(Pruner.key(x, 0));
+    }
+    PrunePlan plan =
+        new Pruner(null, null, clock, null, null, null, dir, "x")
+            .scan(folder, wanted, Map.of(), 6000, 2, "Admin");
+    assertThat(plan.kept()).containsEntry("built", 1).containsEntry("margin", 2);
+    assertThat(plan.chunks()).hasSize(17);
   }
 
   private PrunePlan plan(Path folder) throws IOException {

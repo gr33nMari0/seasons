@@ -2,7 +2,7 @@
 
 Status: **approved**, 2026-11-27; **reordered** 2026-12-05 by the owner (see "Renumbered"). Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
 
-Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` and `docs/plans/m12-recaps-and-history.md` (done); `docs/plans/m13-votes-and-season-picker.md` (next), `docs/plans/m14-live-hall.md`, `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M15 and M17 are outlined here and get a full plan when they are next.
+Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` and `docs/plans/m12-recaps-and-history.md` (done); `docs/plans/m13-votes-and-season-picker.md` (done), `docs/plans/m14-live-hall.md` (next), `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M15 and M17 are outlined here and get a full plan when they are next.
 
 ## Renumbered (2026-12-05)
 
@@ -86,7 +86,7 @@ Each milestone should move at least one of these forward and must not set back t
 | **Patch** | 1.8.1 | Ops pass any link's `when`; every Dependabot PR resolved (ASAP) | 1, 5 |
 | **Patch** | 1.8.4 | Free play with a final decorating week; exits and entries from the selection; the named dragon egg (done) | 2, 1 |
 | **M12** | 1.9.0 | Season recaps, history and export (done) | 2 |
-| **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) | 2, 1, 3 |
+| **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) (done) | 2, 1, 3 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
 | M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
@@ -154,9 +154,9 @@ See `docs/plans/m12-recaps-and-history.md`. Recaps are shared unless a player op
 - **History views.** Every past season side by side, records across seasons, and a player's career across seasons.
 - **Data export.** A player can download their own archive as JSON or text; admins can export the whole season. This is also a backup of record.
 
-### M13: Votes, events and the season picker (1.10.0)
+### M13: Votes, events and the season picker (1.10.0, built 2026-12-08)
 
-See `docs/plans/m13-votes-and-season-picker.md`.
+See `docs/plans/m13-votes-and-season-picker.md`; what was built is in `docs/progress.md`. Discord login moved to M16 (questions 465).
 
 - **The season picker** is its centrepiece: choosing the next season's spawn as a social event. A seed-safe map like Chunkbase, drawn on the server:
   - past seasons' land in red, good land in green, and the strongholds marked;

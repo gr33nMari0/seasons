@@ -305,6 +305,21 @@ class PickerTest {
   }
 
   @Test
+  void seasonFilesWrittenAfterInitAreSeenOnReload() throws Exception {
+    start(Optional.empty());
+    run("/season init 2");
+    Path files = dir.resolve("world/seasons/seasons");
+    Files.createDirectories(files);
+    Files.writeString(
+        files.resolve("2.yml"),
+        "schema-version: 1\nseason: 2\nspawn: { dimension: \"minecraft:overworld\", pos: [0, 70, 18000], yaw: 0 }\n");
+    run("/season reload");
+    run("/season pick open");
+    assertThat(picker().verdictView(300, 18300).warnings())
+        .contains("Too close to Season 2's land");
+  }
+
+  @Test
   void aPinAnywhereInTheRingGetsAVerdictAtOnceWithNoPreview() throws Exception {
     twoSeasons();
     run("/season pick open");

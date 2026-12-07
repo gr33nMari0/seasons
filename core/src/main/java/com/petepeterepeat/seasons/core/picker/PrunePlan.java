@@ -194,8 +194,14 @@ public record PrunePlan(
       for (Map<String, Object> section : sections.compounds()) {
         if (section.get("block_states") instanceof Map<?, ?> states
             && states.get("palette") instanceof Nbt.NbtList palette) {
-          for (Map<String, Object> block : palette.compounds()) {
-            if (madeBlock(String.valueOf(block.getOrDefault("Name", "")))) {
+          // A palette of compounds with a Name, or, in newer games, of block states as text.
+          for (Object block : palette.values()) {
+            String name =
+                block instanceof Map<?, ?> compound
+                    ? String.valueOf(compound.get("Name"))
+                    : String.valueOf(block);
+            int state = name.indexOf('[');
+            if (madeBlock(state < 0 ? name : name.substring(0, state))) {
               return Optional.of("built");
             }
           }

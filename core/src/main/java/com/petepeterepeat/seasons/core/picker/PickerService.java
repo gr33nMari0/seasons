@@ -1062,7 +1062,7 @@ public final class PickerService {
       }
     } else {
       candidates = now.standing().stream().map(PickerState.Pin::id).toList();
-      if (candidates.size() < 2) {
+      if (candidates.isEmpty()) {
         return Reply.refused(m.get("picker.too-few-pins"));
       }
     }

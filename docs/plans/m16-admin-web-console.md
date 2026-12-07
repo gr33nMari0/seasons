@@ -65,6 +65,7 @@ Adding a trigger needs a block or area in the world, so it stays in game; the pa
 - **`web.yml` editor**, with validation and the diff of what changes.
 - **Hall overview for admins:** cells, owners, anchors missing, and the same map and plans as 1.8.0's, with actions such as assigning, gating and placeholders.
 - **Live Hall controls,** once M14 exists: displays and cell moves, previewed on the plan.
+- **Discord login for the dashboard** (moved from M13, questions 465): an optional sign-in with Discord beside the device code, once a player has linked their Discord account in game. It needs a Discord application whose client secret goes in Seasons Web's `secrets.yml`.
 
 ## 3. API and web
 

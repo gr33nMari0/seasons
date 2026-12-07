@@ -443,11 +443,11 @@ public final class Pruner {
               RegionFiles.hash(RegionFiles.raw(folder.resolve("poi"), cx, cz))));
     }
     // Anything kept, players' land beyond the wanted area included, keeps a margin around it.
+    // The margin is measured from what is kept for a reason of its own, never from the margin.
     List<PrunePlan.Chunk> going = new ArrayList<>();
     for (Map.Entry<Long, PrunePlan.Chunk> c : candidates.entrySet()) {
       if (nearKept(c.getValue(), keep, folder, inhabited, margin, wanted)) {
         kept.merge("margin", 1, Integer::sum);
-        keep.add(c.getKey());
       } else {
         going.add(c.getValue());
       }

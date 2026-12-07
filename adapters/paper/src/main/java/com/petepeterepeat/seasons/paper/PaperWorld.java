@@ -342,6 +342,23 @@ final class PaperWorld implements World {
 
   @Override
   public String gameVersion() {
+    // A scenario server may say it runs another version, to try what changes with one (M13).
+    if (Boolean.getBoolean("seasons.scenario")) {
+      java.nio.file.Path file =
+          org.bukkit.Bukkit.getPluginsFolder()
+              .toPath()
+              .resolve("Seasons/scenario-game-version.txt");
+      try {
+        if (java.nio.file.Files.exists(file)) {
+          String version = java.nio.file.Files.readString(file).strip();
+          if (!version.isEmpty()) {
+            return version;
+          }
+        }
+      } catch (java.io.IOException e) {
+        // The real version, then.
+      }
+    }
     return org.bukkit.Bukkit.getMinecraftVersion();
   }
 
@@ -353,6 +370,25 @@ final class PaperWorld implements World {
 
   @Override
   public Optional<Position> nearestStronghold(String dimension, int x, int z, int radius) {
+    // A scenario server's flat world has no strongholds: a test may say where they are (M13).
+    if (Boolean.getBoolean("seasons.scenario")) {
+      java.nio.file.Path file =
+          org.bukkit.Bukkit.getPluginsFolder().toPath().resolve("Seasons/scenario-strongholds.txt");
+      if (java.nio.file.Files.exists(file)) {
+        try {
+          return java.nio.file.Files.readAllLines(file).stream()
+              .map(String::strip)
+              .filter(l -> l.matches("-?\\d+ -?\\d+"))
+              .map(l -> l.split(" ", -1))
+              .map(p ->
+                  new Position(dimension, Integer.parseInt(p[0]), 30, Integer.parseInt(p[1]), 0, 0))
+              .filter(p -> Math.hypot(p.x() - x, p.z() - z) <= radius)
+              .min(java.util.Comparator.comparingDouble(p -> Math.hypot(p.x() - x, p.z() - z)));
+        } catch (java.io.IOException e) {
+          return Optional.empty();
+        }
+      }
+    }
     Optional<org.bukkit.World> world = PaperPositions.world(dimension);
     if (world.isEmpty()) {
       return Optional.empty();

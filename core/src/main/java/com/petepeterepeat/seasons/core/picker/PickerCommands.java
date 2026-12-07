@@ -501,7 +501,7 @@ public final class PickerCommands {
             "pins",
             Integer.toString(now.standing().size()),
             "pinning",
-            m.text(now.pinning() ? "picker.on" : "picker.off")));
+            m.text(now.pinning() ? "picker.state-open" : "picker.state-shut")));
     source.reply(
         m.get(
             "picker.status-previews",

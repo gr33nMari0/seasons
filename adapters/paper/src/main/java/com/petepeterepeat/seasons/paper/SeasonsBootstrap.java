@@ -38,8 +38,9 @@ public final class SeasonsBootstrap implements PluginBootstrap {
   }
 
   /**
-   * The main world's folder: {@code level-name} in server.properties, under bukkit.yml's {@code
-   * world-container} if one is set, from the server's root (the folder plugins/ is in).
+   * The overworld's folder: {@code level-name} in server.properties, under bukkit.yml's {@code
+   * world-container} if one is set, from the server's root (the folder plugins/ is in); on Paper 26
+   * its {@code dimensions/minecraft/overworld}, where Seasons keeps its files.
    */
   static Path world(Path dataDirectory) throws IOException {
     Path plugins = dataDirectory.toAbsolutePath().getParent();
@@ -69,6 +70,9 @@ public final class SeasonsBootstrap implements PluginBootstrap {
         }
       }
     }
-    return container.resolve(level.isEmpty() ? "world" : level);
+    Path main = container.resolve(level.isEmpty() ? "world" : level);
+    // Paper 26 keeps the overworld's own files, Seasons' with them, in dimensions/.
+    Path overworld = main.resolve("dimensions/minecraft/overworld");
+    return Files.isDirectory(overworld.resolve("seasons")) ? overworld : main;
   }
 }

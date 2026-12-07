@@ -24,13 +24,13 @@ async function registration () {
 /** A button that turns this device's notifications on or off; null when they can't be had. */
 export function notifyButton (app) {
   if (app.viewer().kind !== 'player' || !supported()) return null
-  const button = el('button', { type: 'button', class: 'button small', data: { action: 'notify' }, 'aria-pressed': 'false', hidden: true }, app.t('notify.on'))
+  const button = el('button', { type: 'button', class: 'button small', data: { action: 'notify' }, 'aria-pressed': 'false', hidden: true }, app.t('notify.turn-on'))
   const status = el('span', { class: 'quiet small', role: 'status' })
   const node = el('span', { class: 'notify' }, button, status)
   let key = null
   const show = (on) => {
     button.setAttribute('aria-pressed', String(on))
-    button.textContent = app.t(on ? 'notify.off' : 'notify.on')
+    button.textContent = app.t(on ? 'notify.turn-off' : 'notify.turn-on')
   }
   ;(async () => {
     const r = await get('/api/v1/push')

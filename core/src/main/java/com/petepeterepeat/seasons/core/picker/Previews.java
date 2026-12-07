@@ -210,7 +210,9 @@ public final class Previews {
       save();
       return;
     }
-    List<int[]> batch = new ArrayList<>(remaining.subList(0, Math.min(AT_ONCE, remaining.size())));
+    int room = budget.getAsInt() - used();
+    List<int[]> batch =
+        new ArrayList<>(remaining.subList(0, Math.min(Math.min(AT_ONCE, room), remaining.size())));
     remaining = new ArrayList<>(remaining.subList(batch.size(), remaining.size()));
     String version = version();
     for (int[] c : batch) {

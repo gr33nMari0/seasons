@@ -356,8 +356,8 @@ dashboard:
     now: "now"
     past: "just ended"
   notify:
-    on: "Notify me"
-    off: "Stop notifications"
+    turn-on: "Notify me"
+    turn-off: "Stop notifications"
     turned-on: "Notifications are on for this device."
     turned-off: "Notifications are off for this device."
     denied: "Your browser has notifications blocked for this site."

@@ -22,7 +22,7 @@ Every integration is optional and loads only when its plugin or setting is prese
 
 - BlueMap's own settings keep players private on the live map: `hide-vanished: true` and `hide-sneaking: true`. The BlueMapPlayerControl plugin lets each player hide with `/bmpc hide`.
 - [Map Link](https://modrinth.com/project/maplink), a client mod, reads BlueMap's markers and areas into Xaero's maps, so spawns, zones and waypoints appear for anyone running it.
-- Spawn candidates can be shown as small, separate BlueMap maps so the group can vote on terrain without revealing the whole new area. See [Picking a spawn](/docs/guides/spawn-picking/).
+- While a season picker is open, a **Season picker** marker set shows past land in red, good land in green, the strongholds and every pin with its votes. Seasons also adds a small script to BlueMap's web app, so clicking BlueMap framed in the dashboard asks for that spot's verdict; it talks only to your dashboard's address, and does nothing when BlueMap is opened on its own. See [Picking the next season's spawn](/docs/guides/spawn-picking/).
 
 ## Managing waypoints
 
