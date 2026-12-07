@@ -2625,6 +2625,7 @@ version:
   bad: "<red><version> isn't a game version, such as 1.21.10 or 26.3.</red>"
   usage: "<red>Usage: /season version set <season> <version[,version…]> [--last] [--generated <version|unknown>]</red>"
   no-season: "<red>Season <season> isn't one Seasons knows.</red>"
+  failed: "<red>The season's file couldn't be written: <error></red>"
 
 # Pruning candidates' land nobody chose (M13): /season prune.
 prune:

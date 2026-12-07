@@ -1052,24 +1052,9 @@ public final class Seasons implements SeasonsApi {
             platform,
             config,
             loader,
-            writer,
-            audit,
+            edits,
             seasons::state,
             seasonBackups,
-            () -> {
-              var _ =
-                  writer
-                      .submit(loader::load)
-                      .thenAcceptAsync(
-                          result ->
-                              result
-                                  .snapshot()
-                                  .ifPresent(next -> {
-                                    config.set(next);
-                                    seasons.reloaded(next);
-                                  }),
-                          serverThread);
-            },
             SeasonService.ADMIN_PERMISSION);
     versioning.started();
     afterLaunch.add(() -> seasons.state().ifPresent(st -> versioning.launched(st.season())));

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.core.picker;
 
-import com.petepeterepeat.seasons.core.audit.AuditLog;
 import com.petepeterepeat.seasons.core.command.ArgumentType;
 import com.petepeterepeat.seasons.core.command.Arguments;
 import com.petepeterepeat.seasons.core.command.CommandNode;
@@ -15,7 +14,6 @@ import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.season.SeasonState;
-import com.petepeterepeat.seasons.core.store.SerialWriter;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,34 +38,25 @@ public final class Versions {
   private final Platform platform;
   private final ConfigHolder config;
   private final ConfigLoader loader;
-  private final SerialWriter writer;
-  private final AuditLog audit;
+  private final com.petepeterepeat.seasons.core.config.ConfigEdits edits;
   private final Supplier<Optional<SeasonState>> season;
   private final Path backups;
-  private final Runnable reload;
   private final String permission;
 
-  /**
-   * @param reload reads the season files again once one is written
-   */
   public Versions(
       Platform platform,
       ConfigHolder config,
       ConfigLoader loader,
-      SerialWriter writer,
-      AuditLog audit,
+      com.petepeterepeat.seasons.core.config.ConfigEdits edits,
       Supplier<Optional<SeasonState>> season,
       Path backups,
-      Runnable reload,
       String permission) {
     this.platform = platform;
     this.config = config;
     this.loader = loader;
-    this.writer = writer;
-    this.audit = audit;
+    this.edits = edits;
     this.season = season;
     this.backups = backups;
-    this.reload = reload;
     this.permission = permission;
   }
 
@@ -96,7 +85,7 @@ public final class Versions {
     if (next.equals(game)) {
       return;
     }
-    write(number, next, "Seasons");
+    write(number, next, Optional.empty());
     LOG.info("Season {} now records game version {}", number, version);
   }
 
@@ -107,35 +96,48 @@ public final class Versions {
     write(
         number,
         new SeasonFile.Game(game.versions(), game.lastKnown(), Optional.of(version)),
-        "Seasons");
+        Optional.empty());
   }
 
-  private void write(int number, SeasonFile.Game game, String by) {
+  /**
+   * Writes the {@code game} section through {@link
+   * com.petepeterepeat.seasons.core.config.ConfigEdits}, as the other season-file commands do:
+   * written and loaded again in one turn of the writer, so it never swaps in files older than an
+   * edit made meanwhile, and audited as a config change.
+   */
+  private void write(
+      int number,
+      SeasonFile.Game game,
+      Optional<com.petepeterepeat.seasons.core.command.CommandSource> by) {
     Path file = loader.seasonFile(number);
-    var _ =
-        writer
-            .submit(() -> {
-              SeasonFiles.writeGame(file, backups, number, game);
-              return Boolean.TRUE;
-            })
-            .thenRun(() ->
-                platform
-                    .scheduler()
-                    .runGlobal(() -> {
-                      audit.record(
-                          by,
-                          "season-version",
-                          "season " + number,
-                          "recorded",
-                          game.describe()
-                              + ", generated on "
-                              + game.generatedOn().orElse(SeasonFile.Game.UNKNOWN));
-                      reload.run();
-                    }))
-            .exceptionally(e -> {
-              LOG.error("Can't record season {}'s game versions", number, e);
-              return null;
-            });
+    SeasonFile.Game before =
+        config.get().season(number).map(SeasonFile::game).orElse(SeasonFile.Game.NONE);
+    com.petepeterepeat.seasons.core.command.CommandSource logged =
+        new com.petepeterepeat.seasons.core.command.CommandSource() {
+          @Override
+          public Optional<com.petepeterepeat.seasons.core.port.PlayerId> player() {
+            return Optional.empty();
+          }
+
+          @Override
+          public void reply(com.petepeterepeat.seasons.core.message.Message message) {
+            LOG.warn("{}", Messages.plain(message));
+          }
+        };
+    edits.edit(
+        by.orElse(logged),
+        new com.petepeterepeat.seasons.core.config.ConfigEdits.Change(
+            "seasons/" + number + ".yml game",
+            before.describe()
+                + ", generated on "
+                + before.generatedOn().orElse(SeasonFile.Game.UNKNOWN),
+            game.describe()
+                + ", generated on "
+                + game.generatedOn().orElse(SeasonFile.Game.UNKNOWN)),
+        file,
+        () -> SeasonFiles.writeGame(file, backups, number, game),
+        "version.failed",
+        () -> {});
   }
 
   // Commands
@@ -225,13 +227,7 @@ public final class Versions {
     SeasonFile.Game game =
         new SeasonFile.Game(
             versions, last, generated.filter(g -> !g.equals(SeasonFile.Game.UNKNOWN)));
-    String by =
-        source
-            .player()
-            .flatMap(p -> platform.players().find(p))
-            .map(p -> p.name())
-            .orElse("console");
-    write(number, game, by);
+    write(number, game, Optional.of(source));
     source.reply(
         m.get(
             "version.set",
