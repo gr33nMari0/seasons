@@ -152,6 +152,8 @@ The top row is server-wide and moves only on an admin's command. The bottom row 
 
 **Decorating window.** Opens by `decorating.opens` (1.8.0): `before-end` (the default), `decorating.opensBefore` (default 7 days) before the planned end; `homecoming`, the moment Homecoming happens (TheRanch); or `manual`. `/season decorate open` opens it at any time. When it opens, everyone hears it in chat and on Discord. Cells are assigned when it opens (see Hall of Fame). After archiving, owners get decorating.afterArchive more (default 15 minutes; 0 turns it off) to arrange their cell around their new figure, in survival inside their own cell. Cells lock when it runs out, at /season decorate close, or at launch, whichever comes first.
 
+**Free play and final decorating (1.8.4).** For long seasons: with `decorating.lateCells: final`, a player whose first play this season came after the window first opened waits for a cell until final decorating; everyone who played before keeps their cell open as a work in progress, and only its owner changes it, as in any window. With `decorating.finalStarts: before-end`, final decorating starts `decorating.finalBefore` (default 7 days) before the planned end, once one is planned: once a season, announced in chat and on Discord, it deals every player still without a cell by rank, late players too, opening the window if it is shut, and reminds owners that what is left in their cell's containers at the end stays on display. An end planned closer than `finalBefore` starts it at once; moving the end later after it started doesn't start it again; moving or cancelling the end before then moves or cancels it. Whether it has started is kept in `data/season.json`, so a start that fell due while the server was down happens at the next start, once. `/season decorate final` starts it by hand, and `/season decorate deal --late` deals the waiting players without starting it. With `lateCells: final`, the Open stage is named **free play** until final decorating starts, in game, on the dashboard and in the API; a waiting player's first join welcomes them to it. With `finalStarts: none`, waiting players are dealt at their archive or by hand. The defaults (`login`, `none`) keep the window as before.
+
 **Per-player record.** UUID, last known name, seasons played with play time, archived-through season, cell per season, saved return position, vault state, stat baselines, registered pets, furthest block placed this season, firsts earned, last valid position for zones. The full schema is in Data model.
 
 **On login**
@@ -247,6 +249,7 @@ TheRanch's Hall is a hub around 0, 256, 0, the world spawn, with one wing per se
 - One box, marked with two wand corners (`/hof hall hub`), in `<world>/seasons/hall.yml`. It may not overlap a gallery.
 - It holds the **Hall spawn** (`/hof hall spawn`), where plain `/hof` always lands. The Hall spawn must be inside the hub. It may also be the world spawn (TheRanch: it is, with `launch.setWorldSpawn: false`), so players who respawn without a bed, and first-time joiners, arrive there; if the Hall is built elsewhere they are distinct. The Hall spawn may be a small box rather than a block, so a crowd arriving at once (`archive.arrival: hub`) spreads over its floor.
 - The Hall's own exits and its links live in the same file. Exits, like links, may be blocks or areas.
+- A command that takes a block or a box (`/hof hall spawn`, `/hof hall exit`, `/hof gallery entry`, `/hof gallery exit`), given no position, uses the admin's complete wand selection if they have one, else the block they look at; `sel` is always the selection and `here` always the block stood in, and `here` with a selection says how to use it instead (1.8.4). An exit can so be a plane, such as an opening in the hub's roof.
 - Players walk freely between the hub and the wings. `/hof hall check` reports a wing whose box doesn't touch the hub or another wing, since walking across a gap would be leaving the Hall.
 
 ### Galleries
@@ -522,7 +525,7 @@ Ender chests count as old-world storage, so they are sealed at rollover and open
 - Museums are set up by command (M11) and belong to no season: `/hof museum create`, `plinth add`, `plinth egg`, `board` and `tour`, and `/hof gallery kind` converts a gallery none of whose cells is owned. A museum can stand anywhere: it counts as Hall for protection, no zone applies in it, and `/hof hall check` only notes that it doesn't touch the hub.
 - `/museum [id]` visits a museum's entry with `/hof`'s entry checks, `list` lists them and `leave` is `/hof leave`; a link can lead to `museum [id]` (M11).
 - Clicking a plinth shows its item view-only with its whole tooltip; sneak-clicking it, or its plaque, its card: label, season, who it came from and its story (`/museum story`). A tour is numbered floating links from plinth to plinth. A board lists a season's firsts and awards as text and holds no items (M11).
-- **Dragon egg wall.** One trophy anchor per season, tagged `egg`. At season end Seasons shows a display egg there with the plaque "Season 3 · slain by Taran". The real egg stays with its winner, in their archive if they carried it.
+- **Dragon egg wall.** One trophy anchor per season, tagged `egg`. From the moment the season's dragon falls (1.8.4; before, at season end) Seasons shows a display egg there with the plaque "Season 3 · slain by Taran", and the season's awards join it at the end. The real egg stays with its winner, in their archive if they carried it.
 - First use at TheRanch: move the original dragon egg from Harryz101's ender chest onto the first egg plinth before the rollover. Otherwise it gets sealed in his vault.
 - **Seasons before Seasons** (1.7.0). `/season firsts add <season> dragon|nether|end <player> [time]` records a first of a season played before Seasons saw it, refused for the season in progress and later ones; `/season firsts remove <season> <key>` forgets one, and `/season firsts [season]` lists any season's. A past season's recorded slayer fills its egg plinth like any other. `/museum add <anchor> [label] --season <n> --credit <name>` gives a trophy from such a season its own season and credit on the plaque, instead of the season in progress and the op.
 
@@ -530,10 +533,11 @@ Ender chests count as old-world storage, so they are sealed at rollover and open
 
 - At launch, the plugin clears the End's "previously killed" flag through Paper's DragonBattle API. The game may not save that change, so until the season's first kill, every time the End loads with the flag set Seasons clears it again, with a warning and an audit entry (1.7.0). `/season status` says whether the next kill drops an egg and how many end gateways the fights have opened.
 - Players respawn the dragon with four end crystals, as in vanilla. Seasons tracks everyone who damages it.
-- **The slayer gets the egg.** The slayer is the player who caused the final blow, including by arrow or by a crystal they set off. If no player caused it, the player who dealt the most damage is the slayer; if nobody damaged it, the egg stays on the portal as in vanilla. When the egg appears on the exit portal, Seasons removes it and gives it to the slayer. If their inventory is full or they have left, it goes to the Returned page of their vault.
+- **The slayer gets the egg.** The slayer is the player who caused the final blow, including by arrow or by a crystal they set off. If no player caused it, the player who dealt the most damage is the slayer; if nobody damaged it, the egg stays on the portal as in vanilla. When the egg appears on the exit portal, Seasons removes it and gives it to the slayer, named "Season 3 Dragon Egg" with the lore "Slain by Taran" (1.8.4). If their inventory is full or they have left, it goes to the Returned page of their vault.
 - **Fanfare.** A title and sound for everyone online, fireworks over the exit portal, a chat broadcast, a Discord post, and the season first "Dragon slayer". Once the egg is the slayer's, in hand or on their Returned page, a second broadcast and post say who holds it: "Taran now holds Season 3's dragon egg." (1.7.0).
 - **End credits every season** (`resets.credits`, default `reset`, 1.7.0). Archiving forgets that a player has seen the end credits, so each season's first trip home from the End plays them again, as advancements start over. `keep` leaves the game's own rule: only a player's first trip ever.
 - Later kills in the same season drop no egg, as in vanilla.
+- **Giving an egg again (1.8.4).** `/season egg give <season> [player]` puts a new egg, named for the season and its recorded slayer, on the Returned page of the slayer's vault (or another player's), and into their inventory if they are online with room. It is a new item, like the egg each season's first kill makes: nothing is copied from an archive or the museum. A season with no recorded slayer is refused, pointing at `/season firsts add`.
 
 **Collectibles** (armour trims, pottery sherds, music discs) are items like any other: archived if carried at rollover, locked with the old world until Homecoming, playable after it. The new spawn sits within reach of a stronghold, so every season can still be finished.
 
@@ -738,7 +742,7 @@ sessions:
 | --- | --- | --- |
 | `GET /.well-known/seasons.json` | Public | Instance metadata |
 | `POST /api/v1/auth/device`, `GET /api/v1/auth/poll` | Public, rate-limited | A device code; the session cookie once linked |
-| `GET /api/v1/season` | Public | Phase, stage, dates, countdowns |
+| `GET /api/v1/season` | Public | Phase, stage, dates, countdowns; free play or final decorating and when it starts (`decorating.stage`, `decorating.finalAt`, 1.8.4) |
 | `GET /api/v1/players/online` | By visibility | Online players |
 | `GET /api/v1/players/{uuid}` | Own profile, plus public fields of others | Profile, seasons, cards, awards |
 | `GET /api/v1/hall/{season}`, `/hall/{season}/{uuid}` | By visibility | Gallery, and archive contents as text |
@@ -844,7 +848,9 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season end [--dry-run] [--now]` | Start the end countdown at the live event, or skip it; the dry run reports everything that would happen |
 | `/season cancel` | Cancel a countdown before archiving starts |
 | `/season decorate open\|close` | Open or close the decorating window early; opening assigns cells |
-| `/season decorate status` / `deal [--dry-run]` / `undeal [--all] [--dry-run]` / `redeal [--dry-run]` | How the window and the cells stand; deal now; take back untouched dealt cells; take back and deal again (1.8.2) |
+| `/season decorate status` / `deal [--late] [--dry-run]` / `undeal [--all] [--dry-run]` / `redeal [--dry-run]` | How the window and the cells stand; deal now (`--late`: the players waiting for final decorating too, 1.8.4); take back untouched dealt cells; take back and deal again (1.8.2) |
+| `/season decorate final [--dry-run]` | Start final decorating now (1.8.4) |
+| `/season egg give <season> [player]` | Give a new dragon egg named for a season to its recorded slayer, or another player (1.8.4) |
 | `/season launch [--dry-run]` | Launch the next season |
 | `/season spawn candidate add <name> [position]` / `move <name> [position]` / `remove <name>` / `list` | Mark spawn candidates at the op's position or a typed one; they appear on BlueMap |
 | `/season spawn set [candidate \| at <position> [yaw]]` / `show [season]` / `clear [season]` | Set the next season's spawn to the op's position, a typed position or a candidate; show or clear it |
@@ -1010,6 +1016,9 @@ cells:
 decorating:
   opens: before-end              # before-end, homecoming or manual (TheRanch: homecoming)
   opensBefore: 7d
+  lateCells: login               # login, or final: a player who first plays after the window opened waits for final decorating (1.8.4; TheRanch: final)
+  finalStarts: none              # none, or before-end: final decorating, finalBefore before the planned end (1.8.4; TheRanch: before-end)
+  finalBefore: 7d
   lockAtEnd: true
   afterArchive: 15m              # time to arrange your cell once archived; then it locks
 pets:
@@ -1769,7 +1778,7 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 
 - A37. After launch the dragon can be respawned, and the first kill of the season gives the egg to the slayer, with title, fireworks, broadcast and Discord post.
 - A38. With a full inventory, the slayer's egg goes to the Returned page of their vault.
-- A39. At season end, the museum's egg plinth for that season shows a display egg with the slayer's name.
+- A39. From the kill (1.8.4; before, at season end), the museum's egg plinth for that season shows a display egg with the slayer's name; the slayer's egg is named for the season and slayer, and `/season egg give` gives them another.
 
 **Configuration and admin**
 
@@ -1837,6 +1846,9 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A106. An owned cell shows its owner's figure in their skin and a plaque saying the season is in progress, to everyone; moving the figure's anchor draws it where it now stands; at the season's end the archive takes its place (1.8.2).
 - A107. With the window open and nobody dealt (no figures, `cells.defaultLayout: none`), an admin places a figure in each cell, turns the layout on and deals: the figures stay where placed and the other anchors appear. After a cell nearer the hub is added, `/season decorate redeal` puts the best untouched player there, and a cell built in stays its owner's (1.8.2).
 - A108. With the default `hof.entry.anywhere`, `/hof` with no bed near is refused before Homecoming and works after it; `never` refuses again (1.8.2).
+- A129. With `opens: homecoming`, `lateCells: final`, `finalStarts: before-end` and `finalBefore: 7d`: the dragon dies, Homecoming comes, and the players who played are dealt cells by rank. A player first joining then is welcomed to Season 3 free play and gets no cell. Planning the end 30 days out puts final decorating 23 days out; when it comes, the late player is dealt the free cell, and a player first joining then is dealt one at login (1.8.4).
+- A130. `/season decorate final --dry-run` lists who it would deal; `deal --late` deals the late player without starting it and `undeal` takes that back; an end planned 3 days out starts final decorating at once, announced once; moving the end later doesn't start it again (1.8.4).
+- A131. With a selection in the hub's roof, bare `/hof hall exit` makes an exit area of it, and passing through it is leaving; `here` takes the block stood in and points at `sel`; with no selection, bare `exit` takes a block. The same holds for `hall spawn` and a gallery's `entry` and `exit` (1.8.4).
 - A109. `/hof cell clear` on a cell with a filled chest is refused and names the chest; clearing an empty cell and `/hof cell clear undo` put it back block for block; the clear a deal made on its own is put back the same way (1.8.2).
 - A103. The dashboard's banner counts down to the End opening by date; the Rules and zones widget lists the End with its dimension and countdown and Homecoming waiting for the dragon; Server at a glance doesn't say no Homecoming is planned; a toast says the End is open when it opens; the Hall page opens on the season being played, its plan flat with the hub marked, under the Hall map (1.8.0).
 
@@ -2025,6 +2037,8 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | While a season is played, owned cells show their owner's figure in their skin with an "in progress" plaque; M14's live figure becomes the default later, skin only staying an option (1.8.2) | Peter |
 | Every step that runs by itself can be seen, run again, rewound and finished by hand: `/season decorate status`, `deal`, `undeal` and `redeal` (1.8.2) | Peter |
 | `/hof` works from anywhere after Homecoming by default (`hof.entry.anywhere: after-homecoming`) (1.8.2) | Peter |
+| Long seasons: the window stays open from Homecoming, players who join later are dealt a cell in final decorating, the week before the end (1.8.4) | Peter |
+| The dragon egg goes to the slayer named for its season and slayer, the museum shows a copy from the kill, and a season's egg can be given again by command (1.8.4) | Peter |
 
 ## Sources
 

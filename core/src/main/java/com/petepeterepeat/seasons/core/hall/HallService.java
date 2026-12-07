@@ -1670,7 +1670,7 @@ public final class HallService {
             .plannedEnd()
             .map(end -> Duration.between(now, end.toInstant()))
             .filter(Duration::isPositive)
-            .map(d -> HumanTime.duration(messages(), d));
+            .map(d -> HumanTime.roughly(messages(), d));
     if (left.isPresent()) {
       announcer.broadcast("decorate.final-broadcast", "season", number, "when", left.get());
       announcer.discord("decorate.final-discord", "season", number, "when", left.get());

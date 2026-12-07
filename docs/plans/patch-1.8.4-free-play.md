@@ -1,6 +1,6 @@
-# 1.8.4: free play with a final decorating week, and exits from the selection (patch plan)
+# 1.8.4: free play with a final decorating week, exits from the selection, and the dragon egg (patch plan)
 
-Status: **final** 2026-12-07, with the owner's decisions below; ready for approval to build. A patch after 1.8.3 and before M12, for how TheRanch runs the rest of Season 3. Pillars: 2 (a companion players return to), 1 (effortless operation), 3 (trust).
+Status: **built** 2026-12-07, approved by the owner with section 4 added. Readings in `docs/questions.md` 437 to 444. A patch after 1.8.3 and before M12, for how TheRanch runs the rest of Season 3. Pillars: 2 (a companion players return to), 1 (effortless operation), 3 (trust).
 
 ## The idea (owner)
 
@@ -41,7 +41,7 @@ decorating:
   opens: homecoming      # unchanged: before-end, homecoming or manual
   opensBefore: 7d        # unchanged
   lateCells: login       # new: login (today: dealt at their next login) or final (dealt when final decorating starts)
-  final: none            # new: none, or before-end (final decorating starts finalBefore before the planned end)
+  finalStarts: none      # new: none, or before-end (final decorating starts finalBefore before the planned end); the plan's `final`, renamed (questions 437)
   finalBefore: 7d        # new
   lockAtEnd: true
   afterArchive: 15m
@@ -96,6 +96,16 @@ On servers with `lateCells: final`, the Open stage is named free play until fina
 - **`here` means where you stand:** the block, or with a size, a box (as today). When there's a selection, the reply adds "You have a selection: `/hof hall exit sel` uses it", so a stale selection never decides by itself where `here` goes.
 - **The same rule for every command that takes a block or a box:** `/hof hall spawn`, `/hof gallery entry` and `/hof gallery exit`. The wand's menu already offers block or selection (A90).
 - **Tab completion** offers `sel` when there's a selection.
+
+### 4. The dragon egg (added at approval)
+
+The owner: the slayer not keeping the egg is anticlimactic. It should be given to the player and shown in the museum. The player's egg is labelled for its season and slayer, so they can build with it, such as in their base, while a copy stands in the museum. A command gives a season's egg again, such as the Season 1 egg to its slayer.
+
+- **The slayer's egg is named:** "Season 3 Dragon Egg", lore "Slain by Alex" (`dragon.egg-name`, `dragon.egg-lore`).
+- **The museum shows a copy from the kill,** not only from the season's end. The season's awards join it at the end.
+- **`/season egg give <season> [player]`** gives a new named egg to the season's recorded slayer, or another player: on their vault's Returned page, then into their inventory if online with room. Refused with no recorded slayer (`/season firsts add` first). Audit-logged.
+- Unchanged: an egg carried at the end is archived with the inventory, and a placed egg block loses its name. The docs say so.
+- Acceptance: A39 gains the named egg, the plinth from the kill and a give; unit tests in `DragonTest` and `MuseumTest`.
 
 ## Spec amendments (on approval)
 

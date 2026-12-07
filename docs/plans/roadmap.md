@@ -84,7 +84,7 @@ Each milestone should move at least one of these forward and must not set back t
 | M11 | 1.6.0 | Setup wizard, zone tools, Hall and museum fixes (done) | 1, 3 |
 | (none) | 1.7.0, 1.8.0 | Event night, what's coming, decorating at Homecoming, ranked cells, the Hall map (done) | 2, 1 |
 | **Patch** | 1.8.1 | Ops pass any link's `when`; every Dependabot PR resolved (ASAP) | 1, 5 |
-| **Patch** | 1.8.4 | Free play with a final decorating week; exits and entries from the selection | 2, 1 |
+| **Patch** | 1.8.4 | Free play with a final decorating week; exits and entries from the selection; the named dragon egg (done) | 2, 1 |
 | **M12** | 1.9.0 | Season recaps, history and export | 2 |
 | **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) | 2, 1, 3 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
@@ -110,13 +110,14 @@ The order puts **player value (M10)** and **setup pain (M11)** first. Those are 
 
 The link manager lives in M16. Its paste-a-code mode needs no web writes and could come forward on its own if wanted, but it belongs with the rest of the console.
 
-### 1.8.4: free play with a final decorating week (final plan, 2026-12-07)
+### 1.8.4: free play with a final decorating week (built, 2026-12-07)
 
 See `docs/plans/patch-1.8.4-free-play.md`. For long, casual seasons such as the rest of TheRanch's Season 3:
 - The window stays open from Homecoming to the end, so the season's players keep decorating their cells as a work in progress.
 - Players who first play after the cells were dealt get none until final decorating, `decorating.finalBefore` (7 days) before the planned end, which deals them by rank (`decorating.lateCells: final`, `decorating.final: before-end`).
 - The Open stage is named free play: "Welcome to Season 3 free play!"
 - Bare `/hof hall exit`, `spawn`, and a gallery's `entry` and `exit` take the wand's selection, so an exit can be a plane, such as an opening in the hub's roof.
+- The dragon egg is named for its season and slayer, the museum shows its copy from the kill, and `/season egg give` gives a season's egg again.
 
 ### 1.8.2: the Hall at Homecoming (built, 2026-12-06)
 

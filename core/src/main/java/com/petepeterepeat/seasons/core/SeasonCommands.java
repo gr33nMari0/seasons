@@ -847,7 +847,7 @@ final class SeasonCommands {
               "time",
               HumanTime.time(s.finalAt().get().atZone(ZoneId.systemDefault())),
               "left",
-              HumanTime.duration(messages, left.isNegative() ? Duration.ZERO : left)));
+              HumanTime.roughly(messages, left)));
     } else if (!s.late().isEmpty()
         || config.get().config().decorating().finalStarts()
             == SeasonsConfig.FinalStarts.BEFORE_END) {

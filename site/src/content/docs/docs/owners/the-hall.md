@@ -17,10 +17,16 @@ Build the Hall however you like, anywhere in the world. Then tell Seasons where 
 | --- | --- | --- |
 | **Hub** | `/hof hall hub` | One box. It may not overlap a gallery. |
 | **Hall spawn** | `/hof hall spawn` | Where plain `/hof` lands. Must be inside the hub. May be a small box, so a crowd spreads over its floor. |
-| **Exits** | `/hof hall exit` | A block or area that sends visitors back where they came from. |
+| **Exits** | `/hof hall exit` | A block or area that sends visitors back where they came from, such as a doorway or a hole in the roof. |
 | **Gallery** | `/hof gallery create <id> <season>`, then `/hof gallery bounds <id>` | One per season: a wing, a room or a building. |
 | **Gallery entry** | `/hof gallery entry <id>` | Where `/hof <season>` lands. |
 | **Cell** | `/hof cell new <gallery>`, then two wand corners | One player's slot. Ids run `c1`, `c2`, … unless you name them. Select the space **inside** the cell, not its walls (below). |
+
+The Hall spawn, exits and a gallery's entry and exit each take a block or a box. Run the command with nothing after it and it uses your selection if you have one, or else the block you look at. `here` always means the block you stand in, and `sel` always means the selection. For example, to make a hole in the hub's roof an exit, select the opening with the wand, then run:
+
+```text
+/hof hall exit
+```
 
 `/hof hall check` reports anything that doesn't fit together: a gallery that doesn't touch the hub, odd-sized cells, a gallery without an entry, cells without a figure, links leading nowhere. After each setup step, Seasons suggests the next one in chat.
 
