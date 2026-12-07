@@ -190,6 +190,14 @@
     "/web reload": "1.5.0",
     "/web check": "1.5.0",
     "/web upgrade": "1.5.0",
+    "/web recap": "1.9.0",
+    "/web yearbook": "1.9.0",
+    "/season recap": "1.9.0",
+    "/season history": "1.9.0",
+    "/season records": "1.9.0",
+    "/season summary rebuild": "1.9.0",
+    "/season export": "1.9.0",
+    "/season export verify": "1.9.0",
     "/hof why": "1.6.0",
     "/hof player": "1.6.0",
     "/hof kit": "1.6.0",
@@ -284,6 +292,9 @@
     "seasons.web.admin.setup": "1.5.0",
     "seasons.web.admin.reload": "1.5.0",
     "seasons.hof.kit": "1.6.0",
-    "seasons.web.admin.checklist": "1.6.0"
+    "seasons.web.admin.checklist": "1.6.0",
+    "seasons.recap": "1.9.0",
+    "seasons.admin.export": "1.9.0",
+    "seasons.web.admin.yearbook": "1.9.0"
   }
 }

@@ -2,7 +2,7 @@
 
 Status: **approved**, 2026-11-27; **reordered** 2026-12-05 by the owner (see "Renumbered"). Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
 
-Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` (next); `docs/plans/m13-votes-and-season-picker.md`, `docs/plans/m14-live-hall.md`, `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M12, M15 and M17 are outlined here and get a full plan when they are next.
+Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` and `docs/plans/m12-recaps-and-history.md` (done); `docs/plans/m13-votes-and-season-picker.md` (next), `docs/plans/m14-live-hall.md`, `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M15 and M17 are outlined here and get a full plan when they are next.
 
 ## Renumbered (2026-12-05)
 
@@ -85,7 +85,7 @@ Each milestone should move at least one of these forward and must not set back t
 | (none) | 1.7.0, 1.8.0 | Event night, what's coming, decorating at Homecoming, ranked cells, the Hall map (done) | 2, 1 |
 | **Patch** | 1.8.1 | Ops pass any link's `when`; every Dependabot PR resolved (ASAP) | 1, 5 |
 | **Patch** | 1.8.4 | Free play with a final decorating week; exits and entries from the selection; the named dragon egg (done) | 2, 1 |
-| **M12** | 1.9.0 | Season recaps, history and export | 2 |
+| **M12** | 1.9.0 | Season recaps, history and export (done) | 2 |
 | **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) | 2, 1, 3 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
 | M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
@@ -144,7 +144,10 @@ Three of M11's fixes hurt a live server now. They're small enough to ship as **1
 
 The next rollover's date isn't fixed, so the patch is treated as urgent: it's the next thing built, before any M10 work.
 
-### M12: Season recaps, history and export (1.9.0)
+### M12: Season recaps, history and export (1.9.0, built 2026-12-07)
+
+See `docs/plans/m12-recaps-and-history.md`. Recaps are shared unless a player opts out, open in game as a book, and yearbooks show everyone's figures but those who keep theirs private.
+
 
 - **Season recap** ("Wrapped"). A per-player page at season end with highlights, firsts, records, a comparison with last season, and a preview image to share. Each player sees theirs first, and can make it public or keep it private. In game, too: a written book of their recap at the Intermission, and a line in their cell's card. It uses 1.8.0's history and leaderboards, and the archive's season card.
 - **Server yearbook.** A static HTML export of a finished season (Hall, cards, firsts, awards) that can be hosted anywhere, even after the server is gone.

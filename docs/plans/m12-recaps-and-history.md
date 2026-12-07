@@ -1,6 +1,6 @@
 # M12: season recaps, history and export (plan)
 
-Status: **proposed**, 2026-12-07. Release 1.9.0. Pillars: 2 (a companion players return to), 3 (trust: exports are a backup of record, and nothing private is shown before its owner allows it). Pillar 1 must not slip: everything here runs by itself at the Intermission, with no new setup step.
+Status: **built**, 2026-12-07; the owner approved it the same day with the decisions below. Release 1.9.0. Pillars: 2 (a companion players return to), 3 (trust: exports are a backup of record, and nothing private is shown before its owner allows it). Pillar 1 must not slip: everything here runs by itself at the Intermission, with no new setup step.
 
 A season's end is when players care most about it, and today they get a chat line of firsts, the award announcements and a book on their plaque. This milestone gives each player a recap of their season that they can keep and share, lets everyone look back across every season, and lets players and admins take their data away. The recap shared on Discord is the best word-of-mouth a server, and Seasons, can get.
 
@@ -184,12 +184,14 @@ Each is a pull request into main, in order, with the docs and references in the 
 
 Release 1.9.0 when all four are in. Slice 1 alone is worth shipping as a 1.8.x if a season ends before slice 2 is ready: summaries written at the Intermission are what the recaps read later, whenever they come.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-07)
 
-| Topic | Proposed | Alternative |
-| --- | --- | --- |
-| Recap privacy | Private until the player makes it public | Public to logged-in players by default, with opt-out |
-| The recap in game | A book that opens, never an item | A written book given at the Intermission |
-| Yearbook figures | Only public recaps' figures, unless `--all-figures` | Every player's season card |
-| Player export | Readable text only, no raw item bytes | Include the bytes, for players who self-host |
-| Bundle import | Waits for M18 | A basic restore in M12 |
+| Topic | Decided |
+| --- | --- |
+| Recap privacy | **Shared with logged-in players unless the player opts out** with `/web recap private`. This replaces "private by default" above |
+| The recap in game | A book that opens, never an item |
+| Yearbook figures | **Every player's**, unless they keep their recaps private or hide with `/web privacy`; no `--all-figures` flag |
+| Player export | Readable text and data, no raw item bytes (Claude's call, reading 451) |
+| Bundle import | Waits for M18 (Claude's call) |
+
+Also changed while building: the scenarios are A132 to A134 (A104 to A131 were taken by 1.8.1 to 1.8.4); careers, records and comparisons are worked out in the browser from `GET /api/v1/figures`, with no `career` endpoint; and the yearbook is written by `/web yearbook` in Seasons Web, which holds the design files it copies.
