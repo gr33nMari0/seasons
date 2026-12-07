@@ -388,6 +388,40 @@ public final class ApiService {
     events.publish(new SeasonsEvent.ZoneEntered(clock.instant(), name(player), zone.displayName()));
   }
 
+  /** A finished season's recaps are ready (M12). */
+  public void recapsReady(int season) {
+    events.publish(new SeasonsEvent.RecapsReady(clock.instant(), season));
+  }
+
+  /**
+   * {@code /web recap private|public}: saved in the player's record on the server thread, which
+   * alone changes records.
+   */
+  public CompletableFuture<Void> setRecapHidden(UUID uuid, boolean hidden) {
+    CompletableFuture<Void> done = new CompletableFuture<>();
+    platform
+        .scheduler()
+        .runGlobal(() -> {
+          Optional<PlayerRecord> record = players.find(new PlayerId(uuid));
+          if (record.isEmpty()) {
+            done.completeExceptionally(
+                new IllegalArgumentException("Seasons has no record of " + uuid));
+            return;
+          }
+          var _ =
+              players
+                  .putNow(record.get().withRecapHidden(hidden))
+                  .whenComplete((ok, failure) -> {
+                    if (failure != null) {
+                      done.completeExceptionally(failure);
+                    } else {
+                      done.complete(null);
+                    }
+                  });
+        });
+    return done;
+  }
+
   /** A player was archived into a season. */
   public void archived(PlayerId player, int season) {
     events.publish(new SeasonsEvent.PlayerArchived(clock.instant(), season, name(player)));

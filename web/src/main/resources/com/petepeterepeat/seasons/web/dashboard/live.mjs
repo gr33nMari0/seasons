@@ -205,6 +205,7 @@ export function feedLine (app, type, d) {
     case 'zone-open': return app.t('feed.zone-open', { zone: d.zone })
     case 'countdown': return d.target === 'homecoming' ? app.t('feed.homecoming-countdown') : app.t('feed.countdown', { zone: d.target })
     case 'decorating': return app.t('feed.decorating', { season: d.season })
+    case 'recaps': return app.t('feed.recaps', { season: d.season })
     case 'egg': return app.t('feed.egg', { name, season: d.season })
     default: return null
   }

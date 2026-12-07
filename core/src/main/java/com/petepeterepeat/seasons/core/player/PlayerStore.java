@@ -171,6 +171,9 @@ public final class PlayerStore {
       if (record.leaderboardHidden()) {
         node.node("privacy", "leaderboardHidden").set(true);
       }
+      if (record.recapHidden()) {
+        node.node("privacy", "recapHidden").set(true);
+      }
       if (record.hallAdventure()) {
         node.node("hallAdventure").set(true);
       }
@@ -292,7 +295,8 @@ public final class PlayerStore {
         pets(node.node("pets")),
         notices(node.node("notices")),
         position(node.node("lastValid")),
-        node.node("privacy", "leaderboardHidden").getBoolean(false));
+        node.node("privacy", "leaderboardHidden").getBoolean(false),
+        node.node("privacy", "recapHidden").getBoolean(false));
   }
 
   private static List<PlayerRecord.Pet> pets(ConfigurationNode node) {

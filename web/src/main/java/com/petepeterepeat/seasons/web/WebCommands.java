@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.web;
 
+import com.petepeterepeat.seasons.api.SeasonFigures;
 import com.petepeterepeat.seasons.api.SeasonsApi;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,8 +15,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /**
- * What {@code /web link|sessions|logout|privacy|discovery} do, as lines to tell the player; {@link
- * PaperWebCommands} wires them to Brigadier. Logins, failed codes and logouts are audited.
+ * What {@code /web link|sessions|logout|privacy|recap|yearbook|discovery} do, as lines to tell the
+ * player; {@link PaperWebCommands} wires them to Brigadier. Logins, failed codes and logouts are
+ * audited.
  */
 final class WebCommands {
   private final Web web;
@@ -311,6 +314,94 @@ final class WebCommands {
           web.log().warn("/web privacy failed for {}", player, e);
           return List.of(Line.of("privacy.failed"));
         });
+  }
+
+  /**
+   * {@code /web recap [private|public]} (M12): with no choice, how the player's recaps stand; else
+   * keeps them private, or shares them again.
+   */
+  CompletableFuture<List<Line>> recap(UUID player, Optional<Boolean> hide) {
+    if (!web.serving()) {
+      return CompletableFuture.completedFuture(off());
+    }
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty() || !ApiVersions.atLeast(seasons.get(), "1.9")) {
+      return CompletableFuture.completedFuture(List.of(Line.of("recap.unavailable")));
+    }
+    SeasonsApi s = seasons.get();
+    if (hide.isEmpty()) {
+      return s.figures()
+          .thenApply(all -> {
+            boolean hidden =
+                all.stream()
+                    .flatMap(f -> f.player(player).stream())
+                    .findFirst()
+                    .map(SeasonFigures.PlayerFigures::recapHidden)
+                    .orElse(false);
+            return List.of(Line.of(hidden ? "recap.status-private" : "recap.status-shared"));
+          });
+    }
+    return s.profile(player)
+        .thenCompose(profile -> {
+          if (profile.isEmpty()) {
+            return CompletableFuture.completedFuture(List.of(Line.of("recap.no-record")));
+          }
+          return s.setRecapHidden(player, hide.get())
+              .thenApply(done -> {
+                web.audit()
+                    .record(
+                        profile.get().name(),
+                        "web.recap",
+                        profile.get().name(),
+                        "ok",
+                        hide.get() ? "private" : "public");
+                return List.of(Line.of(hide.get() ? "recap.private" : "recap.shared"));
+              });
+        })
+        .exceptionally(e -> {
+          web.log().warn("/web recap failed for {}", player, e);
+          return List.of(Line.of("recap.failed"));
+        });
+  }
+
+  /**
+   * {@code /web yearbook <season>} (M12): writes a finished season's yearbook into the plugin's
+   * folder, off the server thread.
+   */
+  CompletableFuture<List<Line>> yearbook(String actor, int season) {
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty() || !ApiVersions.atLeast(seasons.get(), "1.9")) {
+      return CompletableFuture.completedFuture(List.of(Line.of("yearbook.unavailable")));
+    }
+    SeasonsApi s = seasons.get();
+    Path out = web.folder().resolve("yearbooks");
+    String number = Integer.toString(season);
+    return CompletableFuture.supplyAsync(() -> {
+      try {
+        Optional<Yearbook.Written> written =
+            Yearbook.write(s, season, web.serverName(), web.assets(), out, clock.instant());
+        if (written.isEmpty()) {
+          return List.of(Line.of("yearbook.none", "season", number));
+        }
+        web.audit()
+            .record(
+                actor, "web.yearbook", "season-" + number, "ok", written.get().pages() + " pages");
+        return List.of(
+            Line.of(
+                "yearbook.written",
+                "season",
+                number,
+                "pages",
+                Integer.toString(written.get().pages()),
+                "folder",
+                "plugins/SeasonsWeb/yearbooks/s" + number,
+                "zip",
+                "plugins/SeasonsWeb/yearbooks/yearbook-s" + number + ".zip"));
+      } catch (java.io.IOException | RuntimeException e) {
+        web.log().warn("/web yearbook {} failed", season, e);
+        return List.of(Line.of("yearbook.failed", "why", String.valueOf(e.getMessage())));
+      }
+    });
   }
 
   /** How long ago, in messages.yml's words, such as "10 min ago". */

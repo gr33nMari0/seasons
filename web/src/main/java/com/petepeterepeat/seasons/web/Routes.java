@@ -89,6 +89,7 @@ final class Routes {
   private final Optional<String> rules;
   private final History history;
   private final DataRoutes data;
+  private final RecapRoutes recaps;
   private final Previews previews;
 
   Routes(
@@ -106,7 +107,9 @@ final class Routes {
       Supplier<Framing.State> framing,
       Optional<String> rules,
       History history,
-      Previews previews) {
+      Previews previews,
+      Audit audit,
+      java.nio.file.Path yearbooks) {
     this.config = config;
     this.api = api;
     this.sessions = sessions;
@@ -122,6 +125,7 @@ final class Routes {
     this.rules = rules;
     this.history = history;
     this.data = new DataRoutes(this, api, history, messages, clock);
+    this.recaps = new RecapRoutes(this, api, clock, audit, yearbooks);
     this.previews = previews;
   }
 
@@ -177,6 +181,10 @@ final class Routes {
     Optional<Reply> rich = data.route(r);
     if (rich.isPresent()) {
       return rich.get();
+    }
+    Optional<Reply> history = recaps.route(r);
+    if (history.isPresent()) {
+      return history.get();
     }
     if (path.equals("/api/v1/auth/device")) {
       return method(r, "POST").orElseGet(() -> device(r));

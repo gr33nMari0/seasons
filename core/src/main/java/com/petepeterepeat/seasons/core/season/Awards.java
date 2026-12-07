@@ -100,6 +100,16 @@ public final class Awards {
     this.excluded = accounts;
   }
 
+  private java.util.function.IntConsumer settled = season -> {};
+
+  /**
+   * Called on the server thread once a season's awards are worked out, drawn, announced and saved,
+   * such as to write its summary (M12).
+   */
+  public void onSettled(java.util.function.IntConsumer listener) {
+    this.settled = listener;
+  }
+
   /** Draws a season's awards in these players' cells, and on the museum's plaque. */
   public void bind(BiConsumer<Integer, Set<PlayerId>> drawing) {
     this.draw = drawing;
@@ -301,6 +311,8 @@ public final class Awards {
                     return;
                   }
                   seasons.updateAwards(now.get().withPending(Optional.empty()));
+                  int settledSeason = season;
+                  seasons.afterSave(() -> settled.accept(settledSeason));
                 },
                 serverThread);
   }

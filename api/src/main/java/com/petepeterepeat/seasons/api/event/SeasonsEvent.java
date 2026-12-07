@@ -77,4 +77,7 @@ public sealed interface SeasonsEvent {
 
   /** The season's dragon egg became its slayer's, in hand or in their vault (since 1.8). */
   record EggHeld(Instant at, int season, PlayerName player) implements SeasonsEvent {}
+
+  /** A finished season's summary was written for the first time, so its recaps are ready (1.9). */
+  record RecapsReady(Instant at, int season) implements SeasonsEvent {}
 }

@@ -763,3 +763,17 @@ Readings 419 to 426.
 | --- | --- |
 | A102: Homecoming after the dragon brings decorating, cells ranked by deaths with the best nearest the hub | `a102-decorating-at-homecoming.mjs`; unit: `RankedCellsTest` (by play time, by another measure, with Homecoming, a shortfall in status), `UpcomingTest` |
 | A103: the banner, the Rules and zones widget, the glance and a toast in a browser; the Hall page on the season being played, its plan flat with the hub, under the Hall map | `a103-dashboard-coming.mjs`; JS: `next.test.mjs` (words for every moment, the banner's pick, toasts, turning a plan); unit: `ApiEventsTest` (the new events) |
+
+## M12: season recaps, history and export (1.9.0, branch `docs/plan-m12`)
+
+Plan: `docs/plans/m12-recaps-and-history.md`, approved by the owner 2026-12-07 with recaps shared unless a player opts out, the recap a book that opens, and yearbook figures for everyone but players who keep theirs private. Readings 445 to 452.
+
+| Scenario | Test |
+| --- | --- |
+| A132: the summary at the Intermission, recaps announced and opened as a book with no item, `/season recap` for yours and another's, `/web recap private` refusing others but not an admin, `/season history`, `/season summary rebuild` | `a132-recap-at-intermission.mjs`; unit: `RecapsTest` (summaries, ranks and totals, the card line, a late player joining, privacy kept across a restart, history and records across two seasons, a change and a server record, the upgrade writing a missing summary) |
+| A133: the recap page logged in, another's while shared and gone once private, a visitor asked to log in, the History page, axe in both themes and on a phone | `a133-recap-page.mjs`; JS: `recap.test.mjs` (spread, records, careers, comparisons, ordinals, units) |
+| A134: Download my data, once an hour and only your own; a bundle that verifies; a yearbook served by the dashboard, loading nothing from elsewhere, a private player named without figures | `a134-export-and-yearbook.mjs`; unit: `RecapsTest` (a bundle's files, a changed byte failing verify, names outside the exports folder refused) |
+
+Built: `core/history/` (`Figures`, `SummaryFiles`, `Summaries`, `Recaps`, `HistoryService`, `Bundles`), Seasons API 1.9 (`SeasonFigures`, `RecapView`, `figures()`, `recap()`, `setRecapHidden()`, `RecapsReady`), and in Seasons Web `RecapRoutes`, `Yearbook`, `/web recap`, `/web yearbook`, recap previews and the dashboard's `recap.mjs` (the recap page, seasons side by side, records and careers).
+
+Different from the plan: careers, records and comparisons are worked out in the browser from `GET /api/v1/figures`, so there's no `career` endpoint; the yearbook is written by Seasons Web (`/web yearbook`), which holds the design files it copies, not by `/season yearbook`.

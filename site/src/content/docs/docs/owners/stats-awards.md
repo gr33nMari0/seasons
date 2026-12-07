@@ -18,6 +18,8 @@ On each cell's plaque: a book on a lectern, or a text display.
 - Every season first they earned, and their awards.
 - Further pages: every General statistic as this season's difference. Seasons Web's profile shows the full per-item, per-block and per-mob tables.
 
+From 1.9.0, the card also gets a line from its owner's [recap](/docs/owners/recaps-and-history/), such as "Recap: 1st for distance travelled · 2 firsts".
+
 Advancements reset every season (`resets.advancements`), so everyone starts at zero and every advancement is a race again.
 
 ## Awards

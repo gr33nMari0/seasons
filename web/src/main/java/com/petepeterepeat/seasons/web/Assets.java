@@ -49,7 +49,8 @@ final class Assets {
           "tooltip.mjs",
           "data.mjs",
           "biomes.mjs",
-          "goals.mjs");
+          "goals.mjs",
+          "recap.mjs");
 
   static final String PREFIX = "/app/";
 
@@ -57,6 +58,7 @@ final class Assets {
   private static final Pattern PAGES =
       Pattern.compile(
           "/|/index\\.html|/museum|/history|/screen(/[a-z0-9][a-z0-9-]{0,31})?"
+              + "|/recap(/\\d{1,4}(/[0-9a-fA-F-]{36})?)?"
               + "|/hall(/\\d{1,4})?|/player/[0-9a-fA-F-]{36}|/help(/[a-z0-9-]{1,48})?");
 
   /**
@@ -124,6 +126,12 @@ final class Assets {
   /** A bundled file's text, such as a guide, by its name under the dashboard. */
   Optional<String> text(String name) {
     return Optional.ofNullable(files.get(name)).filter(a -> !a.binary()).map(Asset::body);
+  }
+
+  /** A bundled file's bytes, text or binary, by its name under the dashboard. */
+  Optional<byte[]> bytes(String name) {
+    return Optional.ofNullable(files.get(name))
+        .map(a -> a.binary() ? a.bytes().copy() : a.body().getBytes(StandardCharsets.UTF_8));
   }
 
   /** The names of the bundled files under a folder, such as {@code help/}. */

@@ -87,6 +87,7 @@ class UsageChartsTest {
         config.admin(),
         config.logging(),
         config.api(),
+        config.recaps(),
         config.awards());
   }
 }

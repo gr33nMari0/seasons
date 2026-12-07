@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // The Seasons dashboard: one page for every address (/, /hall/<season>, /museum, /history,
-// /player/<uuid>, /help[/<guide>], /screen[/<name>]). It asks /api/v1/dashboard what this viewer
-// may see, draws those widgets, keeps them up to date from the event feed and a timer, and in
-// second-screen mode keeps the screen awake. The home page is laid out on a 12-column grid, the
+// /player/<uuid>, /recap[/<season>[/<uuid>]], /help[/<guide>], /screen[/<name>]). It asks
+// /api/v1/dashboard what this viewer may see, draws those widgets, keeps them up to date from the
+// event feed and a timer, and in second-screen mode keeps the screen awake. The home page is laid out on a 12-column grid, the
 // server's default or a dashboard the viewer made (M9), kept in this browser. No third-party
 // script, style or font; every string is set as text.
 import { get } from './api.mjs'
@@ -17,6 +17,7 @@ import * as live from './live.mjs'
 import * as next from './next.mjs'
 import { openLogin } from './login.mjs'
 import * as pages from './pages.mjs'
+import * as recaps from './recap.mjs'
 import { shareButton } from './share.mjs'
 import { keepOpen } from './stream.mjs'
 import { keepAwake } from './wake.mjs'
@@ -53,6 +54,10 @@ const FACTORIES = {
   museum: pages.museum,
   history: pages.history,
   profile: pages.profile,
+  recap: recaps.recap,
+  records: recaps.recordsWidget,
+  compare: recaps.compareWidget,
+  career: recaps.careerWidget,
   help: helpWidget,
   'help-page': helpPage
 }
@@ -82,6 +87,8 @@ const TITLES = {
   hall: 'hall.title',
   museum: 'museum.title',
   history: 'history.title',
+  records: 'records.title',
+  compare: 'compare.title',
   help: 'help.title'
 }
 
@@ -142,6 +149,10 @@ const active = () => store.dashboards.find((d) => d.id === store.active) ?? null
 
 /** What a viewer may see as a widget on a dashboard. */
 function can (w) {
+  // A player's own recap is theirs to see; others' follow recaps, checked by the API.
+  if (w === 'recap') return app.viewer().kind === 'player' || app.sees('recaps')
+  if (w === 'career') return app.sees('history')
+  if (w === 'compare') return app.sees('history')
   return w === 'profile' || (app.sees(w) && (w !== 'map' || app.config.map) && (w !== 'notices' || app.config.notices?.length > 0))
 }
 
@@ -152,6 +163,7 @@ function route (path) {
   if ((m = /^\/hall(?:\/(\d+))?$/.exec(path))) return { page: 'hall', season: m[1] ? Number(m[1]) : undefined }
   if ((m = /^\/player\/([0-9a-fA-F-]{36})$/.exec(path))) return { page: 'profile', uuid: m[1].toLowerCase() }
   if ((m = /^\/help(?:\/([a-z0-9-]+))?$/.exec(path))) return { page: 'help', guide: m[1] }
+  if ((m = /^\/recap(?:\/(\d+)(?:\/([0-9a-fA-F-]{36}))?)?$/.exec(path))) return { page: 'recap', season: m[1] ? Number(m[1]) : undefined, uuid: m[2]?.toLowerCase() }
   if (path === '/museum') return { page: 'museum' }
   if (path === '/history') return { page: 'history' }
   return { page: 'home' }
@@ -172,9 +184,10 @@ function widgetsFor (r) {
       return { items: L.screenLayout(ids), list: ids.map((w) => [w, {}]) }
     }
     case 'hall': return { items: null, list: can('hall') ? [['hall', { season: r.season }]] : [] }
-    case 'profile': return { items: null, list: [['profile', { uuid: r.uuid }]] }
+    case 'profile': return { items: null, list: [can('career') ? ['career', { uuid: r.uuid }] : null, ['profile', { uuid: r.uuid }]].filter(Boolean) }
+    case 'recap': return { items: null, list: can('recap') ? [['recap', { season: r.season, uuid: r.uuid }]] : [] }
     case 'museum': return { items: null, list: can('museum') ? [['museum', {}]] : [] }
-    case 'history': return { items: null, list: can('history') ? [['history', {}]] : [] }
+    case 'history': return { items: null, list: [can('history') ? ['compare', {}] : null, can('records') ? ['records', {}] : null, can('history') ? ['history', {}] : null].filter(Boolean) }
     case 'help': return { items: null, list: can('help') ? [['help-page', { guide: r.guide }]] : [] }
     default: {
       const items = active()?.items ?? defaultItems()
@@ -309,6 +322,7 @@ function pageTitle (r) {
     history: app.t('nav.history'),
     help: app.t('nav.help'),
     profile: app.t('profile.title'),
+    recap: app.t('recap.title'),
     screen: app.t('nav.dashboard')
   }[r.page] ?? app.t('nav.dashboard')
 }
@@ -401,7 +415,7 @@ function stopWake () {
 }
 
 function event (type, data) {
-  if (['join', 'first', 'dragon', 'zone', 'phase', 'homecoming', 'archived', 'zone-open', 'countdown', 'decorating', 'egg'].includes(type)) {
+  if (['join', 'first', 'dragon', 'zone', 'phase', 'homecoming', 'archived', 'zone-open', 'countdown', 'decorating', 'egg', 'recaps'].includes(type)) {
     const text = live.feedLine(app, type, data)
     if (text) {
       app.feed.unshift({ type, at: data.at ?? new Date(app.clock.now()).toISOString(), text })

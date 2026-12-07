@@ -4,6 +4,20 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-07
+
+### Added
+
+- Season summaries: when a season's awards are worked out, Seasons writes its summary to `data/summaries/s<n>.json` and keeps it for good. It holds every player's headline figures with their rank, their cell, firsts and awards, and the season's dates, dragon and totals. A late player is added when they're archived, and an upgrade writes a summary for every finished season with archives. `/season summary rebuild <season>` writes one again.
+- Season recaps: a player's season in a few cards, picked by fixed rules from the summaries. At the Intermission, chat and Discord say the recaps are ready, and each player's recap opens as a book. Nothing is given. `/season recap [season] [player]` opens one again; the season card gets a line from it; `recaps.openBook` and `recaps.announce` turn the book and the announcement off.
+- `/web recap private|public`: recaps are shared with logged-in players by default; `private` keeps a player's recaps, and their figures in yearbooks, to themselves and the admins.
+- The dashboard's recap page, `/recap/<season>[/<uuid>]`: the cards as a deck, where the player sits among the season's players, and every figure with its rank. A shared recap gets its own preview image when `recaps` is public.
+- History across seasons: on the History page, the finished seasons side by side with a chart for any figure and a figure-by-figure comparison of two seasons, and all-time records with the runners-up; on each profile, a career with totals, bests, each figure by season and every recap. In game, `/season history` and `/season records`.
+- **Download my data**: a zip of a player's own seasons, figures, recaps and archived gear, once an hour.
+- Seasons bundles: `/season export <season|all>` writes a checksummed zip of Seasons' own files as a backup of record, and `/season export verify` checks one (`seasons.admin.export`).
+- Yearbooks: `/web yearbook <season>` writes a static site of a finished season that loads nothing from another site, and the dashboard serves it at `/yearbook/<season>/` (`seasons.web.admin.yearbook`).
+- New endpoints `GET /api/v1/figures`, `/api/v1/players/{uuid}/recap/{season}` and `/api/v1/players/{uuid}/export`; the `recaps` event; the `recaps` and `records` visibility keys; and in Seasons API 1.9, `figures()`, `recap()`, `setRecapHidden()` and `RecapsReady`.
+
 ## [1.8.4] - 2026-12-07
 
 ### Added

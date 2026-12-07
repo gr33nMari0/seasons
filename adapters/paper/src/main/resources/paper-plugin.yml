@@ -15,6 +15,9 @@ permissions:
   seasons.info:
     description: /season info
     default: true
+  seasons.recap:
+    description: Open your season recaps with /season recap, and see /season history and records
+    default: true
   seasons.hof.visit:
     description: Visit the Hall of Fame with /hof and leave with /hof leave
     default: true
@@ -38,6 +41,9 @@ permissions:
     default: true
   seasons.admin.season:
     description: Season admin commands
+    default: op
+  seasons.admin.export:
+    description: Write and check Seasons bundles with /season export
     default: op
   seasons.admin.config:
     description: Zones, config and markers

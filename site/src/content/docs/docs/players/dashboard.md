@@ -1,6 +1,6 @@
 ---
 title: The dashboard
-description: Finding your server's dashboard, logging in with a code, the biome explorer, firsts and goals, making your own dashboards, sharing, the second screen and your privacy.
+description: Finding your server's dashboard, logging in with a code, the biome explorer, firsts and goals, your season recap, making your own dashboards, sharing, the second screen and your privacy.
 art: map
 audience: players
 sidebar:
@@ -65,6 +65,14 @@ A label with a small **(i)** explains itself: how a leaderboard counts, how an a
 
 The **Share** button on any page copies its link, or opens your device's share sheet. Shared links show a preview: your server's season, a player's profile card, a gallery. Previews only show what anyone could see without logging in.
 
+## Your season recap
+
+When a season ends, your recap opens in Minecraft as a book, and on the dashboard at **History → Your recap**. It's your season in a few cards: where you placed, your firsts and awards, what changed since last season, and your personal bests. Swipe through the cards on a phone. Below them are where you sit among everyone for each placing, and every figure with your rank. The **Share** button copies its link.
+
+In game, `/season recap` opens your latest recap again, and `/season recap 2 Alex` opens someone else's. The History page also shows every season side by side and the server's records. Each profile has a career: totals, bests and a link to every recap.
+
+**Download my data**, on your recap, gives you a zip of every season you played: your figures, your recaps and what you were archived with. You can download it once an hour.
+
 ## The second screen
 
 `/screen` is made for a tablet on a stand or a spare monitor: big type, always dark, always up to date, and it keeps the screen awake.
@@ -73,4 +81,5 @@ The **Share** button on any page copies its link, or opens your device's share s
 
 - The dashboard never shows coordinates: only the dimension and the area you're in.
 - `/web privacy` hides you from the leaderboards, and your counts and history from other players; run it again to show yourself.
+- Logged-in players can see your season recaps. `/web recap private` keeps them, and your figures in the season's yearbook, to you and the admins; `/web recap public` shares them again.
 - Your login lives on your server's dashboard, never on the public site.

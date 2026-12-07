@@ -67,6 +67,11 @@ visibility:
 
 Players can hide themselves from leaderboards with `/web privacy`.
 
+Recaps and history have two keys of their own, both `players` by default:
+
+- `recaps` is who can see other players' [recaps](/docs/owners/recaps-and-history/). A player always sees their own, and `/web recap private` keeps a player's recaps to themselves and the admins.
+- `records` is who can see everyone's figures from finished seasons: records, careers and comparisons. The season totals follow `history`.
+
 ## What's coming
 
 A banner along the top of every page counts down to the next thing coming, such as "The end opens in 1h 42m" or "Homecoming in 12m 40s", with its date. When nothing has a time yet, it says what Homecoming waits for: "Homecoming 15m after the dragon falls". It never says "when an admin opens it". The second screen shows it too, in large type.
@@ -157,7 +162,7 @@ Every viewer can make their own dashboards: drag and resize widgets, add and rem
 
 ## Link previews
 
-Shared dashboard links unfurl with a title, a description and a picture drawn by Seasons Web: the server's season, phase and who's online; a player's head, seasons and awards; a gallery's figures; the museum's eggs. Previews only ever show what an anonymous visitor may see: with `profiles: players` (the default) a player's preview names the server and nothing about them, and players hidden with `/web privacy` never get a personal card.
+Shared dashboard links unfurl with a title, a description and a picture drawn by Seasons Web: the server's season, phase and who's online; a player's head, seasons and awards; a gallery's figures; the museum's eggs; a recap's headline and best placing, only with `recaps: public` and when its player shares it. Previews only ever show what an anonymous visitor may see: with `profiles: players` (the default) a player's preview names the server and nothing about them, and players hidden with `/web privacy` never get a personal card.
 
 ```yaml
 previews:
