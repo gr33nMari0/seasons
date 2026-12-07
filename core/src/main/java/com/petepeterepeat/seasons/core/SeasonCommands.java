@@ -75,6 +75,7 @@ import org.slf4j.Logger;
 final class SeasonCommands {
   private static final String DRY_RUN = "--dry-run";
   private static final String ALL = "--all";
+  private static final String LATE = "--late";
   private static final String NOW = "--now";
   private static final String FORCE = "--force";
   private static final String RESTART = "--restart";
@@ -278,6 +279,13 @@ final class SeasonCommands {
                         .then(
                             CommandNode.argument("options", ArgumentType.greedy())
                                 .executes(this::decorateDeal)))
+                .then(
+                    CommandNode.literal("final")
+                        .executes(this::decorateFinal)
+                        .then(
+                            CommandNode.argument("options", ArgumentType.greedy())
+                                .suggests((s, t) -> List.of(DRY_RUN))
+                                .executes(this::decorateFinal)))
                 .then(
                     CommandNode.literal("redeal")
                         .executes(this::decorateRedeal)
@@ -762,6 +770,31 @@ final class SeasonCommands {
       source.reply(
           messages.get("decorate.status.dealt", "count", Integer.toString(s.dealtByItself())));
     }
+    if (s.finalStarted()) {
+      source.reply(messages.get("decorate.status.final-started"));
+    } else if (s.finalAt().isPresent()) {
+      Duration left = Duration.between(clock.instant(), s.finalAt().get());
+      source.reply(
+          messages.get(
+              "decorate.status.final-at",
+              "time",
+              HumanTime.time(s.finalAt().get().atZone(ZoneId.systemDefault())),
+              "left",
+              HumanTime.duration(messages, left.isNegative() ? Duration.ZERO : left)));
+    } else if (!s.late().isEmpty()
+        || config.get().config().decorating().finalStarts()
+            == SeasonsConfig.FinalStarts.BEFORE_END) {
+      source.reply(messages.get("decorate.status.final-unplanned"));
+    }
+    if (!s.late().isEmpty()) {
+      source.reply(
+          messages.get(
+              "decorate.status.late",
+              "count",
+              Integer.toString(s.late().size()),
+              "names",
+              String.join(", ", s.late())));
+    }
     if (s.waiting().isEmpty()) {
       source.reply(messages.get("decorate.status.all-placed"));
     } else {
@@ -799,11 +832,12 @@ final class SeasonCommands {
 
   /** {@code /season decorate deal [--dry-run]} (1.8.2). */
   void decorateDeal(CommandSource source, Arguments arguments) {
-    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN));
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN, LATE));
     if (flags.isEmpty()) {
       return;
     }
     boolean dryRun = flags.get().has(DRY_RUN);
+    boolean late = flags.get().has(LATE);
     if (!dryRun
         && services.dealer().needsPreparing(seasons.state().map(SeasonState::season).orElse(0))) {
       source.reply(messages().get("decorate.deal.laying-out"));
@@ -811,7 +845,20 @@ final class SeasonCommands {
     var _ =
         services
             .dealer()
-            .deal(actor(source), dryRun)
+            .deal(actor(source), dryRun, late)
+            .thenAcceptAsync(outcome -> replyDeal(source, outcome), serverThread());
+  }
+
+  /** {@code /season decorate final [--dry-run]} (1.8.4). */
+  void decorateFinal(CommandSource source, Arguments arguments) {
+    Optional<Flags.Parsed.Ok> flags = decorateFlags(source, arguments, Set.of(DRY_RUN));
+    if (flags.isEmpty()) {
+      return;
+    }
+    var _ =
+        services
+            .dealer()
+            .startFinal(actor(source), flags.get().has(DRY_RUN))
             .thenAcceptAsync(outcome -> replyDeal(source, outcome), serverThread());
   }
 
@@ -858,6 +905,8 @@ final class SeasonCommands {
     switch (outcome) {
       case Dealer.Outcome.Refused refused ->
           source.reply(messages.get("decorate." + refused.key(), "season", season()));
+      case Dealer.Outcome.Said said ->
+          source.reply(messages.get("decorate." + said.key(), "season", season()));
       case Dealer.Outcome.Dealt dealt -> {
         if (dealt.cells().isEmpty()) {
           source.reply(messages.get("decorate.deal.none"));

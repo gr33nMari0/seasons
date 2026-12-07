@@ -992,12 +992,21 @@ public final class HallService {
    */
   public CompletableFuture<List<CellRef>> deal(
       int season, java.util.function.BooleanSupplier wanted) {
+    return deal(season, wanted, false);
+  }
+
+  /**
+   * {@link #deal(int, java.util.function.BooleanSupplier)}; with {@code includeLate}, players who
+   * wait for final decorating are dealt too (1.8.4, {@code /season decorate deal --late}).
+   */
+  public CompletableFuture<List<CellRef>> deal(
+      int season, java.util.function.BooleanSupplier wanted, boolean includeLate) {
     holdDeals(season, false);
     boolean ranked = seasonGalleries(season).stream().anyMatch(this::ranks);
     boolean preparing = needsPreparing.test(season);
     if (!ranked && !preparing) {
       return CompletableFuture.completedFuture(
-          wanted.getAsBoolean() ? assignDealt(season, List.of()) : List.of());
+          wanted.getAsBoolean() ? assignDealt(season, List.of(), includeLate) : List.of());
     }
     if (rankingFor == season) {
       return CompletableFuture.failedFuture(new IllegalStateException("already dealing"));
@@ -1030,7 +1039,7 @@ public final class HallService {
                   try {
                     out.complete(
                         failure == null && wanted.getAsBoolean()
-                            ? assignDealt(season, order)
+                            ? assignDealt(season, order, includeLate)
                             : List.of());
                   } catch (RuntimeException e) {
                     out.completeExceptionally(e);
@@ -1069,6 +1078,10 @@ public final class HallService {
 
   /** {@link #assignAll(int, List)}, saying which cells it dealt. */
   private List<CellRef> assignDealt(int season, List<PlayerId> rank) {
+    return assignDealt(season, rank, false);
+  }
+
+  private List<CellRef> assignDealt(int season, List<PlayerId> rank, boolean includeLate) {
     List<CellRef> out = new ArrayList<>();
     DealtListener before = dealt;
     dealt =
@@ -1079,7 +1092,7 @@ public final class HallService {
     batch = Math.max(clock.millis(), lastBatch + 1);
     long started = batch;
     try {
-      assignAll(season, rank);
+      assignAll(season, rank, includeLate);
     } finally {
       dealt = before;
       batch = 0;
@@ -1109,8 +1122,12 @@ public final class HallService {
    * by who played the season first. Returns how many own one.
    */
   int assignAll(int season, List<PlayerId> rank) {
+    return assignAll(season, rank, false);
+  }
+
+  private int assignAll(int season, List<PlayerId> rank, boolean includeLate) {
     if (seasonGalleries(season).stream().anyMatch(this::handsOut)) {
-      for (PlayerRecord record : waiting(season, rank)) {
+      for (PlayerRecord record : waiting(season, rank, includeLate)) {
         ensureCell(record.id(), season);
       }
     }
@@ -1126,7 +1143,19 @@ public final class HallService {
    * {@code rank} first in a ranked season, then by who played the season first; else by name.
    */
   List<PlayerRecord> waiting(int season, List<PlayerId> rank) {
+    return waiting(season, rank, false);
+  }
+
+  /**
+   * {@link #waiting(int, List)}: without {@code includeLate}, leaving out the players who wait for
+   * final decorating (1.8.4).
+   */
+  List<PlayerRecord> waiting(int season, List<PlayerId> rank, boolean includeLate) {
+    Optional<SeasonState> current = state.get();
     List<PlayerRecord> waiting = new ArrayList<>(withoutCell(season));
+    if (!includeLate && current.isPresent()) {
+      waiting.removeIf(r -> waitsForFinal(r, current.get()));
+    }
     if (seasonGalleries(season).stream().anyMatch(this::ranks)) {
       Map<PlayerId, Integer> place = new HashMap<>();
       for (int i = 0; i < rank.size(); i++) {
@@ -1186,9 +1215,15 @@ public final class HallService {
    */
   public List<Map.Entry<PlayerId, CellRef>> preview(
       int season, List<PlayerId> rank, boolean withLayout) {
+    return preview(season, rank, withLayout, false);
+  }
+
+  /** {@link #preview(int, List, boolean)}, with the late players too if asked (1.8.4). */
+  public List<Map.Entry<PlayerId, CellRef>> preview(
+      int season, List<PlayerId> rank, boolean withLayout, boolean includeLate) {
     List<Map.Entry<PlayerId, CellRef>> out = new ArrayList<>();
     List<CellRef> free = new ArrayList<>(dealable(season, withLayout));
-    for (PlayerRecord record : waiting(season, rank)) {
+    for (PlayerRecord record : waiting(season, rank, includeLate)) {
       if (free.isEmpty()) {
         break;
       }
@@ -1603,6 +1638,87 @@ public final class HallService {
             });
   }
 
+  /** What starting final decorating came to (1.8.4). */
+  public sealed interface FinalResult {
+    record Refused(String messageKey) implements FinalResult {}
+
+    /** Started: the window opened with it, or the cells are being dealt. */
+    record Started(boolean opened) implements FinalResult {}
+  }
+
+  /**
+   * Final decorating (1.8.4), by itself {@code decorating.finalBefore} before the planned end or by
+   * {@code /season decorate final}: once a season, it deals a cell to everyone still without one,
+   * late players too, opening the window if it is shut. Announced, and owners are reminded that
+   * what is left in their cell's containers at the end stays there on display.
+   */
+  public FinalResult startFinal() {
+    Optional<SeasonState> found = state.get();
+    if (found.isEmpty() || !(found.get().phase() instanceof Phase.Active)) {
+      return new FinalResult.Refused("decorate.final-refused");
+    }
+    SeasonState current = found.get();
+    if (current.decorating().finalStarted()) {
+      return new FinalResult.Refused("decorate.final-already");
+    }
+    int season = current.season();
+    Instant now = clock.instant();
+    decorating.accept(d -> d.finalStarted(now));
+    String number = Integer.toString(season);
+    Optional<String> left =
+        current
+            .plannedEnd()
+            .map(end -> Duration.between(now, end.toInstant()))
+            .filter(Duration::isPositive)
+            .map(d -> HumanTime.duration(messages(), d));
+    if (left.isPresent()) {
+      announcer.broadcast("decorate.final-broadcast", "season", number, "when", left.get());
+      announcer.discord("decorate.final-discord", "season", number, "when", left.get());
+    } else {
+      announcer.broadcast("decorate.final-broadcast-open", "season", number);
+      announcer.discord("decorate.final-discord-open", "season", number);
+    }
+    for (PlayerRef online : platform.players().online()) {
+      if (cellOf(online.id(), season).isPresent()) {
+        platform.players().sendMessage(online.id(), messages().get("decorate.final-owner"));
+      }
+    }
+    if (!current.decorating().open()) {
+      var _ = open();
+      return new FinalResult.Started(true);
+    }
+    java.util.function.BooleanSupplier stillOpen =
+        () -> state.get().map(st -> st.season() == season && st.decorating().open()).orElse(false);
+    var _ =
+        deal(season, stillOpen)
+            .whenCompleteAsync(
+                (dealt, failure) -> {
+                  if (failure != null) {
+                    LOG.warn("Couldn't deal Season {}'s cells for final decorating", season, failure);
+                  }
+                  if (stillOpen.getAsBoolean()) {
+                    afterAssigning(season);
+                  }
+                },
+                platform.scheduler()::runGlobal);
+    return new FinalResult.Started(false);
+  }
+
+  /**
+   * When final decorating starts by itself (1.8.4): {@code decorating.finalBefore} before the
+   * planned end, with {@code decorating.finalStarts: before-end}; empty with no end planned or once
+   * it has started.
+   */
+  public Optional<Instant> finalAt(SeasonState current) {
+    SeasonsConfig.Decorating settings = config.get().config().decorating();
+    if (settings.finalStarts() != SeasonsConfig.FinalStarts.BEFORE_END
+        || current.decorating().finalStarted()
+        || current.plannedEnd().isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(current.plannedEnd().get().toInstant().minus(settings.finalBefore()));
+  }
+
   /** {@code /season decorate close}: the window closes and every cell locks, now. */
   public boolean close() {
     Optional<SeasonState> current = state.get();
@@ -1747,6 +1863,13 @@ public final class HallService {
       if (!now.isBefore(opens)) {
         LOG.info("The decorating window for Season {} opens", current.season());
         open();
+      }
+    }
+    if (current.phase() instanceof Phase.Active) {
+      Optional<Instant> finalDue = finalAt(current);
+      if (finalDue.isPresent() && !now.isBefore(finalDue.get())) {
+        LOG.info("Final decorating for Season {} starts", current.season());
+        var _ = startFinal();
       }
     }
     for (Map.Entry<PlayerId, Instant> lock : window.lockAt().entrySet()) {
@@ -1917,9 +2040,39 @@ public final class HallService {
         && heldFor != season
         && seasonGalleries(season).stream().anyMatch(this::handsOut)
         && cellOf(player, season).isEmpty()
-        && players.find(player).map(r -> earnsCell(r, season) && late(r, current)).orElse(false)) {
+        && players
+            .find(player)
+            .map(r -> earnsCell(r, season) && late(r, current) && !waitsForFinal(r, current))
+            .orElse(false)) {
       ensureCell(player, season);
     }
+  }
+
+  /**
+   * Whether a player waits for final decorating for a cell (1.8.4): with {@code
+   * decorating.lateCells: final}, one who first played this season after the window first opened,
+   * while the season is played in its Active phase and final decorating hasn't started.
+   */
+  public boolean waitsForFinal(PlayerRecord record, SeasonState current) {
+    int season = current.season();
+    if (config.get().config().decorating().lateCells() != SeasonsConfig.LateCells.FINAL
+        || !(current.phase() instanceof Phase.Active)
+        || current.decorating().finalStarted()) {
+      return false;
+    }
+    Optional<Instant> opened = current.decorating().firstOpenedAt();
+    Optional<Instant> first =
+        Optional.ofNullable(record.seasons().get(season)).map(PlayerRecord.SeasonPlay::firstSeen);
+    return opened.isPresent() && first.isPresent() && first.get().isAfter(opened.get());
+  }
+
+  /** The players who earned a cell and wait for final decorating for it (1.8.4), by name. */
+  public List<PlayerRecord> waitingForFinal(int season) {
+    Optional<SeasonState> current = state.get();
+    if (current.isEmpty() || current.get().season() != season) {
+      return List.of();
+    }
+    return withoutCell(season).stream().filter(r -> waitsForFinal(r, current.get())).toList();
   }
 
   /** Whether a player counts as late for a ranked deal: they first played after it opened. */

@@ -470,6 +470,101 @@ class CellDealTest {
             assertThat(c.owner()).hasValueSatisfying(o -> assertThat(o.name()).isEqualTo("Robin")));
   }
 
+  /** Alex and Sam play, Sam the most; decorating opens and deals them; then Kim first plays. */
+  private PlayerRef kimComesLate() throws IOException {
+    for (String name : List.of("Alex", "Sam")) {
+      PlayerRef player = fake.join(name);
+      fake.sessions.joined(player, false);
+      players.put(name, player);
+    }
+    stat("Alex", 10);
+    stat("Sam", 90);
+    open();
+    assertThat(owner("c3")).contains("Sam");
+    fake.clock.advance(java.time.Duration.ofMinutes(5));
+    PlayerRef kim = fake.join("Kim");
+    fake.sessions.joined(kim, false);
+    players.put("Kim", kim);
+    stat("Kim", 40);
+    settle();
+    return kim;
+  }
+
+  private long broadcastsWith(String text) {
+    return fake.broadcasts.stream().map(TestSource::plain).filter(t -> t.contains(text)).count();
+  }
+
+  @Test
+  void aPlayerWhoFirstPlaysAfterDecoratingOpensWaitsForFinalDecorating() throws IOException {
+    run("/season config set decorating.lateCells final");
+    kimComesLate();
+
+    assertThat(owner("c1")).isEmpty();
+    assertThat(run("/season decorate status"))
+        .anyMatch(l -> l.contains("1 first played after decorating opened") && l.contains("Kim"))
+        .anyMatch(l -> l.contains("Everyone who earned a cell has one."));
+    assertThat(run("/season decorate deal")).anyMatch(l -> l.startsWith("Nobody is waiting"));
+    assertThat(run("/season decorate deal --late --dry-run"))
+        .anyMatch(l -> l.contains("Kim") && l.contains("season-3:c1"));
+    assertThat(owner("c1")).isEmpty();
+
+    assertThat(run("/season decorate final"))
+        .anyMatch(l -> l.startsWith("Final decorating for Season 3 has started"));
+    long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < until && owner("c1").isEmpty()) {
+      settle();
+    }
+    assertThat(owner("c1")).contains("Kim");
+    assertThat(broadcastsWith("Final decorating has started for Season 3!")).isEqualTo(1);
+    assertThat(run("/season decorate final"))
+        .anyMatch(l -> l.contains("has already started this season"));
+  }
+
+  @Test
+  void dealLateDealsTheLatePlayersWithoutStartingFinalDecorating() throws IOException {
+    run("/season config set decorating.lateCells final");
+    kimComesLate();
+
+    run("/season decorate deal --late");
+
+    assertThat(owner("c1")).contains("Kim");
+    assertThat(broadcastsWith("Final decorating")).isZero();
+  }
+
+  @Test
+  void finalDecoratingStartsOnceFinalBeforeThePlannedEnd() throws IOException {
+    run("/season config set decorating.lateCells final");
+    run("/season config set decorating.finalStarts before-end");
+    kimComesLate();
+    java.time.Instant end = fake.clock.instant().plus(java.time.Duration.ofDays(30));
+    run("/season schedule end " + end);
+    assertThat(run("/season decorate status")).anyMatch(l -> l.contains("Final decorating starts"));
+
+    fake.clock.advance(java.time.Duration.ofDays(23).minusHours(1));
+    settle();
+    assertThat(owner("c1")).isEmpty();
+
+    fake.clock.advance(java.time.Duration.ofHours(2));
+    long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < until && owner("c1").isEmpty()) {
+      settle();
+    }
+    assertThat(owner("c1")).contains("Kim");
+    assertThat(broadcastsWith("Final decorating has started: Season 3 ends in")).isEqualTo(1);
+
+    // Moving the end later doesn't start it again.
+    run("/season schedule end " + end.plus(java.time.Duration.ofDays(30)));
+    settle();
+    assertThat(broadcastsWith("Final decorating has started")).isEqualTo(1);
+  }
+
+  @Test
+  void withLateCellsAtLoginALatePlayerIsDealtStraightAway() throws IOException {
+    kimComesLate();
+
+    assertThat(owner("c1")).contains("Kim");
+  }
+
   @Test
   void aChangeACrashCutShortIsPutBackAtTheNextStart() throws IOException {
     fake.setBlock(5, 65, 5, FakePlatform.STONE);

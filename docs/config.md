@@ -77,6 +77,9 @@ The decorating window, when owners arrange their cells.
 | --- | --- | --- |
 | `decorating.opens` | `before-end` | When the decorating window opens by itself: before-end (opensBefore before the planned end), homecoming (the moment Homecoming happens) or manual (only /season decorate open, which always works). One of `before-end`, `homecoming`, `manual`. |
 | `decorating.opensBefore` | `7d` | With opens: before-end, how long before the planned end the window opens. |
+| `decorating.lateCells` | `login` | A player who first plays after the window opened: dealt a cell at their next login (login), or not until final decorating starts (final), so a long season's free play hands out no cells. One of `login`, `final`. |
+| `decorating.finalStarts` | `none` | Final decorating, which deals a cell to everyone still without one, late players too: none, or before-end (finalBefore before the planned end; nothing until an end is planned). One of `none`, `before-end`. |
+| `decorating.finalBefore` | `7d` | With finalStarts: before-end, how long before the planned end final decorating starts. |
 | `decorating.lockAtEnd` | `true` | Owners stop decorating once their cell locks: afterArchive after their archive, or at launch if that is sooner. |
 | `decorating.afterArchive` | `15m` | Time owners get to arrange their cell once archived; then it locks. 0 turns it off. |
 
