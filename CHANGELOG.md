@@ -4,6 +4,13 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-07
+
+### Fixed
+
+- While a season is played, a cell whose owner was offline wasn't drawn or repaired, and the server log warned "Can't read the record for cell …; not reconciled". The in-progress figure now uses the owner's skin from their profile when they are offline.
+- A cell assigned by UUID to someone Seasons has no record of yet showed that UUID as its owner on the dashboard and the Hall map. It now shows the name the server knows them by, as the plaque in game does.
+
 ## [1.8.2] - 2026-12-06
 
 ### Fixed

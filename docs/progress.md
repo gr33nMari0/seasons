@@ -29,6 +29,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.8.0 What's coming | Released as 1.8.0 (#67) | A102, A103; see 1.8.0, below |
 | 1.8.1 Links for ops, dependencies | Released as 1.8.1 (plan in `docs/plans/patch-1.8.1-link-ops.md`) | A104 (`a104-link-ops-anytime`); unit: `LinkWhenTest`; Dependabot #62 to #65 applied with the verification metadata refreshed |
 | 1.8.2 The Hall at Homecoming | Released as 1.8.2 (plan in `docs/plans/patch-1.8.2-hall-at-homecoming.md`; readings in `docs/questions.md` 428 to 435) | A105 to A109 (`a105-bare-cells-at-homecoming`, `a106-in-progress-figure`, `a107-deal-by-hand`, `a108-hof-anywhere-after-homecoming`, `a109-clear-and-undo`); unit: `DefaultLayoutTest`, `CellDealTest`, `HallVisitsTest` |
+| 1.8.3 Hall fixes | Released as 1.8.3: in-progress figures for offline owners; dashboard names for cells assigned by UUID | unit: `CellDealTest` (`anOfflineOwnersCellStillShowsTheirFigureWhileTheSeasonIsPlayed`, `aCellAssignedByUuidToSomeoneSeasonsHasNoRecordOfIsNamedOnTheDashboard`) |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 

@@ -631,6 +631,10 @@ public final class FakePlatform {
 
           @Override
           public Optional<Skin> skin(PlayerId id) {
+            // As Paper's: only an online player's profile is read.
+            if (online.stream().noneMatch(p -> p.id().equals(id))) {
+              throw new IllegalStateException(id + " is offline");
+            }
             return Optional.of(new Skin("textures", Optional.of("signed")));
           }
 

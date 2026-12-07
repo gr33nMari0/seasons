@@ -395,7 +395,12 @@ public final class ApiService {
   private PlayerName name(PlayerId player) {
     return new PlayerName(
         player.uuid(),
-        players.find(player).map(PlayerRecord::lastName).orElse(player.uuid().toString()));
+        players
+            .find(player)
+            .map(PlayerRecord::lastName)
+            // Someone Seasons hasn't recorded, such as a cell assigned by UUID: the server's name.
+            .or(() -> platform.players().knownName(player))
+            .orElse(player.uuid().toString()));
   }
 
   // The API
