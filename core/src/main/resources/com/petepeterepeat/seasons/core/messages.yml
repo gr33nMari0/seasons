@@ -1060,6 +1060,8 @@ hof:
     cancelled: "<gray>Dropped the shrink.</gray>"
   area:
     too-big: "<red>An area is at most <max> blocks a side.</red>"
+    from-selection: "<gray>Using your selection. To use a single block, type here or x y z.</gray>"
+    here-has-selection: "<gray>Here is the block you stand in. You have a selection: <white><command></white> uses it.</gray>"
   show:
     "on": "<green>Showing the Hall's outlines.</green> <gray>/hof show off hides them.</gray>"
     "off": "<green>Hiding the Hall's outlines.</green>"

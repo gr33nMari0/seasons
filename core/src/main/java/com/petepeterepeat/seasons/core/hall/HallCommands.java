@@ -131,12 +131,14 @@ public final class HallCommands {
                         .executes(this::hallSpawn)
                         .then(
                             CommandNode.argument("at", ArgumentType.greedy())
+                                .suggests((s, t) -> blockOrBox(t))
                                 .executes(this::hallSpawn)))
                 .then(
                     CommandNode.literal("exit")
                         .executes(this::hallExit)
                         .then(
                             CommandNode.argument("at", ArgumentType.greedy())
+                                .suggests((s, t) -> blockOrBox(t))
                                 .executes(this::hallExit)))
                 .then(CommandNode.literal("check").executes(this::hallCheck)))
         .then(
@@ -208,6 +210,7 @@ public final class HallCommands {
                                 .executes(this::galleryEntry)
                                 .then(
                                     CommandNode.argument("at", ArgumentType.greedy())
+                                        .suggests((s, t) -> blockOrBox(t))
                                         .executes(this::galleryEntry))))
                 .then(
                     CommandNode.literal("exit")
@@ -216,6 +219,7 @@ public final class HallCommands {
                                 .executes(this::galleryExit)
                                 .then(
                                     CommandNode.argument("at", ArgumentType.greedy())
+                                        .suggests((s, t) -> blockOrBox(t))
                                         .executes(this::galleryExit))))
                 .then(
                     CommandNode.literal("launch")
@@ -524,6 +528,8 @@ public final class HallCommands {
           messages().get("hof.gallery.entry-none", "gallery", found.get().id()));
       return;
     }
+    typed = orSelection(source, typed);
+    pointAtSelection(source, typed, "/hof gallery entry " + found.get().id());
     Optional<Spot> spot;
     if (typed.isPresent()
         && (Splitter.split(typed.get()).length >= 6
@@ -558,7 +564,8 @@ public final class HallCommands {
     if (edits.held(source, found.get())) {
       return;
     }
-    Optional<String> typed = arguments.optionalString("at");
+    Optional<String> typed = orSelection(source, arguments.optionalString("at"));
+    pointAtSelection(source, typed, "/hof gallery exit " + found.get().id());
     if (typed.isPresent()
         && (Splitter.split(typed.get()).length >= 6
             || typed.get().trim().equals(Positions.SELECTION))) {
@@ -877,6 +884,40 @@ public final class HallCommands {
     return source.player().map(p -> platform.players().position(p));
   }
 
+  /** Tab completion for a block or a box (1.8.4): a position, here, or the selection. */
+  private static List<String> blockOrBox(String typed) {
+    int done =
+        com.petepeterepeat.seasons.core.command.Words.of(typed).size()
+            - (typed.endsWith(" ") || typed.isEmpty() ? 0 : 1);
+    return done == 0
+        ? List.of("~", "~ ~ ~", Positions.HERE, Positions.SELECTION)
+        : List.of("~", "~ ~ ~");
+  }
+
+  /**
+   * What a command that takes a block or a box was given (1.8.4): with nothing typed and a complete
+   * wand selection, the selection; otherwise what was typed.
+   */
+  private Optional<String> orSelection(CommandSource source, Optional<String> typed) {
+    if (typed.map(String::isBlank).orElse(true)
+        && source.player().flatMap(wand::selection).isPresent()) {
+      source.reply(messages().get("hof.area.from-selection"));
+      return Optional.of(Positions.SELECTION);
+    }
+    return typed;
+  }
+
+  /**
+   * After {@code here}, which is always where the sender stands: if they have a selection, how to
+   * use it instead, so a stale selection never decides by itself.
+   */
+  private void pointAtSelection(CommandSource source, Optional<String> typed, String command) {
+    if (typed.map(t -> t.trim().startsWith(Positions.HERE)).orElse(false)
+        && source.player().flatMap(wand::selection).isPresent()) {
+      source.reply(messages().get("hof.area.here-has-selection", "command", command + " sel"));
+    }
+  }
+
   void hallSpawn(CommandSource source, Arguments arguments) {
     if (hallLeftOut(source)) {
       return;
@@ -886,10 +927,12 @@ public final class HallCommands {
       source.reply(messages().get("hof.hall.no-hub"));
       return;
     }
-    Optional<Spot> spot = spot(source, arguments.optionalString("at"), layout.dimension());
+    Optional<String> typed = orSelection(source, arguments.optionalString("at"));
+    Optional<Spot> spot = spot(source, typed, layout.dimension());
     if (spot.isEmpty()) {
       return;
     }
+    pointAtSelection(source, typed, "/hof hall spawn");
     Position at = spot.get().point();
     if (!layout.inHub(at)
         || spot.get().area().map(a -> !layout.hub().orElseThrow().contains(a)).orElse(false)) {
@@ -937,7 +980,8 @@ public final class HallCommands {
       saved(source, hall.saveHall(layout.withoutExits()), messages().get("hof.hall.no-exits"));
       return;
     }
-    Optional<String> typed = arguments.optionalString("at");
+    Optional<String> typed = orSelection(source, arguments.optionalString("at"));
+    pointAtSelection(source, typed, "/hof hall exit");
     if ((typed.isPresent() && Splitter.split(typed.get()).length >= 6)
         || typed.map(t -> t.trim().equals(Positions.SELECTION)).orElse(false)) {
       Optional<Spot> spot = spot(source, typed, layout.dimension());
