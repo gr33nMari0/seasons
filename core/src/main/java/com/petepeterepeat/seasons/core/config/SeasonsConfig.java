@@ -178,7 +178,8 @@ public record SeasonsConfig(
       @Comment(
               "Final decorating, which deals a cell to everyone still without one, late players too: none, or before-end (finalBefore before the planned end; nothing until an end is planned).")
           FinalStarts finalStarts,
-      @Comment("With finalStarts: before-end, how long before the planned end final decorating starts.")
+      @Comment(
+              "With finalStarts: before-end, how long before the planned end final decorating starts.")
           Duration finalBefore,
       @Comment(
               "Owners stop decorating once their cell locks: afterArchive after their archive, or at launch if that is sooner.")

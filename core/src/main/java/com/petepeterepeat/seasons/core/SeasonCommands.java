@@ -326,7 +326,7 @@ final class SeasonCommands {
     } else {
       SeasonState current = state.get();
       source.reply(messages.get("status.season", "season", Integer.toString(current.season())));
-      source.reply(messages.get("status.phase", "phase", phase(messages, current.phase())));
+      source.reply(messages.get("status.phase", "phase", phase(messages, current)));
       plannedEnd(source, "status", current);
       if (current.phase() instanceof Phase.Countdown countdown) {
         Duration left = Duration.between(clock.instant(), countdown.endsAt());
@@ -414,7 +414,7 @@ final class SeasonCommands {
     }
     SeasonState current = state.get();
     source.reply(messages.get("info.season", "season", Integer.toString(current.season())));
-    source.reply(messages.get("info.phase", "phase", phase(messages, current.phase())));
+    source.reply(messages.get("info.phase", "phase", phase(messages, current)));
     plannedEnd(source, "info", current);
     if (source.player().isPresent()) {
       Optional<HallService.CellRef> cell =
@@ -1943,6 +1943,22 @@ final class SeasonCommands {
   private void refuse(CommandSource source, Transition.Refused refused) {
     String next = seasons.state().map(s -> Integer.toString(s.season() + 1)).orElse("?");
     source.reply(messages().get(refused.messageKey(), "season", season(), "next", next));
+  }
+
+  /**
+   * The phase as {@code /season status} and {@code /season info} say it, with free play or final
+   * decorating after the Open stage (1.8.4).
+   */
+  private String phase(Messages messages, SeasonState current) {
+    String said = phase(messages, current.phase());
+    if (config.get().config().decorating().lateCells() == SeasonsConfig.LateCells.FINAL
+        && current.phase() instanceof Phase.Active active
+        && active.stage() == Stage.OPEN) {
+      return said
+          + messages.text(
+              current.decorating().finalStarted() ? "phase.final-decorating" : "phase.free-play");
+    }
+    return said;
   }
 
   static String phase(Messages messages, Phase phase) {

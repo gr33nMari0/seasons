@@ -60,7 +60,9 @@ export function season (app) {
     if (data.phase === 'countdown' && data.countdownEndsAt) {
       lines.push(el('p', { class: 'phase ending' }, counter('phase.countdown', data.countdownEndsAt)))
     } else if (data.phase === 'active') {
-      lines.push(el('p', { class: 'phase' }, app.t(`stage.${data.stage ?? 'open'}`)))
+      // Free play and final decorating name the Open stage on a server that waits for it (1.8.4).
+      const stage = data.stage === 'open' && data.decorating ? data.decorating.stage : (data.stage ?? 'open')
+      lines.push(el('p', { class: 'phase' }, app.t(`stage.${stage}`)))
       if (data.plannedEnd) lines.push(el('p', {}, counter('season.ends', data.plannedEnd)))
     } else {
       lines.push(el('p', { class: 'phase' }, app.t(`phase.${data.phase}`)))
@@ -78,6 +80,8 @@ export function season (app) {
     if (decorating && (decorating.when === 'open' || decorating.when === 'homecoming' || timed(decorating))) {
       lines.push(el('p', { class: 'quiet' }, timed(decorating) ? counter(null, decorating) : say(app, decorating)))
     }
+    const last = (data.upcoming ?? []).find((m) => m.kind === 'final')
+    if (last) lines.push(el('p', { class: 'quiet' }, timed(last) ? counter(null, last) : say(app, last)))
     if (data.launchedAt) lines.push(el('p', { class: 'quiet' }, app.t('season.launched', { date: date(data.launchedAt) })))
     replace(body, el('p', { class: 'big' }, app.t('season.number', { season: data.season })), lines)
     tick()

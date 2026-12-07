@@ -178,7 +178,8 @@ public final class ApiService {
                 s,
                 zonesOnServer.get(),
                 config.get().season(s.season()).map(SeasonFile::homecoming),
-                upcomingOnServer.get()));
+                upcomingOnServer.get(),
+                Optional.of(config.get().config().decorating())));
     Map<String, String> names = new HashMap<>();
     for (Zones.InForce zone : zonesOnServer.get()) {
       names.put(zone.zone().id(), zone.zone().displayName());

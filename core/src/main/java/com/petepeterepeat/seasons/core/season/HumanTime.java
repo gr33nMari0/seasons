@@ -16,7 +16,15 @@ public final class HumanTime {
   private static final DateTimeFormatter UTC =
       DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm 'UTC'", Locale.ROOT);
 
+  private static final DateTimeFormatter DAY =
+      DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT);
+
   private HumanTime() {}
+
+  /** A day, such as "2026-11-23" (1.8.4). */
+  public static String day(ZonedDateTime time) {
+    return DAY.format(time);
+  }
 
   /** A duration in its largest whole unit, such as "7 days", "1 hour" or "90 minutes". */
   public static String duration(Messages messages, Duration duration) {

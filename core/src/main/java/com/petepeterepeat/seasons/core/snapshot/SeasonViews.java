@@ -3,6 +3,7 @@ package com.petepeterepeat.seasons.core.snapshot;
 
 import com.petepeterepeat.seasons.api.SeasonView;
 import com.petepeterepeat.seasons.api.UpcomingView;
+import com.petepeterepeat.seasons.core.config.SeasonsConfig;
 import com.petepeterepeat.seasons.core.season.Phase;
 import com.petepeterepeat.seasons.core.season.SeasonState;
 import com.petepeterepeat.seasons.core.season.Stage;
@@ -45,6 +46,19 @@ public final class SeasonViews {
       List<Zones.InForce> zones,
       Optional<UnlockCondition> homecoming,
       List<Upcoming.Moment> upcoming) {
+    return of(state, zones, homecoming, upcoming, Optional.empty());
+  }
+
+  /**
+   * {@link #of(SeasonState, List, Optional, List)}, with free play and final decorating (1.8.4)
+   * when {@code decorating} says late players wait for final decorating.
+   */
+  public static SeasonView of(
+      SeasonState state,
+      List<Zones.InForce> zones,
+      Optional<UnlockCondition> homecoming,
+      List<Upcoming.Moment> upcoming,
+      Optional<SeasonsConfig.Decorating> decorating) {
     Phase phase = state.phase();
     Map<String, Upcoming.Moment> opens = new HashMap<>();
     for (Upcoming.Moment m : upcoming) {
@@ -80,7 +94,29 @@ public final class SeasonViews {
                     Optional.ofNullable(opens.get(z.zone().region())).map(SeasonViews::view)))
             .toList(),
         planned,
-        upcoming.stream().map(SeasonViews::view).toList());
+        upcoming.stream().map(SeasonViews::view).toList(),
+        decorating.flatMap(d -> decorating(state, d, upcoming)));
+  }
+
+  /** Free play or final decorating (1.8.4), on a server whose late players wait for it. */
+  static Optional<SeasonView.DecoratingView> decorating(
+      SeasonState state, SeasonsConfig.Decorating settings, List<Upcoming.Moment> upcoming) {
+    if (settings.lateCells() != SeasonsConfig.LateCells.FINAL) {
+      return Optional.empty();
+    }
+    if (state.decorating().finalStarted()
+        && (state.phase() instanceof Phase.Active || state.phase() instanceof Phase.Countdown)) {
+      return Optional.of(new SeasonView.DecoratingView("final", state.decorating().finalAt()));
+    }
+    if (state.phase() instanceof Phase.Active active && active.stage() == Stage.OPEN) {
+      Optional<Instant> at =
+          upcoming.stream()
+              .filter(m -> m.kind() == Upcoming.Kind.FINAL && m.timed())
+              .findFirst()
+              .flatMap(Upcoming.Moment::at);
+      return Optional.of(new SeasonView.DecoratingView("free-play", at));
+    }
+    return Optional.empty();
   }
 
   /** A moment coming, as Seasons API shows it. */

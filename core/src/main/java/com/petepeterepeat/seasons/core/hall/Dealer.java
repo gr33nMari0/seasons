@@ -385,8 +385,8 @@ public final class Dealer {
       boolean finalStarted) {}
 
   /**
-   * {@code /season decorate final [--dry-run]} (1.8.4): final decorating starts now, as it starts by
-   * itself. The dry run lists who it would deal which cell.
+   * {@code /season decorate final [--dry-run]} (1.8.4): final decorating starts now, as it starts
+   * by itself. The dry run lists who it would deal which cell.
    */
   public CompletableFuture<Outcome> startFinal(String actor, boolean dryRun) {
     Optional<SeasonState> state = hall.seasonState();

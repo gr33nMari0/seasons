@@ -1694,7 +1694,8 @@ public final class HallService {
             .whenCompleteAsync(
                 (dealt, failure) -> {
                   if (failure != null) {
-                    LOG.warn("Couldn't deal Season {}'s cells for final decorating", season, failure);
+                    LOG.warn(
+                        "Couldn't deal Season {}'s cells for final decorating", season, failure);
                   }
                   if (stillOpen.getAsBoolean()) {
                     afterAssigning(season);
@@ -2064,6 +2065,17 @@ public final class HallService {
     Optional<Instant> first =
         Optional.ofNullable(record.seasons().get(season)).map(PlayerRecord.SeasonPlay::firstSeen);
     return opened.isPresent() && first.isPresent() && first.get().isAfter(opened.get());
+  }
+
+  /**
+   * Whether the season is in free play (1.8.4): with {@code decorating.lateCells: final}, the Open
+   * stage until final decorating starts.
+   */
+  public boolean freePlay(SeasonState current) {
+    return config.get().config().decorating().lateCells() == SeasonsConfig.LateCells.FINAL
+        && current.phase() instanceof Phase.Active active
+        && active.stage() == com.petepeterepeat.seasons.core.season.Stage.OPEN
+        && !current.decorating().finalStarted();
   }
 
   /** The players who earned a cell and wait for final decorating for it (1.8.4), by name. */
