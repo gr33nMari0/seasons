@@ -1053,6 +1053,8 @@ public final class Seasons implements SeasonsApi {
             config,
             loader,
             edits,
+            writer,
+            seasons::reloaded,
             seasons::state,
             seasonBackups,
             SeasonService.ADMIN_PERMISSION);

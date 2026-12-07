@@ -39,15 +39,23 @@ public final class Versions {
   private final ConfigHolder config;
   private final ConfigLoader loader;
   private final com.petepeterepeat.seasons.core.config.ConfigEdits edits;
+  private final com.petepeterepeat.seasons.core.store.SerialWriter writer;
+  private final java.util.function.Consumer<com.petepeterepeat.seasons.core.config.ConfigSnapshot>
+      reloaded;
   private final Supplier<Optional<SeasonState>> season;
   private final Path backups;
   private final String permission;
 
+  /**
+   * @param reloaded told of a snapshot swapped in after a version found by itself is recorded
+   */
   public Versions(
       Platform platform,
       ConfigHolder config,
       ConfigLoader loader,
       com.petepeterepeat.seasons.core.config.ConfigEdits edits,
+      com.petepeterepeat.seasons.core.store.SerialWriter writer,
+      java.util.function.Consumer<com.petepeterepeat.seasons.core.config.ConfigSnapshot> reloaded,
       Supplier<Optional<SeasonState>> season,
       Path backups,
       String permission) {
@@ -55,6 +63,8 @@ public final class Versions {
     this.config = config;
     this.loader = loader;
     this.edits = edits;
+    this.writer = writer;
+    this.reloaded = reloaded;
     this.season = season;
     this.backups = backups;
     this.permission = permission;
@@ -110,22 +120,35 @@ public final class Versions {
       SeasonFile.Game game,
       Optional<com.petepeterepeat.seasons.core.command.CommandSource> by) {
     Path file = loader.seasonFile(number);
+    if (by.isEmpty()) {
+      // Found by itself: written and every file loaded again in one turn of the writer, so nothing
+      // older than an edit made meanwhile is swapped in. Not a config change anyone made.
+      var _ =
+          writer
+              .submit(() -> {
+                SeasonFiles.writeGame(file, backups, number, game);
+                return loader.load();
+              })
+              .whenComplete((result, failure) ->
+                  platform
+                      .scheduler()
+                      .runGlobal(() -> {
+                        if (failure != null || result == null || result.snapshot().isEmpty()) {
+                          LOG.error(
+                              "Can't record season {}'s game versions: {}",
+                              number,
+                              failure == null ? "the files don't load" : failure.getMessage());
+                          return;
+                        }
+                        config.set(result.snapshot().get());
+                        reloaded.accept(result.snapshot().get());
+                      }));
+      return;
+    }
     SeasonFile.Game before =
         config.get().season(number).map(SeasonFile::game).orElse(SeasonFile.Game.NONE);
-    com.petepeterepeat.seasons.core.command.CommandSource logged =
-        new com.petepeterepeat.seasons.core.command.CommandSource() {
-          @Override
-          public Optional<com.petepeterepeat.seasons.core.port.PlayerId> player() {
-            return Optional.empty();
-          }
-
-          @Override
-          public void reply(com.petepeterepeat.seasons.core.message.Message message) {
-            LOG.warn("{}", Messages.plain(message));
-          }
-        };
     edits.edit(
-        by.orElse(logged),
+        by.get(),
         new com.petepeterepeat.seasons.core.config.ConfigEdits.Change(
             "seasons/" + number + ".yml game",
             before.describe()
