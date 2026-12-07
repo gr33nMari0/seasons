@@ -73,6 +73,23 @@ class SeasonStoreTest {
   }
 
   @Test
+  void finalDecoratingAndTheWindowsFirstOpeningRoundTrip() throws IOException {
+    Decorating window =
+        Decorating.NONE
+            .opened(NOW)
+            .closed()
+            .opened(NOW.plusSeconds(60))
+            .finalStarted(NOW.plusSeconds(120));
+    SeasonState state = SeasonState.start(2, Stage.OPEN, Optional.empty()).withDecorating(window);
+    store().save(state).join();
+
+    assertThat(store().load()).contains(state);
+    // Opening again keeps when it first opened; final decorating starts once.
+    assertThat(window.firstOpenedAt()).contains(NOW);
+    assertThat(window.finalStarted(NOW.plusSeconds(500)).finalAt()).contains(NOW.plusSeconds(120));
+  }
+
+  @Test
   void seasonFirstsRoundTripAndOutliveTheirSeason() throws IOException {
     PlayerId alex = new PlayerId(UUID.randomUUID());
     SeasonFirst first =

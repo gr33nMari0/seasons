@@ -4,6 +4,23 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.8.4] - 2026-12-07
+
+### Added
+
+- Long seasons with free play and final decorating. With `decorating.lateCells: final`, a player who first plays after decorating opened waits for a cell until **final decorating**, while everyone who played before keeps their cell open as a work in progress. With `decorating.finalStarts: before-end`, final decorating starts `decorating.finalBefore` (7 days) before the planned end: it's announced in chat and on Discord, everyone still without a cell is dealt one by rank, and owners are reminded that what they leave in their cell's containers stays on display. It starts once, and at once if the planned end is closer. The defaults (`login`, `none`) keep the old behaviour.
+- `/season decorate final [--dry-run]` starts final decorating now, and `/season decorate deal --late` deals the waiting players without starting it. `/season decorate status` lists who is waiting and when final decorating starts.
+- Free play: after Homecoming on such a server, `/season info`, `/season status` and the dashboard name the season "free play", and a player's first join welcomes them to it. What's coming, in game and on the dashboard, counts down to final decorating. `GET /api/v1/season` gains `decorating.stage` and `decorating.finalAt`, and Seasons API's `SeasonView` gains `decorating()`.
+- The dragon egg is named for its season, "Season 3 Dragon Egg", with "Slain by" its slayer under it. `/season egg give <season> [player]` gives a new one to a season's recorded slayer, or to another player, for example to replace one that went into the museum.
+
+### Changed
+
+- A season's egg plinth in the museum shows its copy of the egg from the moment the dragon falls, not only once the season has ended. The season's awards join it at the end.
+
+### Fixed
+
+- Bare `/hof hall exit`, `/hof hall spawn`, `/hof gallery entry <gallery>` and `/hof gallery exit <gallery>` took the block you looked at even when you had a wand selection. They now take the selection, so an exit can be an opening such as a hole in the hub's roof. `here` still means the block you stand in, and says how to use the selection instead.
+
 ## [1.8.3] - 2026-12-07
 
 ### Fixed

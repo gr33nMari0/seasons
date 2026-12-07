@@ -1285,6 +1285,12 @@ public final class FakePlatform {
           public NeutralItem eggItem() {
             return FakeItems.item("minecraft:dragon_egg", 1);
           }
+
+          @Override
+          public NeutralItem eggItem(Message name, Message lore) {
+            return FakeItems.named(
+                "minecraft:dragon_egg", TestSource.plain(name), TestSource.plain(lore));
+          }
         };
     Statistics statistics =
         new Statistics() {

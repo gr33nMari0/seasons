@@ -330,6 +330,12 @@ dashboard:
       before-end: "Decorating opens <after> before the season's end, once one is planned"
       open: "Decorating is open: find your cell with /hof"
       manual: "Decorating opens when an admin opens it"
+    final:
+      at: "Final decorating starts in <time>"
+      countdown: "Final decorating starts in <time>"
+      on: "Final decorating starts <date>"
+      before-end: "Final decorating starts <after> before the season's end, once one is planned"
+      manual: "Final decorating starts when an admin starts it"
   season:
     title: "Season clock"
     number: "Season <season>"
@@ -341,6 +347,8 @@ dashboard:
   stage:
     frontier: "Frontier: the old world is locked"
     open: "Open: the whole world is open"
+    free-play: "Free play: the whole world is open"
+    final: "Final decorating: everyone who played has a cell"
   phase:
     countdown: "Ending in <time>"
     archiving: "Archiving"

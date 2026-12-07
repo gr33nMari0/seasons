@@ -32,6 +32,26 @@ With [Homecoming after the dragon](/docs/owners/homecoming/#homecoming-after-the
 
 When the window opens, everyone online hears it in chat and on Discord, and each owner is told their cell. Players who log in later are told when they join. `/season info` shows when it opens, or that it's open.
 
+## Long seasons: free play and final decorating
+
+A season can run on casually for months after Homecoming. With these settings, decorating opens at Homecoming and stays open until the end, so everyone who played up to then keeps their cell as a work in progress. Players who join later wait for **final decorating**, a week before the end, when everyone still without a cell is dealt one.
+
+```yaml
+decorating:
+  opens: homecoming
+  lateCells: final           # login (default): dealt at their next login
+  finalStarts: before-end    # none (default): no final decorating
+  finalBefore: 7d
+```
+
+- **Free play.** After Homecoming, `/season info`, `/season status` and the dashboard call the season "free play". A player who first joins during free play is welcomed: "Welcome to Season 3 free play! … You'll get a cell in the Hall of Fame for final decorating, 7 days before the season ends." Owners are reminded of their cell each time they join.
+- **Who waits.** A player waits if their first play this season came after decorating opened. Anyone who played before then, and was left without a cell because none was free, is dealt one by the next deal, as usual.
+- **Final decorating** starts `finalBefore` before the planned end, once you plan one with `/season schedule end`. Until then nothing is scheduled, and the dashboard says it comes 7 days before the end. When it starts, everyone hears it in chat and on Discord, everyone still without a cell is dealt one by rank, and owners are reminded that what they leave in their cell's chests stays there on display for good. It starts once: moving the end later doesn't start it again. If the end you plan is closer than `finalBefore`, it starts at once.
+- **By hand.** `/season decorate final` starts it now. `/season decorate deal --late` deals the waiting players without starting it, and `/season decorate undeal` takes that deal back. `/season decorate status` lists who is waiting and when final decorating starts.
+- With `lateCells: final` and `finalStarts: none`, late players get a cell when they are archived at the end, or when you deal them.
+
+Cells go out by rank when they are dealt, so the season's early players keep the cells nearest the hub, and players dealt in final decorating get the cells left.
+
 ## Who gets which cell
 
 `cells.assignment` decides, when the window opens:
@@ -45,7 +65,7 @@ When the window opens, everyone online hears it in chat and on Discord, and each
 | `manual` | Admins assign every cell with `/hof cell assign <cell> <player>`. |
 
 - Any play time earns a cell (`cells.minPlaytime`, default 0).
-- Anyone who first plays while the window is open gets a free cell at their next login: in a `ranked` gallery, the free one nearest the hub. In a `ranked` gallery, someone who was already waiting when the window opened (because no cell was free then) gets one with the next deal, by rank, rather than as they come by.
+- Anyone who first plays while the window is open gets a free cell at their next login (unless they [wait for final decorating](#long-seasons-free-play-and-final-decorating)): in a `ranked` gallery, the free one nearest the hub. In a `ranked` gallery, someone who was already waiting when the window opened (because no cell was free then) gets one with the next deal, by rank, rather than as they come by.
 - `/hof cell assign` before the window opens keeps those cells out of the draw.
 - Two players swap cells by agreement: both run `/hof swap <player>` within 60 seconds.
 - With no free cell left, a player is archived without displays and admins are alerted.
@@ -119,7 +139,8 @@ cells:
 
 | Command | Does |
 | --- | --- |
-| `/season decorate deal` | Deal a cell now to everyone who earned one and has none, laying cells out first, exactly as the window's opening does |
+| `/season decorate deal` | Deal a cell now to everyone who earned one and has none, laying cells out first, exactly as the window's opening does; `--late` deals the players waiting for final decorating too |
+| `/season decorate final` | Start [final decorating](#long-seasons-free-play-and-final-decorating) now |
 | `/season decorate undeal` | Take back the last deal's cells that nobody has touched since; `--all` for every cell Seasons dealt |
 | `/season decorate redeal` | Take back every untouched cell, then deal them all again in order, such as after adding cells nearer the hub |
 | `/hof cell assign <cell> <player>` | Give one cell to one player |

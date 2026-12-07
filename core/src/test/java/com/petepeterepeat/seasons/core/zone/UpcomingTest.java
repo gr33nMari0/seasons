@@ -44,7 +44,14 @@ class UpcomingTest {
     SeasonsConfig c = ConfigLoader.defaults().config();
     SeasonsConfig.Decorating d = c.decorating();
     SeasonsConfig.Decorating next =
-        new SeasonsConfig.Decorating(opens, d.opensBefore(), d.lockAtEnd(), d.afterArchive());
+        new SeasonsConfig.Decorating(
+            opens,
+            d.opensBefore(),
+            d.lateCells(),
+            d.finalStarts(),
+            d.finalBefore(),
+            d.lockAtEnd(),
+            d.afterArchive());
     try {
       var components = SeasonsConfig.class.getRecordComponents();
       Object[] values = new Object[components.length];

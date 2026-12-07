@@ -185,6 +185,9 @@ public final class Dealer {
     /** Refused, with a {@code messages.yml} key under {@code decorate.}. */
     record Refused(String key) implements Outcome {}
 
+    /** Done, said with a {@code messages.yml} key under {@code decorate.} (1.8.4). */
+    record Said(String key) implements Outcome {}
+
     /** Who got (or, for a dry run, would get) which cell. */
     record Dealt(List<Map.Entry<PlayerId, HallService.CellRef>> cells, boolean dryRun)
         implements Outcome {}
@@ -218,6 +221,14 @@ public final class Dealer {
 
   /** {@code /season decorate deal [--dry-run]}. */
   public CompletableFuture<Outcome> deal(String actor, boolean dryRun) {
+    return deal(actor, dryRun, false);
+  }
+
+  /**
+   * {@code /season decorate deal [--late] [--dry-run]}: with {@code late}, the players who wait for
+   * final decorating are dealt too, without starting it (1.8.4).
+   */
+  public CompletableFuture<Outcome> deal(String actor, boolean dryRun, boolean late) {
     Optional<SeasonState> state = hall.seasonState();
     Optional<String> refused = refusal(state);
     if (refused.isPresent()) {
@@ -229,7 +240,8 @@ public final class Dealer {
       return hall.rankFor(season)
           .exceptionally(failure -> List.of())
           .thenApplyAsync(
-              rank -> (Outcome) new Outcome.Dealt(hall.preview(season, rank, withLayout), true),
+              rank ->
+                  (Outcome) new Outcome.Dealt(hall.preview(season, rank, withLayout, late), true),
               serverThread);
     }
     return hall.deal(
@@ -237,7 +249,8 @@ public final class Dealer {
             () ->
                 hall.seasonState()
                     .map(s -> s.season() == season && s.decorating().open())
-                    .orElse(false))
+                    .orElse(false),
+            late)
         .thenApplyAsync(
             cells -> {
               List<Map.Entry<PlayerId, HallService.CellRef>> out = new ArrayList<>();
@@ -245,7 +258,12 @@ public final class Dealer {
                 ref.cell().owner(season).ifPresent(owner -> out.add(Map.entry(owner, ref)));
               }
               save();
-              audit.record(actor, "decorate-deal", "season " + season, "ok", out.size() + " cells");
+              audit.record(
+                  actor,
+                  late ? "decorate-deal-late" : "decorate-deal",
+                  "season " + season,
+                  "ok",
+                  out.size() + " cells");
               return (Outcome) new Outcome.Dealt(out, false);
             },
             serverThread);
@@ -361,7 +379,42 @@ public final class Dealer {
       int tooSmall,
       int dealtByItself,
       List<String> waiting,
-      int galleries) {}
+      int galleries,
+      List<String> late,
+      Optional<java.time.Instant> finalAt,
+      boolean finalStarted) {}
+
+  /**
+   * {@code /season decorate final [--dry-run]} (1.8.4): final decorating starts now, as it starts
+   * by itself. The dry run lists who it would deal which cell.
+   */
+  public CompletableFuture<Outcome> startFinal(String actor, boolean dryRun) {
+    Optional<SeasonState> state = hall.seasonState();
+    if (state.isEmpty()
+        || !(state.get().phase() instanceof com.petepeterepeat.seasons.core.season.Phase.Active)) {
+      return CompletableFuture.completedFuture(new Outcome.Refused("final-refused"));
+    }
+    if (state.get().decorating().finalStarted()) {
+      return CompletableFuture.completedFuture(new Outcome.Refused("final-already"));
+    }
+    int season = state.get().season();
+    if (dryRun) {
+      boolean withLayout = layouts.map(CellLayouts::enabled).orElse(false);
+      return hall.rankFor(season)
+          .exceptionally(failure -> List.of())
+          .thenApplyAsync(
+              rank ->
+                  (Outcome) new Outcome.Dealt(hall.preview(season, rank, withLayout, true), true),
+              serverThread);
+    }
+    HallService.FinalResult result = hall.startFinal();
+    if (result instanceof HallService.FinalResult.Refused refused) {
+      return CompletableFuture.completedFuture(
+          new Outcome.Refused(refused.messageKey().substring("decorate.".length())));
+    }
+    audit.record(actor, "decorate-final", "season " + season, "ok", "started");
+    return CompletableFuture.completedFuture(new Outcome.Said("final-started"));
+  }
 
   /** The season's decorating and cells, for {@code /season decorate status}. */
   public Optional<Status> status() {
@@ -400,7 +453,12 @@ public final class Dealer {
         }
       }
     }
-    List<String> waiting = hall.withoutCell(season).stream().map(PlayerRecord::lastName).toList();
+    List<PlayerRecord> late = hall.waitingForFinal(season);
+    List<String> waiting =
+        hall.withoutCell(season).stream()
+            .filter(r -> !late.contains(r))
+            .map(PlayerRecord::lastName)
+            .toList();
     int byItself = (int) dealt.values().stream().filter(d -> d.season() == season).count();
     return Optional.of(
         new Status(
@@ -417,7 +475,10 @@ public final class Dealer {
             tooSmall,
             byItself,
             waiting,
-            galleries.size()));
+            galleries.size(),
+            hall.waitingForFinal(season).stream().map(PlayerRecord::lastName).toList(),
+            hall.finalAt(state.get()),
+            state.get().decorating().finalStarted()));
   }
 
   /**

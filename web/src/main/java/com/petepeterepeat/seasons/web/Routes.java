@@ -565,6 +565,14 @@ final class Routes {
         }
       }
       o.add("upcoming", coming);
+      // Free play and final decorating (1.8.4).
+      s.decorating()
+          .ifPresent(d -> {
+            JsonObject decorating = new JsonObject();
+            decorating.addProperty("stage", d.stage());
+            d.finalAt().ifPresent(v -> decorating.addProperty("finalAt", v.toString()));
+            o.add("decorating", decorating);
+          });
     }
     o.addProperty("now", clock.instant().toString());
     return Reply.ok(o);

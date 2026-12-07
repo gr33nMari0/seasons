@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // @isolated the End's dragon fight, which the reset can't put back
-// A39. At season end, the museum's egg plinth for that season shows a display egg with the slayer's
-// name. Also: the dry run warns while the season has no egg plinth; a season without a slayer
+// A39. From the kill (1.8.4), the museum's egg plinth for that season shows a display egg with the
+// slayer's name, and the slayer's own egg is named "Season 3 Dragon Egg", "Slain by Pat";
+// /season egg give hands them another. Also: the dry run warns while the season has no egg plinth; a season without a slayer
 // shows no egg on its plinth, only its plaque with the season's award winners (questions 201); the
 // display is a copy tagged as archived, never a real egg;
 // reconciliation leaves it alone and draws it again when it is gone.
@@ -31,7 +32,17 @@ export default {
     const egg = ctx.waitForMessages(pat, /^The dragon egg is yours\.$/, EGG_WAIT, 'the egg')
     await hurt(ctx, admin, 'Pat', 1000, 'melee')
     await egg
-    assert(await shownItem(ctx, admin, PLINTHS.eggS3) === null, 'the plinth is empty while the season runs')
+    const held = await ctx.command(admin, '/data get entity Pat Inventory', /^Pat has the following entity data: /)
+    assert(/Season 3 Dragon Egg/.test(held) && /Slain by Pat/.test(held), `Pat's egg is named for the season and slayer: ${held}`)
+    await ctx.eventually(async () => assert(await shownItem(ctx, admin, PLINTHS.eggS3) === 'minecraft:dragon_egg', 'the plinth shows a copy from the kill'), 10 * SECOND)
+    assert(/Season 3 · slain by Pat/.test(await plaqueText(ctx, admin, PLINTHS.eggS3)), 'the plaque names the slayer from the kill')
+
+    // Given again by command: another named egg for Pat.
+    await ctx.command(admin, '/season egg give 3', /^Gave Pat a Season 3 dragon egg \(slain by Pat\)\.$/, 20 * SECOND)
+    await ctx.eventually(async () => {
+      const again = await ctx.command(admin, '/data get entity Pat Inventory', /^Pat has the following entity data: /)
+      assert((again.match(/Season 3 Dragon Egg/g) ?? []).length >= 1 && /count: 2/.test(again), `Pat holds two eggs: ${again}`)
+    })
 
     // The season ends: the Season 3 plinth shows the egg and who slew the dragon.
     await ctx.command(admin, '/season end --now', /^Ending Season 3 now/)

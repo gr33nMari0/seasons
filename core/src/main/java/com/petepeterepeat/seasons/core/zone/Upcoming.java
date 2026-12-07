@@ -30,7 +30,9 @@ public final class Upcoming {
     END,
     HOMECOMING,
     ZONE,
-    DECORATING
+    DECORATING,
+    /** Final decorating (1.8.4), with {@code decorating.finalStarts: before-end}. */
+    FINAL
   }
 
   /** How a moment comes. */
@@ -58,7 +60,8 @@ public final class Upcoming {
   /**
    * One moment coming.
    *
-   * @param target the zone or group id, {@code homecoming}, {@code end} or {@code decorating}
+   * @param target the zone or group id, {@code homecoming}, {@code end}, {@code decorating} or
+   *     {@code final}
    * @param name as players read it: a zone's name, else empty
    * @param at when, for {@link When#AT} and {@link When#COUNTDOWN}
    * @param from when the wait began, for a bar's fill, if it has a beginning
@@ -238,6 +241,25 @@ public final class Upcoming {
           };
     }
     out.add(Moment.of(Kind.DECORATING, "decorating", window));
+
+    // Final decorating (1.8.4), until it starts, before the end countdown.
+    if (decorating.finalStarts() == SeasonsConfig.FinalStarts.BEFORE_END
+        && phase instanceof Phase.Active
+        && !state.decorating().finalStarted()) {
+      How last =
+          state
+              .plannedEnd()
+              .map(ZonedDateTime::toInstant)
+              .map(end -> How.at(When.AT, Optional.empty(), end.minus(decorating.finalBefore())))
+              .orElse(
+                  new How(
+                      When.BEFORE_END,
+                      Optional.empty(),
+                      Optional.empty(),
+                      Optional.of(decorating.finalBefore()),
+                      0));
+      out.add(Moment.of(Kind.FINAL, "final", last));
+    }
     return out;
   }
 

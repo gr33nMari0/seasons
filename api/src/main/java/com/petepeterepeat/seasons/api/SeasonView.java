@@ -20,6 +20,8 @@ import java.util.Optional;
  * @param plannedHomecoming when Homecoming comes by itself, if its condition is a date or a time
  *     after launch and it hasn't come yet (since 1.3); since 1.8 also a wait after a dragon slain
  * @param upcoming what is coming this season, soonest first, as the game says it (since 1.8)
+ * @param decorating on a server whose late players wait for final decorating, which part of the
+ *     season it is (since 1.8.4)
  */
 public record SeasonView(
     int season,
@@ -31,11 +33,47 @@ public record SeasonView(
     Optional<Instant> homecomingAt,
     List<ZoneView> zones,
     Optional<Instant> plannedHomecoming,
-    List<UpcomingView> upcoming) {
+    List<UpcomingView> upcoming,
+    Optional<DecoratingView> decorating) {
   public SeasonView {
     zones = List.copyOf(zones);
     upcoming = List.copyOf(upcoming);
   }
+
+  /** A season view as Seasons API 1.8 made it. */
+  public SeasonView(
+      int season,
+      String phase,
+      Optional<String> stage,
+      Optional<Instant> plannedEnd,
+      Optional<Instant> countdownEndsAt,
+      Optional<Instant> launchedAt,
+      Optional<Instant> homecomingAt,
+      List<ZoneView> zones,
+      Optional<Instant> plannedHomecoming,
+      List<UpcomingView> upcoming) {
+    this(
+        season,
+        phase,
+        stage,
+        plannedEnd,
+        countdownEndsAt,
+        launchedAt,
+        homecomingAt,
+        zones,
+        plannedHomecoming,
+        upcoming,
+        Optional.empty());
+  }
+
+  /**
+   * Free play and final decorating (since 1.8.4).
+   *
+   * @param stage {@code free-play} (the Open stage, cells dealt, late players waiting) or {@code
+   *     final} (final decorating has started)
+   * @param finalAt when final decorating starts, once an end is planned, or when it started
+   */
+  public record DecoratingView(String stage, Optional<Instant> finalAt) {}
 
   /** A season view as Seasons API 1.3 made it, with nothing coming. */
   public SeasonView(

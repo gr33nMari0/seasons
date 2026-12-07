@@ -38,6 +38,13 @@ import org.junit.jupiter.api.io.TempDir;
 class MuseumTest {
   private static final NeutralItem CORE = FakeItems.item("minecraft:heavy_core", 1);
   private static final NeutralItem EGG = FakeItems.item("minecraft:dragon_egg", 1);
+
+  /** A plinth's egg, named for its season and slayer (1.8.4). */
+  private static NeutralItem egg(int season, String slayer) {
+    return FakeItems.named(
+        "minecraft:dragon_egg", "Season " + season + " Dragon Egg", "Slain by " + slayer);
+  }
+
   private static final String MUSEUM =
       """
       schema-version: 1
@@ -308,13 +315,17 @@ class MuseumTest {
     PlayerRef pat = fake.join("Pat");
     fake.dragonKilled = true;
     fake.dragonEvents.died(UUID.randomUUID(), Optional.of(pat.id()));
-    assertThat(shown("egg-s3").item()).isEmpty();
+    // From the kill, a copy of the egg (1.8.4); the season's winners join it at the end.
+    assertThat(shown("egg-s3"))
+        .isEqualTo(new Shown(Optional.of(egg(3, "Pat")), Optional.of("Season 3 · slain by Pat")));
 
     run("/season end --now");
 
     assertThat(shown("egg-s3"))
         .isEqualTo(
-            new Shown(Optional.of(EGG), Optional.of("Season 3 · slain by PatDragon slayer: Pat")));
+            new Shown(
+                Optional.of(egg(3, "Pat")),
+                Optional.of("Season 3 · slain by PatDragon slayer: Pat")));
     // Season 2 had no slayer.
     assertThat(shown("egg-s2")).isEqualTo(new Shown(Optional.empty(), Optional.empty()));
   }
@@ -357,7 +368,8 @@ class MuseumTest {
     assertThat(run("/season firsts add 2 dragon Harry 2025-09-01"))
         .containsExactly("Season 2: Harry slew the ender dragon.");
     assertThat(shown("egg-s2"))
-        .isEqualTo(new Shown(Optional.of(EGG), Optional.of("Season 2 · slain by Harry")));
+        .isEqualTo(
+            new Shown(Optional.of(egg(2, "Harry")), Optional.of("Season 2 · slain by Harry")));
     assertThat(run("/season firsts 2"))
         .anyMatch(line -> line.startsWith("Harry slew the ender dragon ("));
     // Recording it again replaces it.
@@ -461,7 +473,7 @@ class MuseumTest {
         .satisfies(e -> {
           assertThat(e.getValue().at())
               .isEqualTo(Position.of("minecraft:overworld", 207.5, -58.5, 305.5));
-          assertThat(fake.items.get(e.getKey())).isEqualTo(EGG);
+          assertThat(fake.items.get(e.getKey())).isEqualTo(egg(3, "Pat"));
         });
     assertThat(shown("wall").plaque()).contains("Season 3 · slain by PatDragon slayer: Pat");
     assertThat(fake.displays.values())

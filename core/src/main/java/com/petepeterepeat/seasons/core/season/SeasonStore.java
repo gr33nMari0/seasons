@@ -110,6 +110,8 @@ public final class SeasonStore {
       Decorating decorating = state.decorating();
       setInstant(node.node("decorating"), "openedAt", decorating.openedAt());
       node.node("decorating", "open").set(decorating.open());
+      setInstant(node.node("decorating"), "firstOpenedAt", decorating.firstOpenedAt());
+      setInstant(node.node("decorating"), "finalAt", decorating.finalAt());
       for (Map.Entry<PlayerId, Instant> lock : decorating.lockAt().entrySet()) {
         node.node("decorating", "lockAt", lock.getKey().toString()).set(lock.getValue().toString());
       }
@@ -434,7 +436,9 @@ public final class SeasonStore {
     return new Decorating(
         optional(node.node("openedAt"), Instant::parse),
         node.node("open").getBoolean(false),
-        lockAt);
+        lockAt,
+        optional(node.node("firstOpenedAt"), Instant::parse),
+        optional(node.node("finalAt"), Instant::parse));
   }
 
   private static GsonConfigurationLoader loader(@Nullable StringWriter out) {

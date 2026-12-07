@@ -45,7 +45,10 @@ import org.junit.jupiter.api.io.TempDir;
  * through the vault, the flag at launch, and a crash at each step of the hand-over.
  */
 class DragonTest {
-  private static final NeutralItem EGG = FakeItems.item("minecraft:dragon_egg", 1);
+  /** Season 3's egg, named for it and its slayer (1.8.4). */
+  private static final NeutralItem EGG =
+      FakeItems.named("minecraft:dragon_egg", "Season 3 Dragon Egg", "Slain by Pat");
+
   private static final UUID DRAGON = UUID.randomUUID();
 
   @TempDir Path dir;
@@ -392,6 +395,57 @@ class DragonTest {
     assertThat(broadcasts()).contains("Pat now holds Season 3's dragon egg.");
     assertThat(posts).contains("Pat now holds Season 3's dragon egg.");
     assertThat(run("/season status")).anyMatch(line -> line.startsWith("Dragon: slain by Pat"));
+  }
+
+  /** Runs a command and lets what it handed to the writer and the server thread come back. */
+  private List<String> runSettled(String command) {
+    TestSource source = TestSource.console();
+    TestCommands.run(fake.commands.getFirst(), source, command);
+    for (int i = 0; i < 20; i++) {
+      fake.tick();
+    }
+    return source.text();
+  }
+
+  @Test
+  void aSeasonsEggCanBeGivenAgainToItsSlayerOrAnotherPlayer() throws IOException {
+    launched();
+    PlayerRef pat = fake.join("Pat");
+    PlayerRef sam = fake.join("Sam");
+    // The server knows Sam once they have played, online or not.
+    fake.remember(sam);
+    dragon().died(DRAGON, Optional.of(pat.id()));
+    eggAppears();
+    assertThat(eggsOn(pat)).isEqualTo(1);
+
+    assertThat(runSettled("/season egg give 3"))
+        .contains("Gave Pat a Season 3 dragon egg (slain by Pat).");
+    assertThat(eggsOn(pat)).isEqualTo(2);
+    assertThat(said(pat))
+        .contains("An admin gave you a dragon egg. It's yours to keep, build with or show off.");
+
+    // Another player's copy still says who slew the dragon.
+    assertThat(runSettled("/season egg give 3 Sam"))
+        .contains("Gave Sam a Season 3 dragon egg (slain by Pat).");
+    assertThat(fake.player(sam).inventory.storage()).contains(Optional.of(EGG));
+
+    // Offline, it waits on the Returned page.
+    fake.leave(sam);
+    assertThat(runSettled("/season egg give 3 Sam"))
+        .contains(
+            "Put a Season 3 dragon egg (slain by Pat) on Sam's vault Returned page; they take it with /vault.");
+    assertThat(returned(sam)).contains(Optional.of(EGG));
+  }
+
+  @Test
+  void aSeasonWithNoSlayerOnRecordHasNoEggToGive() {
+    launched();
+    fake.join("Pat");
+
+    assertThat(runSettled("/season egg give 1"))
+        .containsExactly(
+            "Season 1 has no dragon slayer on record. Record one with /season firsts add 1 dragon and"
+                + " the slayer's name.");
   }
 
   @Test
