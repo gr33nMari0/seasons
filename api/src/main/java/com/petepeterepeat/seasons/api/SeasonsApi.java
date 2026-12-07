@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 public interface SeasonsApi {
   /** This API's version, which Seasons Web checks against the range it supports. */
-  String API_VERSION = "1.9.0";
+  String API_VERSION = "1.10.0";
 
   /**
    * The Seasons plugin version.
@@ -203,6 +203,71 @@ public interface SeasonsApi {
   default CompletableFuture<Void> setRecapHidden(UUID player, boolean hidden) {
     return CompletableFuture.failedFuture(new UnsupportedOperationException("Seasons before 1.9"));
   }
+
+  /**
+   * The season picker as a viewer sees it (since 1.10); empty while none is open. With no viewer,
+   * as an anonymous visitor would: callers only show it to logged-in players.
+   */
+  default CompletableFuture<Optional<PickerView>> picker(Optional<UUID> viewer) {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /** What's at a spot on the picker's map (since 1.10), while a picker is open. */
+  default CompletableFuture<Optional<PickerVerdict>> pickerVerdict(int x, int z) {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /** The picker's coarse biome map (since 1.10), once surveyed and while a picker is open. */
+  default CompletableFuture<Optional<PickerSurvey>> pickerSurvey() {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /**
+   * A player's pin on the picker's map (since 1.10): their own choice, never a change to the world.
+   * Refused, with why, if they may not take part, have pinned their most, or pinning is shut.
+   */
+  default CompletableFuture<PickerReply> pickerPin(UUID player, int x, int z, String name) {
+    return CompletableFuture.completedFuture(PickerReply.refused("Seasons before 1.10"));
+  }
+
+  /** Takes back one of a player's own pins (since 1.10). */
+  default CompletableFuture<PickerReply> pickerUnpin(UUID player, String pin) {
+    return CompletableFuture.completedFuture(PickerReply.refused("Seasons before 1.10"));
+  }
+
+  /**
+   * A player's ballot in the picker's open round (since 1.10), best first; one choice unless the
+   * round is ranked. Changeable until the round ends; an alt votes through its main account.
+   */
+  default CompletableFuture<PickerReply> pickerVote(UUID player, List<String> choices) {
+    return CompletableFuture.completedFuture(PickerReply.refused("Seasons before 1.10"));
+  }
+
+  /**
+   * A moderator's action on the picker (since 1.10), as {@code /season pick <action> <arguments>}
+   * would do it: pins, rounds and the winner, never the world. Setting the spawn stays in game. The
+   * caller checks the moderator may.
+   */
+  default CompletableFuture<PickerReply> pickerModerate(
+      UUID moderator, String action, List<String> arguments) {
+    return CompletableFuture.completedFuture(PickerReply.refused("Seasons before 1.10"));
+  }
+
+  /** Every vote open now and the recently closed ones (since 1.10), as a viewer sees them. */
+  default CompletableFuture<List<VoteView>> votes(Optional<UUID> viewer) {
+    return CompletableFuture.completedFuture(List.of());
+  }
+
+  /** A player's ballot in a vote (since 1.10), changeable until it closes. */
+  default CompletableFuture<PickerReply> vote(UUID player, String vote, String option) {
+    return CompletableFuture.completedFuture(PickerReply.refused("Seasons before 1.10"));
+  }
+
+  /**
+   * Where players open the dashboard (since 1.10), such as {@code https://seasons.example.com}, so
+   * Seasons' Discord posts about the picker and votes can link to it; empty when there's none.
+   */
+  default void dashboard(Optional<String> url) {}
 
   /** A subscription to events. */
   interface Subscription extends AutoCloseable {

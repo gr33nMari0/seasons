@@ -48,10 +48,20 @@ public record SeasonsConfig(
             "Season recaps (M12): each player's season in a few cards, from the summary written when the season's awards are worked out. Players see theirs with /season recap and on the dashboard; /web recap private keeps theirs to themselves.")
         Recaps recaps,
     @Comment(
+            "The season picker (M13): choosing the next season's spawn together on a shared map, drawn on the server so the seed never leaves it. Warnings explain; they never stop a pin or a vote. /season pick opens it.")
+        Picker picker,
+    @Comment(
+            "Votes (M13): /season vote. A passed vote offers its command to an admin; it never runs it.")
+        Votes votes,
+    @Comment(
+            "Scheduled announcements (M13), by id: a message in chat (and on Discord) at a time, again every so often if repeat is set, with reminders before it as the season's end has.")
+        Map<String, Announcement> announcements,
+    @Comment(
             "Awards, worked out when the season ends and announced at the Intermission. Each winner gets a trophy (item) on a free trophy anchor in their cell; ties share the award, and an award whose best is 0 goes to nobody. measure is one of deaths, travelled, play-time, diamonds, dragon, furthest-builder (from the season spawn), advancements, or any General-tab statistic id such as minecraft:jump; off turns an award off. A new id adds an award, named in messages.yml under awards.names, or after its id.")
         Map<String, Award> awards) {
   public SeasonsConfig {
     awards = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(awards));
+    announcements = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(announcements));
   }
 
   /**
@@ -569,6 +579,120 @@ public record SeasonsConfig(
       @Comment(
               "Say in chat, and post to Discord, that the season's recaps are ready. Names no player and no figure.")
           boolean announce) {}
+
+  /**
+   * The season picker (M13).
+   *
+   * @param ring how far from 0, 0 good land lies, nearest then furthest
+   * @param strongholdReach good land is within this many blocks of a stronghold
+   * @param oldSeasonMargin how far good land keeps from past seasons' land
+   * @param seasonRadius how far a past spawn's land is drawn when no zone covers it
+   * @param who who may pin and vote: players, played, or a permission node
+   * @param resolution blocks per pixel of the biome tiles
+   * @param previewBudget the most chunks previews may generate for one picker
+   * @param prepareAt a time of day to prepare suggestions' previews by itself, or empty
+   */
+  @ConfigSerializable
+  public record Picker(
+      @Comment(
+              "How far from 0, 0 good land lies, in blocks: the nearest, then the furthest. Spawns 16,000 to 24,000 out keep strongholds and the End in reach.")
+          List<Integer> ring,
+      @Comment("Good land is within this many blocks of a stronghold.") int strongholdReach,
+      @Comment("How far good land keeps from past seasons' land and the locked zones, in blocks.")
+          int oldSeasonMargin,
+      @Comment(
+              "How far around each past season's spawn its land is drawn when no zone covers it, in blocks.")
+          int seasonRadius,
+      @Comment(
+              "Who may pin and vote: players (anyone logged in), played (played a past season or this one), or a permission node such as seasons.picker.vote.")
+          String who,
+      @Comment("How many pins each player may have at once.") int pinsPerPlayer,
+      @Comment(
+              "Blocks per pixel of the biome map, computed from the generator without generating land. Coarser tells less about the seed.")
+          int resolution,
+      @Comment(
+              "Show biomes on the picker's map. false shows only the red and green areas and the strongholds.")
+          boolean biomes,
+      @Comment(
+              "Which strongholds the map shows: all within the map, or nearest-only (only the distance to the nearest, in a spot's verdict).")
+          StrongholdsShown strongholds,
+      @Comment("How many good starts Seasons suggests before the picker night.") int suggestions,
+      @Comment(
+              "The side of the square around a suggestion or shortlisted pin that is pre-generated for its 3D preview, in blocks.")
+          int preview,
+      @Comment("The most chunks previews may generate for one picker; a moderator can raise it.")
+          int previewBudget,
+      @Comment(
+              "A time of day, such as 04:00, when Seasons prepares the suggestions' previews by itself while the server is quiet; empty: only by hand.")
+          String prepareAt,
+      @Comment("How long a round of voting lasts when started without a time.") Duration round,
+      @Comment("How many pins a shortlist round keeps for the final.") int shortlist,
+      @Comment(
+              "Past spawn candidates' land within this many blocks of each is offered for pruning, for land generated by hand before Seasons recorded previews.")
+          int candidateRadius,
+      @Comment(
+              "Offer to prune candidates' land nobody chose. Only untouched chunks, only on an admin's confirmation, at the next start, with a backup. false turns it off.")
+          boolean prune,
+      @Comment("A chunk players spent longer than this in is never pruned.")
+          Duration pruneInhabited,
+      @Comment(
+              "Chunks kept around anything kept, so nothing is cut off at the edge of something used.")
+          int pruneMargin,
+      @Comment("How long a prune's backup is kept before Seasons removes it.") Duration pruneKeep) {
+    public Picker {
+      ring = List.copyOf(ring);
+    }
+
+    /** The ring's nearest edge. */
+    public int ringFrom() {
+      return ring.isEmpty() ? 16_000 : ring.getFirst();
+    }
+
+    /** The ring's furthest edge. */
+    public int ringTo() {
+      return ring.size() < 2 ? 24_000 : ring.get(1);
+    }
+  }
+
+  /** Which strongholds the picker's map shows. */
+  public enum StrongholdsShown {
+    ALL,
+    NEAREST_ONLY
+  }
+
+  /**
+   * Votes (M13).
+   *
+   * @param quorum how many ballots a vote needs to pass
+   * @param deadline how long a vote stays open when started without a time
+   * @param anonymous whether ballots are secret unless a vote says otherwise
+   */
+  @ConfigSerializable
+  public record Votes(
+      @Comment("How many ballots a vote needs to count; fewer and it doesn't pass.") int quorum,
+      @Comment("How long a vote stays open when started without a deadline.") Duration deadline,
+      @Comment(
+              "true: nobody sees who voted for what, only the counts. false: ballots are open. A vote can say otherwise with --open or --anonymous.")
+          boolean anonymous) {}
+
+  /**
+   * A scheduled announcement (M13).
+   *
+   * @param at when it goes out first, an ISO time with a time zone
+   * @param repeat how often it goes out again after that, or zero for once
+   * @param before reminders before each time, as the season's end has
+   */
+  @ConfigSerializable
+  public record Announcement(
+      @Comment("When it goes out, such as 2026-12-20T19:00+11:00.") String at,
+      @Comment("How often it goes out again, such as 7d; 0s for once.") Duration repeat,
+      @Comment("Reminders before each time, such as [1h, 10m].") List<Duration> before,
+      @Comment("What it says, as plain text.") String text,
+      @Comment("Post it on Discord too.") boolean discord) {
+    public Announcement {
+      before = List.copyOf(before);
+    }
+  }
 
   /**
    * The deaths display.

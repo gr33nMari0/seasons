@@ -55,6 +55,8 @@ links: []
 #   biomes: players         checklists: players      firsts: public
 #   goals: players          my-season: players       server-glance: public
 #   notices: public         progress.counts: players progress.criteria: admins
+#   picker: players         votes: players           calendar: public
+# picker, the season picker's map, is never shown to the public, whatever this says (M13).
 # progress.counts is how many biomes and advancements others have; progress.criteria is which, and
 # a player always sees their own.
 # The map is the first link with embed: frame.
@@ -89,6 +91,20 @@ previews:
 # notice down at a date (2026-12-06) or a time (2026-12-06T19:00:00Z); leave it out to keep it up.
 notices: []
 #  - { title: "Rollover party", text: "Saturday at 7 pm in the Hall.", until: "2026-12-06" }
+
+# The events calendar (M13): the picker night, the rollover, a build contest. Shown on the
+# dashboard, with an .ics feed at /calendar.ics for phones' calendars, and reminders in game and by
+# notification remind before each start. end is optional: an hour after the start without it.
+events: []
+#  - { title: "Season picker night", start: "2026-12-19T19:00+11:00", text: "Pick the next spawn together.", remind: [1d, 1h, 10m] }
+
+# Notifications (M13): the dashboard installs as an app, and each player chooses to turn
+# notifications on: the picker opening, a vote about to close, Homecoming. They need an https
+# public-url. contact is how push services reach you about this server, as mailto: or https;
+# empty for the public-url. The keys are made once, in secrets.yml beside this file.
+push:
+  enabled: true
+  contact: ""
 
 # Seasons Web's own history, for its charts: how many were online, with server health, and each
 # online player's headline stats, sampled as often as sample says. It's kept in small daily files in

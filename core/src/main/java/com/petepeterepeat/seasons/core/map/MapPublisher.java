@@ -25,6 +25,17 @@ public interface MapPublisher extends AutoCloseable {
   /** Replaces what is published with this model. On the server thread; returns at once. */
   void publish(MapModel model);
 
+  /**
+   * Shows the season picker's layer, or takes it down (M13). On the server thread; returns at once.
+   */
+  default void picker(java.util.Optional<PickerLayer> layer) {}
+
+  /**
+   * The dashboard's address, which the picker's web addon may talk to (M13); empty for none. The
+   * addon posts clicks only there and takes messages only from there.
+   */
+  default void addon(java.util.Optional<String> dashboardOrigin) {}
+
   /** What is published now, for {@code /season status}. */
   Status status();
 

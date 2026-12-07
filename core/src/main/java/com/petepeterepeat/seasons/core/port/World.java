@@ -113,6 +113,74 @@ public interface World {
     throw new UnsupportedOperationException("restore");
   }
 
+  /**
+   * The world's seed, as the game reports it (M13); empty where the platform can't say. A secret:
+   * see {@link com.petepeterepeat.seasons.core.picker.SeedSecret}.
+   */
+  default java.util.OptionalLong seed() {
+    return java.util.OptionalLong.empty();
+  }
+
+  /** The game version the server runs, such as {@code 26.3} (M13). */
+  default String gameVersion() {
+    return "unknown";
+  }
+
+  /**
+   * The biome the generator puts at a block, without generating or loading anything (M13), such as
+   * {@code minecraft:plains}. Safe from any thread; empty where the platform can't say.
+   */
+  default Optional<String> computedBiome(String dimension, int x, int y, int z) {
+    return Optional.empty();
+  }
+
+  /**
+   * The nearest stronghold to a spot within {@code radius} blocks, found from the generator's
+   * placement without generating land (M13). Server thread.
+   */
+  default Optional<Position> nearestStronghold(String dimension, int x, int z, int radius) {
+    return Optional.empty();
+  }
+
+  /** Whether a chunk has been generated (M13). Never loads it. */
+  default boolean chunkGenerated(String dimension, int chunkX, int chunkZ) {
+    return false;
+  }
+
+  /**
+   * Generates a chunk if it hasn't been, then lets it unload (M13), for a candidate's preview.
+   * Completes on the server thread.
+   */
+  default CompletableFuture<Void> generateChunk(String dimension, int chunkX, int chunkZ) {
+    return CompletableFuture.completedFuture(null);
+  }
+
+  /**
+   * The y to stand at on the surface at x z, generating the chunk if needed (M13). Completes on the
+   * server thread.
+   */
+  default CompletableFuture<Integer> surface(String dimension, int x, int z) {
+    return CompletableFuture.completedFuture(64);
+  }
+
+  /** The server's average tick time in milliseconds, for pacing work (M13). */
+  default double tickMillis() {
+    return 0;
+  }
+
+  /** Whether a plugin is installed and enabled, such as {@code Chunky} (M13). */
+  default boolean pluginEnabled(String name) {
+    return false;
+  }
+
+  /** The name the server gives a dimension's world, such as {@code world} (M13). */
+  default Optional<String> worldName(String dimension) {
+    return Optional.empty();
+  }
+
+  /** Runs a command as the console (M13), such as Chunky's or BlueMap's own. Server thread. */
+  default void console(String command) {}
+
   /** Loads (and generates if needed) the chunk holding a position without stalling the tick. */
   CompletableFuture<Void> loadChunk(Position position);
 }

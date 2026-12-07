@@ -30,7 +30,9 @@ class WebConfigTest {
         d.help(),
         d.previews(),
         d.history(),
-        d.notices());
+        d.notices(),
+        d.events(),
+        d.push());
   }
 
   private static WebConfig.Result check(String bind, String publicUrl) {
@@ -194,7 +196,9 @@ class WebConfigTest {
             d.help(),
             d.previews(),
             d.history(),
-            d.notices());
+            d.notices(),
+            d.events(),
+            d.push());
     WebConfig.Result result = WebConfig.check(with);
     assertThat(result).isInstanceOf(WebConfig.Ready.class);
     WebConfig.Ready ready = (WebConfig.Ready) result;

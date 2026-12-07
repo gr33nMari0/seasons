@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/* The Seasons picker's popup on BlueMap (M13), in BlueMap's own theme colours. */
+.seasons-picker-popup {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5em;
+  transform: translateX(-50%);
+  max-width: min(28em, 90vw);
+  padding: 0.6em 0.9em;
+  background: var(--theme-bg, #222);
+  color: var(--theme-fg, #ddd);
+  border: 1px solid var(--theme-bg-light, #444);
+  border-radius: 0.4em;
+  font: inherit;
+  z-index: 10000;
+  pointer-events: none;
+}
+.seasons-picker-popup p {
+  margin: 0.25em 0 0;
+}

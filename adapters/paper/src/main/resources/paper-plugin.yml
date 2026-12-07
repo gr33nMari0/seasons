@@ -1,6 +1,7 @@
 name: Seasons
 version: '${version}'
 main: com.petepeterepeat.seasons.paper.SeasonsPlugin
+bootstrapper: com.petepeterepeat.seasons.paper.SeasonsBootstrap
 api-version: '26.3'
 description: Seasons on one persistent world, with a Hall of Fame, a locked old world and Homecoming.
 authors: [Peter Woodhead]
@@ -39,6 +40,18 @@ permissions:
   seasons.pet:
     description: Register tamed pets to travel to the next season's spawn
     default: true
+  seasons.picker:
+    description: Pin spots and vote in the season picker, in game and on the dashboard (/season pick)
+    default: true
+  seasons.picker.moderate:
+    description: Run the season picker, in game and on the dashboard's moderator panel (rounds, pins, suggestions, previews)
+    default: op
+  seasons.vote:
+    description: Vote in group votes with /season vote, and on the dashboard
+    default: true
+  seasons.vote.run:
+    description: Start, close and cancel group votes with /season vote start, close and cancel
+    default: op
   seasons.admin.season:
     description: Season admin commands
     default: op

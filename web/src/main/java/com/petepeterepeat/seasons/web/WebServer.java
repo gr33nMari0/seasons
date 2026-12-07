@@ -171,6 +171,19 @@ final class WebServer implements AutoCloseable {
     } else if (in.containsKey("Transfer-Encoding")) {
       bodyLength = 1;
     }
+    String body = "";
+    if (method.equals("POST") && PickerRoutes.takesBody(path) && bodyLength > 0) {
+      if (bodyLength > PickerRoutes.MAX_BODY) {
+        send(exchange, Reply.error(413, "too-large"));
+        return;
+      }
+      byte[] read = exchange.getRequestBody().readNBytes(PickerRoutes.MAX_BODY + 1);
+      if (read.length > PickerRoutes.MAX_BODY) {
+        send(exchange, Reply.error(413, "too-large"));
+        return;
+      }
+      body = new String(read, StandardCharsets.UTF_8);
+    }
     Reply reply =
         routes.route(
             new Routes.Request(
@@ -182,7 +195,10 @@ final class WebServer implements AutoCloseable {
                 cookies,
                 Optional.ofNullable(in.getFirst("User-Agent")).orElse(""),
                 bodyLength,
-                Optional.ofNullable(in.getFirst("If-None-Match")).orElse("")));
+                Optional.ofNullable(in.getFirst("If-None-Match")).orElse(""),
+                body,
+                Optional.ofNullable(in.getFirst("Origin")).orElse(""),
+                Optional.ofNullable(in.getFirst(Routes.CSRF_HEADER)).orElse("")));
     send(exchange, reply);
   }
 

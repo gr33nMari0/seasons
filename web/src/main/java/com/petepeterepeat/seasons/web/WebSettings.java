@@ -29,6 +29,8 @@ import org.spongepowered.configurate.objectmapping.meta.Setting;
  * @param history Seasons Web's own history of who was online and players' headline stats, for its
  *     charts (M10)
  * @param notices the admins' pinned notices on the dashboard (M10)
+ * @param events the events calendar: the picker night, the rollover, a build contest (M13)
+ * @param push notifications to players who turn them on, from the installable dashboard (M13)
  */
 @ConfigSerializable
 record WebSettings(
@@ -50,9 +52,12 @@ record WebSettings(
     Help help,
     Previews previews,
     History history,
-    List<Notice> notices) {
+    List<Notice> notices,
+    List<Event> events,
+    Push push) {
   WebSettings {
     notices = List.copyOf(notices);
+    events = List.copyOf(events);
     gameAddresses = List.copyOf(gameAddresses);
     links = List.copyOf(links);
     visibility = Map.copyOf(visibility);
@@ -166,4 +171,33 @@ record WebSettings(
    */
   @ConfigSerializable
   record Notice(String title, String text, @Nullable String until) {}
+
+  /**
+   * An event on the calendar (M13).
+   *
+   * @param start when it starts, as {@code 2026-12-20T19:00+11:00}
+   * @param end when it ends, the same way; empty for an hour after the start
+   * @param remind how long before the start players are reminded, in game and by notification
+   */
+  @ConfigSerializable
+  record Event(
+      String title,
+      String start,
+      @Nullable String end,
+      @Nullable String text,
+      List<Duration> remind) {
+    Event {
+      remind = remind == null ? List.of() : List.copyOf(remind);
+    }
+  }
+
+  /**
+   * Notifications (M13): the dashboard installs as an app and players turn notifications on.
+   *
+   * @param enabled whether players may turn them on
+   * @param contact who push services may contact about this server, as {@code mailto:} or an https
+   *     address; empty for the public-url
+   */
+  @ConfigSerializable
+  record Push(boolean enabled, String contact) {}
 }

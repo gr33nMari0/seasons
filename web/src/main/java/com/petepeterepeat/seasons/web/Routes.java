@@ -72,7 +72,49 @@ final class Routes {
       Map<String, String> cookies,
       String userAgent,
       long bodyLength,
-      String ifNoneMatch) {}
+      String ifNoneMatch,
+      String body,
+      String origin,
+      String csrf) {
+    Request(
+        String method,
+        String path,
+        Map<String, String> query,
+        Viewer viewer,
+        String ip,
+        Map<String, String> cookies,
+        String userAgent,
+        long bodyLength,
+        String ifNoneMatch) {
+      this(
+          method, path, query, viewer, ip, cookies, userAgent, bodyLength, ifNoneMatch, "", "", "");
+    }
+  }
+
+  /** The header a write carries its CSRF token in (M13). */
+  static final String CSRF_HEADER = "X-Seasons-CSRF";
+
+  /** A secret for this run, so a token from another server, or before a restart, never passes. */
+  private static final byte[] CSRF_SECRET = new byte[32];
+
+  static {
+    new java.security.SecureRandom().nextBytes(CSRF_SECRET);
+  }
+
+  /**
+   * The CSRF token for a session (M13): every write must carry it, and only the dashboard on this
+   * site can read it, from {@code /api/v1/dashboard}.
+   */
+  static String csrf(String sessionId) {
+    try {
+      javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+      mac.init(new javax.crypto.spec.SecretKeySpec(CSRF_SECRET, "HmacSHA256"));
+      byte[] out = mac.doFinal(("csrf:" + sessionId).getBytes(StandardCharsets.UTF_8));
+      return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(out);
+    } catch (java.security.GeneralSecurityException e) {
+      throw new IllegalStateException("HmacSHA256 is missing", e);
+    }
+  }
 
   private final WebConfig config;
   private final Supplier<Optional<SeasonsApi>> api;
@@ -90,6 +132,7 @@ final class Routes {
   private final History history;
   private final DataRoutes data;
   private final RecapRoutes recaps;
+  private final PickerRoutes picking;
   private final Previews previews;
 
   Routes(
@@ -109,7 +152,8 @@ final class Routes {
       History history,
       Previews previews,
       Audit audit,
-      java.nio.file.Path yearbooks) {
+      java.nio.file.Path yearbooks,
+      Push push) {
     this.config = config;
     this.api = api;
     this.sessions = sessions;
@@ -126,6 +170,8 @@ final class Routes {
     this.history = history;
     this.data = new DataRoutes(this, api, history, messages, clock);
     this.recaps = new RecapRoutes(this, api, clock, audit, yearbooks);
+    this.picking =
+        new PickerRoutes(this, api, clock, audit, limiter, config, messages, push, serverName);
     this.previews = previews;
   }
 
@@ -185,6 +231,10 @@ final class Routes {
     Optional<Reply> history = recaps.route(r);
     if (history.isPresent()) {
       return history.get();
+    }
+    Optional<Reply> picked = picking.route(r);
+    if (picked.isPresent()) {
+      return picked.get();
     }
     if (path.equals("/api/v1/auth/device")) {
       return method(r, "POST").orElseGet(() -> device(r));
@@ -290,6 +340,8 @@ final class Routes {
     JsonObject who = new JsonObject();
     if (viewer instanceof Viewer.Player p) {
       who.addProperty("kind", "player");
+      who.addProperty("csrf", csrf(p.sessionId()));
+      who.addProperty("moderator", p.grants().has(Grants.Grant.PICKER));
       who.addProperty("uuid", p.id().toString());
       who.addProperty("name", p.name());
       who.addProperty("admin", p.admin());

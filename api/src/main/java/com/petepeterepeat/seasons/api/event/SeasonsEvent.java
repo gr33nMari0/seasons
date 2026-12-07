@@ -80,4 +80,38 @@ public sealed interface SeasonsEvent {
 
   /** A finished season's summary was written for the first time, so its recaps are ready (1.9). */
   record RecapsReady(Instant at, int season) implements SeasonsEvent {}
+
+  /** The season picker opened, to choose the next season's spawn (since 1.10). */
+  record PickerOpened(Instant at, int season) implements SeasonsEvent {}
+
+  /** A spot was pinned on the picker's map, or suggested: its id and name, never where (1.10). */
+  record PinAdded(Instant at, int season, String pin, String name) implements SeasonsEvent {}
+
+  /**
+   * A ballot was cast or changed (since 1.10): the counts now, never who voted for what.
+   *
+   * @param vote {@code picker:<round>} for a round of the picker, or {@code vote:<id>}
+   * @param counts each choice's votes
+   */
+  record VoteCast(Instant at, String vote, java.util.Map<String, Integer> counts, int ballots)
+      implements SeasonsEvent {
+    public VoteCast {
+      counts = java.util.Map.copyOf(counts);
+    }
+  }
+
+  /**
+   * A vote, or a round of the picker, closed (since 1.10).
+   *
+   * @param winner the winning choice, if one won outright
+   * @param passed whether it met its quorum with a winner
+   */
+  record VoteClosed(Instant at, String vote, Optional<String> winner, boolean passed)
+      implements SeasonsEvent {}
+
+  /**
+   * Something else about the picker or a vote changed: a pin renamed, merged or removed, a round
+   * started, a preview ready, the winner accepted (since 1.10). Callers read the picker again.
+   */
+  record PickerChanged(Instant at, int season) implements SeasonsEvent {}
 }

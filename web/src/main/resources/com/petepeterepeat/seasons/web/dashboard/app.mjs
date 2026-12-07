@@ -17,6 +17,8 @@ import * as live from './live.mjs'
 import * as next from './next.mjs'
 import { openLogin } from './login.mjs'
 import * as pages from './pages.mjs'
+import * as picker from './picker.mjs'
+import * as votes from './votes.mjs'
 import * as recaps from './recap.mjs'
 import { shareButton } from './share.mjs'
 import { keepOpen } from './stream.mjs'
@@ -24,8 +26,8 @@ import { keepAwake } from './wake.mjs'
 
 /** The widgets of the server's default home, in order; each shows only if the viewer may see it. */
 const HOME = [
-  'season', 'online', 'event-feed', 'map', 'leaderboards', 'notices', 'biomes', 'firsts', 'goals',
-  'my-season', 'checklists', 'server-glance', 'hall', 'rules', 'waypoints', 'converter', 'links',
+  'picker', 'votes', 'season', 'online', 'event-feed', 'map', 'leaderboards', 'notices', 'biomes', 'firsts', 'goals',
+  'my-season', 'checklists', 'server-glance', 'calendar', 'hall', 'rules', 'waypoints', 'converter', 'links',
   'help', 'server-health', 'pending-players', 'audit-log', 'setup-checklist'
 ]
 
@@ -59,7 +61,13 @@ const FACTORIES = {
   compare: recaps.compareWidget,
   career: recaps.careerWidget,
   help: helpWidget,
-  'help-page': helpPage
+  'help-page': helpPage,
+  picker: picker.pickerCard,
+  'pick-page': picker.pickPage,
+  'picker-screen': picker.presenterPage,
+  'picker-admin': picker.moderatorPage,
+  votes: votes.votes,
+  calendar: votes.calendar
 }
 
 /** Each widget's title, for the editor and what it announces. */
@@ -89,7 +97,10 @@ const TITLES = {
   history: 'history.title',
   records: 'records.title',
   compare: 'compare.title',
-  help: 'help.title'
+  help: 'help.title',
+  picker: 'picker.title',
+  votes: 'votes.title',
+  calendar: 'calendar.title'
 }
 
 const FEED_LENGTH = 50
@@ -149,6 +160,9 @@ const active = () => store.dashboards.find((d) => d.id === store.active) ?? null
 
 /** What a viewer may see as a widget on a dashboard. */
 function can (w) {
+  // The picker's pages are for players who see it; the panel for its moderators too (M13).
+  if (w === 'pick-page' || w === 'picker-screen') return app.sees('picker')
+  if (w === 'picker-admin') return app.sees('picker') && Boolean(app.viewer().moderator)
   // A player's own recap is theirs to see; others' follow recaps, checked by the API.
   if (w === 'recap') return app.viewer().kind === 'player' || app.sees('recaps')
   if (w === 'career') return app.sees('history')
@@ -159,6 +173,9 @@ function can (w) {
 /** Which page an address is, and its parameter. */
 function route (path) {
   let m
+  if (path === '/screen/picker') return { page: 'picker-screen' }
+  if (path === '/pick') return { page: 'pick' }
+  if (path === '/admin/picker') return { page: 'picker-admin' }
   if ((m = /^\/screen(?:\/([a-z0-9][a-z0-9-]*))?$/.exec(path))) return { page: 'screen', name: m[1] ?? 'second-screen' }
   if ((m = /^\/hall(?:\/(\d+))?$/.exec(path))) return { page: 'hall', season: m[1] ? Number(m[1]) : undefined }
   if ((m = /^\/player\/([0-9a-fA-F-]{36})$/.exec(path))) return { page: 'profile', uuid: m[1].toLowerCase() }
@@ -189,6 +206,9 @@ function widgetsFor (r) {
     case 'museum': return { items: null, list: can('museum') ? [['museum', {}]] : [] }
     case 'history': return { items: null, list: [can('history') ? ['compare', {}] : null, can('records') ? ['records', {}] : null, can('history') ? ['history', {}] : null].filter(Boolean) }
     case 'help': return { items: null, list: can('help') ? [['help-page', { guide: r.guide }]] : [] }
+    case 'pick': return { items: null, list: can('pick-page') ? [['pick-page', {}]] : [] }
+    case 'picker-screen': return { items: null, list: can('picker-screen') ? [['picker-screen', {}]] : [] }
+    case 'picker-admin': return { items: null, list: can('picker-admin') ? [['picker-admin', {}]] : [] }
     default: {
       const items = active()?.items ?? defaultItems()
       return { items, list: items.map((i) => [i.id, {}]) }
@@ -210,7 +230,7 @@ function login () {
 }
 
 function header (r) {
-  const screen = r.page === 'screen'
+  const screen = r.page === 'screen' || r.page === 'picker-screen'
   const v = app.viewer()
   const who = v.kind === 'player'
     ? el('span', { class: 'viewer', data: { viewer: v.name } }, icon('head'), el('span', { class: 'viewer-name' }, app.t('login.logged-in', { name: v.name })))
@@ -267,7 +287,7 @@ function make (w, params) {
 /** Draws the page for the address now, and refreshes every widget once. */
 async function render () {
   const r = route(location.pathname)
-  const screen = r.page === 'screen'
+  const screen = r.page === 'screen' || r.page === 'picker-screen'
   document.body.classList.toggle('screen', screen)
   document.body.classList.toggle('editing', app.editing && r.page === 'home')
   window.seasonsTheme?.refresh()
@@ -323,7 +343,10 @@ function pageTitle (r) {
     help: app.t('nav.help'),
     profile: app.t('profile.title'),
     recap: app.t('recap.title'),
-    screen: app.t('nav.dashboard')
+    screen: app.t('nav.dashboard'),
+    pick: app.t('picker.title'),
+    'picker-screen': app.t('picker.title'),
+    'picker-admin': app.t('moderator.title')
   }[r.page] ?? app.t('nav.dashboard')
 }
 

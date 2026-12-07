@@ -87,6 +87,17 @@ public final class SeasonsWebPlugin extends JavaPlugin implements Listener {
             () -> PlainTextComponentSerializer.plainText().serialize(getServer().motd()).strip(),
             getPluginMeta().getVersion());
     web = running;
+    // Reminders of the calendar's events, in game (M13).
+    running.bindBroadcast(line ->
+        getServer()
+            .getGlobalRegionScheduler()
+            .execute(
+                this,
+                () ->
+                    getServer()
+                        .broadcast(
+                            net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                                .deserialize(line))));
     commands = new WebCommands(running, () -> api, clock);
     running.start();
     running.follow(api);

@@ -27,3 +27,21 @@ export async function getText (path) {
   const res = await fetch(path, { credentials: 'same-origin', headers: { Accept: 'text/markdown, text/plain' } })
   return { status: res.status, text: res.ok ? await res.text() : '' }
 }
+
+/**
+ * Resolves with { status, json } for a write (M13): a POST with a JSON body and the session's
+ * CSRF token, which only this site's page can read.
+ */
+export async function send (path, body, csrf) {
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Seasons-CSRF': csrf ?? '' },
+    body: JSON.stringify(body ?? {})
+  })
+  let json = null
+  try {
+    json = await res.json()
+  } catch {}
+  return { status: res.status, json, retryAfter: Number(res.headers.get('Retry-After')) || 0 }
+}

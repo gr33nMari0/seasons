@@ -151,6 +151,20 @@ final class SeasonCommands {
     this.help = next;
   }
 
+  private java.util.function.Supplier<List<Message>> statusNotes = List::of;
+  private java.util.function.Supplier<List<Message>> launchNotes = List::of;
+
+  /**
+   * More lines for {@code /season status}, such as the picker's and pruning's, and warnings for the
+   * launch dry run, such as a preview generated on another game version (M13).
+   */
+  void bindNotes(
+      java.util.function.Supplier<List<Message>> status,
+      java.util.function.Supplier<List<Message>> launch) {
+    this.statusNotes = status;
+    this.launchNotes = launch;
+  }
+
   /**
    * @param more further nodes under {@code /season}, such as the spawn and zone commands
    */
@@ -394,6 +408,7 @@ final class SeasonCommands {
     for (ConfigProblem problem : startupProblems) {
       source.reply(messages.get("status.config-problem", "problem", problem.describe(messages)));
     }
+    statusNotes.get().forEach(source::reply);
     var gaps = platform.capabilities().gaps();
     if (gaps.isEmpty()) {
       source.reply(messages.get("status.capabilities-ok", "platform", name));
@@ -1853,6 +1868,7 @@ final class SeasonCommands {
             Integer.toString(spawn.blockZ()),
             "dimension",
             spawn.dimension()));
+    launchNotes.get().forEach(source::reply);
     help.after(source, "season.launch.dry-run");
   }
 

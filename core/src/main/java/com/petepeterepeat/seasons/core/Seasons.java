@@ -186,6 +186,10 @@ public final class Seasons implements SeasonsApi {
   private static final java.time.Duration FIRST_JOIN = java.time.Duration.ofMinutes(2);
 
   private @Nullable ScheduledTask flusher;
+
+  /** What else happens at launch, once the new season is recorded (M13). */
+  private final List<Runnable> afterLaunch = new java.util.concurrent.CopyOnWriteArrayList<>();
+
   private @Nullable HallService hallService;
   private @Nullable LinkService linkService;
   private @Nullable LinkWorld linkWorld;
@@ -205,6 +209,13 @@ public final class Seasons implements SeasonsApi {
   private @Nullable MapService map;
   private @Nullable ApiService api;
   private com.petepeterepeat.seasons.core.history.@Nullable HistoryService history;
+  private final com.petepeterepeat.seasons.core.picker.SeedSecret seed =
+      new com.petepeterepeat.seasons.core.picker.SeedSecret();
+  private com.petepeterepeat.seasons.core.picker.@Nullable PickerService picker;
+  private com.petepeterepeat.seasons.core.picker.@Nullable PickerCommands pickerCommands;
+  private com.petepeterepeat.seasons.core.picker.@Nullable Votes votes;
+  private com.petepeterepeat.seasons.core.picker.@Nullable Pruner pruner;
+  private com.petepeterepeat.seasons.core.announce.@Nullable Announcements announcements;
   private final java.util.concurrent.ExecutorService apiWorker =
       java.util.concurrent.Executors.newThreadPerTaskExecutor(
           Thread.ofVirtual().name("seasons-api-", 0).factory());
@@ -233,7 +244,7 @@ public final class Seasons implements SeasonsApi {
     this.platform = platform;
     this.version = version;
     this.clock = clock;
-    this.webhooks = webhooks;
+    this.webhooks = scrubbing(webhooks, seed);
     this.maps = maps;
     this.environment = Map.copyOf(environment);
     this.writer = writer;
@@ -283,6 +294,14 @@ public final class Seasons implements SeasonsApi {
             platform.world()::isItem,
             platform.world()::isGateBlock);
     List<ConfigProblem> startupProblems = loadConfig(loader);
+    // The seed is a secret (M13): what Seasons sends anywhere is checked for it.
+    seed.set(config.get().secrets().seed());
+    try {
+      seed.detected(platform.world().seed());
+    } catch (RuntimeException e) {
+      LOG.debug("The world's seed can't be read here", e);
+    }
+    config.onSet(next -> seed.set(next.secrets().seed()));
 
     Journal journal = null;
     Optional<String> journalError = Optional.empty();
@@ -543,7 +562,10 @@ public final class Seasons implements SeasonsApi {
             hold::held,
             unsettled(players, recovery),
             Optional.ofNullable(journal),
-            fight::launched);
+            () -> {
+              fight.launched();
+              afterLaunch.forEach(Runnable::run);
+            });
     SeasonService seasons =
         new SeasonService(
             platform.players(),
@@ -591,6 +613,7 @@ public final class Seasons implements SeasonsApi {
       }
       museum.seasonEnded(season);
     });
+    ApiEvents bus = new ApiEvents(apiEvents);
     ApiService apiService =
         new ApiService(
             platform,
@@ -601,7 +624,7 @@ public final class Seasons implements SeasonsApi {
             seasons::state,
             zoning::inForce,
             apiWorker,
-            new ApiEvents(apiEvents),
+            bus,
             museumFiles,
             audit,
             writer);
@@ -685,6 +708,62 @@ public final class Seasons implements SeasonsApi {
           summarising.archived(player, season);
         }));
     seasons.onIntermission(awarding::intermission);
+    // The season picker, votes, versions, pruning and scheduled announcements (M13).
+    com.petepeterepeat.seasons.core.picker.PickerService picking =
+        new com.petepeterepeat.seasons.core.picker.PickerService(
+            platform,
+            config,
+            writer,
+            clock,
+            audit,
+            announcer,
+            players,
+            roster,
+            seasons::state,
+            seed,
+            world.resolve("data"),
+            bus::publish);
+    picker = picking;
+    com.petepeterepeat.seasons.core.picker.Votes voting =
+        new com.petepeterepeat.seasons.core.picker.Votes(
+            platform,
+            config,
+            writer,
+            clock,
+            audit,
+            announcer,
+            players,
+            roster,
+            seasons::state,
+            world.resolve("data"),
+            bus::publish);
+    voting.bindPicker(picking);
+    votes = voting;
+    com.petepeterepeat.seasons.core.picker.Pruner pruning =
+        new com.petepeterepeat.seasons.core.picker.Pruner(
+            platform,
+            config,
+            clock,
+            audit,
+            announcer,
+            picking,
+            world,
+            SeasonService.ADMIN_PERMISSION);
+    pruner = pruning;
+    Runnable redrawPicker = () -> maps.picker(picking.layer(pruning.shown()));
+    picking.onChanged(redrawPicker);
+    pruning.onChanged(redrawPicker);
+    com.petepeterepeat.seasons.core.announce.Announcements announcing =
+        new com.petepeterepeat.seasons.core.announce.Announcements(
+            platform.scheduler(), config, announcer, writer, clock, world.resolve("data"));
+    announcements = announcing;
+    config.onSet(next ->
+        platform
+            .scheduler()
+            .runGlobal(() -> {
+              picking.reloaded();
+              redrawPicker.run();
+            }));
     seasons.start();
     settingUp.start(offersSetup, seasons.state().isPresent() || seasons.loadError().isPresent());
     if (gates != null) {
@@ -772,6 +851,11 @@ public final class Seasons implements SeasonsApi {
     map = mapping;
     mapping.start();
     apiService.start();
+    picking.start();
+    voting.start();
+    announcing.start();
+    pruning.started();
+    redrawPicker.run();
 
     FurthestTracker furthest =
         new FurthestTracker(seasons::state, config, players, hall.bounds(), platform.world());
@@ -963,6 +1047,69 @@ public final class Seasons implements SeasonsApi {
             drawing);
     wanding.bindCorners(player -> drawing.walk(player).isPresent(), zoneCommands::addCorner);
     nodes.addAll(zoneCommands.nodes());
+    com.petepeterepeat.seasons.core.picker.Versions versioning =
+        new com.petepeterepeat.seasons.core.picker.Versions(
+            platform,
+            config,
+            loader,
+            writer,
+            audit,
+            seasons::state,
+            seasonBackups,
+            () -> {
+              var _ =
+                  writer
+                      .submit(loader::load)
+                      .thenAcceptAsync(
+                          result ->
+                              result
+                                  .snapshot()
+                                  .ifPresent(next -> {
+                                    config.set(next);
+                                    seasons.reloaded(next);
+                                  }),
+                          serverThread);
+            },
+            SeasonService.ADMIN_PERMISSION);
+    versioning.started();
+    afterLaunch.add(() -> seasons.state().ifPresent(st -> versioning.launched(st.season())));
+    afterLaunch.add(picking::launched);
+    picking.bindAccepting(
+        new com.petepeterepeat.seasons.core.picker.PickerService.Accepting() {
+          @Override
+          public void candidate(
+              CommandSource source, String name, com.petepeterepeat.seasons.core.port.Position at) {
+            spawnCommands.add(
+                source,
+                new Arguments(
+                    Map.of(
+                        "name", name, "at", at.blockX() + " " + at.blockY() + " " + at.blockZ())));
+          }
+
+          @Override
+          public void spawn(CommandSource source, String candidate) {
+            spawnCommands.set(source, new Arguments(Map.of("candidate", candidate)));
+          }
+
+          @Override
+          public void zone(CommandSource source, String id) {
+            zoneCommands.suggest(
+                source, new Arguments(Map.of("id", id, "options", "--polygon --inhabited")));
+          }
+
+          @Override
+          public void generatedOn(int season, String version) {
+            versioning.generatedOn(season, version);
+          }
+        });
+    com.petepeterepeat.seasons.core.picker.PickerCommands pickCommands =
+        new com.petepeterepeat.seasons.core.picker.PickerCommands(
+            platform, config, picking, SeasonService.ADMIN_PERMISSION, visiting::adminGo);
+    pickerCommands = pickCommands;
+    nodes.add(pickCommands.node());
+    nodes.add(voting.node());
+    nodes.add(versioning.node());
+    nodes.add(pruning.node());
     nodes.add(
         new MarkerCommands(platform, config, loader, edits, world.resolve("backups"), maps::status)
             .node());
@@ -1158,6 +1305,26 @@ public final class Seasons implements SeasonsApi {
     }
     setupLeft = setupCommands::left;
     built.bindHelp(help);
+    built.bindNotes(
+        () -> {
+          List<Message> lines = new ArrayList<>(picking.versionWarnings());
+          picking
+              .running()
+              .ifPresent(p ->
+                  lines.add(
+                      config
+                          .get()
+                          .messages()
+                          .get(
+                              "picker.status-line",
+                              "season",
+                              Integer.toString(p.season()),
+                              "pins",
+                              Integer.toString(p.standing().size()))));
+          lines.add(pruning.statusLine());
+          return lines;
+        },
+        picking::versionWarnings);
     platform.commands().register(help.decorate(built.root(nodes), suggestions), List.of("seasons"));
     HallCommands hallCommands =
         new HallCommands(
@@ -1736,6 +1903,15 @@ public final class Seasons implements SeasonsApi {
     if (map != null) {
       map.stop();
     }
+    if (picker != null) {
+      picker.stop();
+    }
+    if (votes != null) {
+      votes.stop();
+    }
+    if (announcements != null) {
+      announcements.stop();
+    }
     if (api != null) {
       api.stop();
     }
@@ -2001,6 +2177,193 @@ public final class Seasons implements SeasonsApi {
     } catch (RuntimeException e) {
       out.completeExceptionally(e);
     }
+  }
+
+  /** Webhooks that never post the seed, in any of its forms (M13). */
+  private static com.petepeterepeat.seasons.core.announce.Webhooks scrubbing(
+      com.petepeterepeat.seasons.core.announce.Webhooks inner,
+      com.petepeterepeat.seasons.core.picker.SeedSecret seed) {
+    return new com.petepeterepeat.seasons.core.announce.Webhooks() {
+      @Override
+      public void post(java.net.URI webhook, String content) {
+        inner.post(webhook, seed.scrub(content));
+      }
+
+      @Override
+      public void close() {
+        inner.close();
+      }
+    };
+  }
+
+  /** The picker, its pruning and votes, once started; for tests. */
+  Optional<com.petepeterepeat.seasons.core.picker.PickerService> pickerService() {
+    return Optional.ofNullable(picker);
+  }
+
+  Optional<com.petepeterepeat.seasons.core.picker.Pruner> prunerService() {
+    return Optional.ofNullable(pruner);
+  }
+
+  Optional<com.petepeterepeat.seasons.core.picker.Votes> voteService() {
+    return Optional.ofNullable(votes);
+  }
+
+  /** The files in force, for tests. */
+  ConfigSnapshot configSnapshot() {
+    return config.get();
+  }
+
+  /** The seed guard, for tests. */
+  com.petepeterepeat.seasons.core.picker.SeedSecret seedSecret() {
+    return seed;
+  }
+
+  /** Runs work on the server thread and completes with its result. */
+  private <T> CompletableFuture<T> onServer(java.util.function.Supplier<T> work) {
+    CompletableFuture<T> out = new CompletableFuture<>();
+    platform.scheduler().runGlobal(() -> complete(out, work));
+    return out;
+  }
+
+  private static com.petepeterepeat.seasons.api.PickerReply reply(
+      com.petepeterepeat.seasons.core.picker.PickerService.Reply reply,
+      com.petepeterepeat.seasons.core.picker.SeedSecret seed) {
+    return new com.petepeterepeat.seasons.api.PickerReply(
+        reply.ok(),
+        seed.scrub(com.petepeterepeat.seasons.core.message.Messages.plain(reply.message())),
+        reply.id());
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.PickerView>> picker(
+      Optional<java.util.UUID> viewer) {
+    com.petepeterepeat.seasons.core.picker.PickerService running = picker;
+    return running == null
+        ? CompletableFuture.completedFuture(Optional.empty())
+        : onServer(() -> running.view(viewer));
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.PickerVerdict>> pickerVerdict(
+      int x, int z) {
+    com.petepeterepeat.seasons.core.picker.PickerService running = picker;
+    return running == null
+        ? CompletableFuture.completedFuture(Optional.empty())
+        : onServer(() ->
+            running.running().isPresent()
+                ? Optional.of(running.verdictView(x, z))
+                : Optional.<com.petepeterepeat.seasons.api.PickerVerdict>empty());
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.PickerSurvey>> pickerSurvey() {
+    com.petepeterepeat.seasons.core.picker.PickerService running = picker;
+    return running == null
+        ? CompletableFuture.completedFuture(Optional.empty())
+        : onServer(running::surveyView);
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.PickerReply> pickerPin(
+      java.util.UUID player, int x, int z, String name) {
+    com.petepeterepeat.seasons.core.picker.PickerService running = picker;
+    return running == null
+        ? CompletableFuture.completedFuture(
+            com.petepeterepeat.seasons.api.PickerReply.refused("Seasons isn't running"))
+        : onServer(() -> reply(running.pin(new PlayerId(player), x, z, name), seed));
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.PickerReply> pickerUnpin(
+      java.util.UUID player, String pin) {
+    com.petepeterepeat.seasons.core.picker.PickerService running = picker;
+    return running == null
+        ? CompletableFuture.completedFuture(
+            com.petepeterepeat.seasons.api.PickerReply.refused("Seasons isn't running"))
+        : onServer(() -> reply(running.unpin(new PlayerId(player), pin, false), seed));
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.PickerReply> pickerVote(
+      java.util.UUID player, List<String> choices) {
+    com.petepeterepeat.seasons.core.picker.PickerService running = picker;
+    return running == null
+        ? CompletableFuture.completedFuture(
+            com.petepeterepeat.seasons.api.PickerReply.refused("Seasons isn't running"))
+        : onServer(() -> reply(running.vote(new PlayerId(player), choices), seed));
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.PickerReply> pickerModerate(
+      java.util.UUID moderator, String action, List<String> arguments) {
+    com.petepeterepeat.seasons.core.picker.PickerCommands running = pickerCommands;
+    if (running == null) {
+      return CompletableFuture.completedFuture(
+          com.petepeterepeat.seasons.api.PickerReply.refused("Seasons isn't running"));
+    }
+    return onServer(() -> {
+      List<Message> said = new ArrayList<>();
+      PlayerId who = new PlayerId(moderator);
+      CommandSource source =
+          new CommandSource() {
+            @Override
+            public Optional<PlayerId> player() {
+              return Optional.of(who);
+            }
+
+            @Override
+            public void reply(Message message) {
+              said.add(message);
+            }
+          };
+      Optional<Message> refused = running.moderate(source, action, arguments);
+      String text =
+          seed.scrub(
+              String.join(
+                  "\n",
+                  (refused.isPresent() ? List.of(refused.get()) : said)
+                      .stream()
+                          .map(com.petepeterepeat.seasons.core.message.Messages::plain)
+                          .toList()));
+      return new com.petepeterepeat.seasons.api.PickerReply(
+          refused.isEmpty(), text, Optional.empty());
+    });
+  }
+
+  @Override
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.VoteView>> votes(
+      Optional<java.util.UUID> viewer) {
+    com.petepeterepeat.seasons.core.picker.Votes running = votes;
+    return running == null
+        ? CompletableFuture.completedFuture(List.of())
+        : onServer(() -> running.views(viewer));
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.PickerReply> vote(
+      java.util.UUID player, String vote, String option) {
+    com.petepeterepeat.seasons.core.picker.Votes running = votes;
+    return running == null
+        ? CompletableFuture.completedFuture(
+            com.petepeterepeat.seasons.api.PickerReply.refused("Seasons isn't running"))
+        : onServer(() -> reply(running.cast(new PlayerId(player), vote, option), seed));
+  }
+
+  @Override
+  public void dashboard(Optional<String> url) {
+    Optional<String> clean = url.filter(u -> u.startsWith("https://") || u.startsWith("http://"));
+    platform
+        .scheduler()
+        .runGlobal(() -> {
+          if (picker != null) {
+            picker.dashboard(clean);
+          }
+          if (votes != null) {
+            votes.dashboard(clean);
+          }
+          maps.addon(clean);
+        });
   }
 
   @Override

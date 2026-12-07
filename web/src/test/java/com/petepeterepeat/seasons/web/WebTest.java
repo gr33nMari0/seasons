@@ -347,6 +347,65 @@ class WebTest {
     assertThat(get("/api/v1/leaderboards", session).statusCode()).isEqualTo(401);
   }
 
+  /** A logged-in session's cookie, for Alex. */
+  private String logIn() throws Exception {
+    HttpResponse<String> asked = post("/api/v1/auth/device");
+    String code = JsonParser.parseString(asked.body()).getAsJsonObject().get("code").getAsString();
+    String device = asked.headers().firstValue("Set-Cookie").orElseThrow().split(";", -1)[0];
+    new WebCommands(web, Optional::empty, clock).link(alex, "Alex", false, code);
+    return get("/api/v1/auth/poll", device).headers().allValues("Set-Cookie").stream()
+        .filter(c -> c.startsWith(Routes.SESSION_COOKIE))
+        .findFirst()
+        .orElseThrow()
+        .split(";", -1)[0];
+  }
+
+  private HttpResponse<String> write(String path, String cookie, String csrf, String body)
+      throws Exception {
+    HttpRequest.Builder b =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body));
+    if (!cookie.isEmpty()) {
+      b.header("Cookie", cookie);
+    }
+    if (!csrf.isEmpty()) {
+      b.header(Routes.CSRF_HEADER, csrf);
+    }
+    return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  /** Pins and ballots, the first writes (M13): logged-in players, with this session's token. */
+  @Test
+  void writesNeedALoginAndTheSessionsCsrfToken() throws Exception {
+    String ballot = "{\"choices\":[\"p1\"]}";
+    assertThat(write("/api/v1/picker/ballot", "", "", ballot).statusCode()).isEqualTo(401);
+    String session = logIn();
+    assertThat(write("/api/v1/picker/ballot", session, "", ballot).statusCode()).isEqualTo(403);
+    assertThat(write("/api/v1/picker/ballot", session, "forged", ballot).statusCode())
+        .isEqualTo(403);
+    String csrf =
+        JsonParser.parseString(get("/api/v1/dashboard", session).body())
+            .getAsJsonObject()
+            .getAsJsonObject("viewer")
+            .get("csrf")
+            .getAsString();
+    // Past every check, to a Seasons that says no.
+    assertThat(write("/api/v1/picker/ballot", session, csrf, ballot).statusCode()).isIn(409, 503);
+    assertThat(
+            write("/api/v1/picker/ballot", session, csrf, "{\"choices\":[\"<b>\"]}").statusCode())
+        .isEqualTo(400);
+    assertThat(write("/api/v1/admin/picker", session, csrf, "{\"action\":\"end\"}").statusCode())
+        .isEqualTo(403);
+    assertThat(get("/api/v1/picker", "").statusCode()).isEqualTo(401);
+    HttpResponse<String> ics = get("/calendar.ics", "");
+    assertThat(ics.statusCode()).isEqualTo(200);
+    assertThat(ics.headers().firstValue("Content-Type"))
+        .hasValueSatisfying(t -> assertThat(t).startsWith("text/calendar"));
+    assertThat(get("/sw.js", "").statusCode()).isEqualTo(200);
+    assertThat(get("/pick", "").body()).contains("<!doctype html>");
+  }
+
   /** /web privacy's answers are lines from messages.yml, never an exception's own words. */
   @Test
   void privacyAnswersFromMessagesYml() throws Exception {

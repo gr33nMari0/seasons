@@ -28,6 +28,10 @@ permissions:
       seasons.web.admin.setup: true
       seasons.web.admin.reload: true
       seasons.web.admin.yearbook: true
+      seasons.web.admin.picker: true
+  seasons.web.admin.picker:
+    description: The season picker's moderator panel on the dashboard, /admin/picker. seasons.picker.moderate gives it too. Never granted by default
+    default: false
   seasons.web.admin.audit:
     description: The audit-log widget. Never granted by default
     default: false
