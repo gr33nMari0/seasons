@@ -23,6 +23,8 @@ export default {
     await standAt(ctx, admin, admin.username, { x: 70, y: FLOOR, z: 25 })
     await ctx.command(admin, `/hof hall hub 64 ${FLOOR - 1} 20 76 ${FLOOR + 10} 30`, /^The Hall's hub now spans /)
     await ctx.command(admin, '/hof hall spawn', /^The Hall spawn is now at /)
+    // The skin-only figure of 1.8.2; live figures are M14's default (A135).
+    await ctx.command(admin, '/season config set cells.inProgressFigure skin', /cells\.inProgressFigure/)
 
     const told = ctx.waitForMessages(alex, /^Your Hall of Fame cell for Season 3 is c1 in season-3\.$/, 20_000, 'Alex\'s cell')
     await ctx.command(admin, '/season decorate open', /^The decorating window for Season 3 is open/)

@@ -690,7 +690,8 @@ public final class Seasons implements SeasonsApi {
       if (!living.live(ref)) {
         return false;
       }
-      living.openView(viewer, ref);
+      // A tick later, as the archive view opens: not inside the click that asked for it.
+      platform.scheduler().runGlobal(() -> living.openView(viewer, ref));
       return true;
     });
     Dealer dealer =

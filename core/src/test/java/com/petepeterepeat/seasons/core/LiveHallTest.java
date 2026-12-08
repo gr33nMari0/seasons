@@ -160,6 +160,11 @@ class LiveHallTest {
     hof("/hof cell assign c1 Alex");
     // Admins see every live view; Sam isn't one.
     fake.withoutAdmin.add(players.get("Sam").id());
+    fake.setBlock(
+        7,
+        64,
+        6,
+        new com.petepeterepeat.seasons.core.port.BlockInfo("minecraft:barrel", true, false, false));
     wear("Alex", Optional.of(HELMET), Optional.empty());
     fake.player(players.get("Alex")).inventory =
         carrying(fake.player(players.get("Alex")).inventory);
