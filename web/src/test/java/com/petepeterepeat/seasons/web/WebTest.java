@@ -468,8 +468,7 @@ class WebTest {
     com.google.gson.JsonObject pseudo =
         JsonParser.parseString(get("/api/v1/dashboard?lang=en-XA", "").body()).getAsJsonObject();
     assertThat(pseudo.getAsJsonObject("texts").get("leaderboards.title").getAsString())
-        .startsWith("⟦Léáðé")
-        .doesNotContain("Leaderboards");
+        .isEqualTo("⟦Léádérböárdš ~~~~⟧");
   }
 
   /** The live Hall on the dashboard (M15): statuses on the plan, displays, a player's privacy. */
