@@ -34,6 +34,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | M12 Season recaps, history and export | Released as 1.9.0 (#75; plan in `docs/plans/m12-recaps-and-history.md`) | A132 to A134; see M12, below |
 | M13 Votes, events and the season picker | Released as 1.10.0 (#76; plan in `docs/plans/m13-votes-and-season-picker.md`; readings 453 to 474) | A115 to A123; see M13, below |
 | M14 The live Hall | Built for 1.11.0 (plan in `docs/plans/m14-live-hall.md`; readings 476 to 482) | A135 to A142, A43 widened; see M14, below |
+| M15 Reach | Built for 1.12.0 | A143 to A149; A140 widened |
 | 1.10.1 Review of M13, and the seams | Released as 1.10.1 (plan and findings in `docs/plans/patch-1.10.1-review.md`; reading 475): prunes safe against a crash while backing up, notifications only to browsers' push services, BlueMap's redraw behind `MapPublisher`, `docs/architecture.md` | unit: `PruneTest`, `PushTest`, `BlueMapPublisherTest`, `WebTest`, `ArchitectureTest`; `m10-biomes` made race-free |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
@@ -823,3 +824,23 @@ Built: `CellMoves` (whole-cell snapshots with entities, the journalled swap, the
 
 Found while building, on Paper: a structure placed over a filled chest's position dropped the chest's items, and a moved cell's armour stand was cancelled by Seasons' own Hall spawn guard. The move's check against its snapshots caught both and put the cells back; both cells are now emptied before either is written, and the guard lets a move's own placement through.
 
+## M15
+
+Reach, for 1.12.0 (plan in `docs/plans/m15-reach.md`; readings in `docs/questions.md` 483 to 492). M14's carried-over work came first.
+
+| Scenario | Test |
+| --- | --- |
+| A140 widened: each of two players near a leaderboard sees one line of their own, not the other's | `a140-podium-and-leaderboard.mjs`; unit: `HallDisplaysTest#eachViewerSeesTheirOwnLineUnderALeaderboardAndNobodyElseDoes` |
+| A143 the live Hall on the dashboard: online, last seen, no status after `/hof privacy online off`, the podium on the Hall map, "See it in the Hall", My season's switches, axe | `a143-live-hall-dashboard.mjs`; unit: `WebTest#theHallPlanShowsLiveStatusesAndAPlayerChangesTheirOwnLivePrivacy` |
+| A144 PlaceholderAPI's `/papi parse` of the season, phase, stage, countdown, rank and top; a hidden player left out | `a144-placeholders.mjs`; unit: `SeasonReachTest` |
+| A145 LuckPerms contexts: the open stage at Homecoming, a zone on entering and leaving, no relog | `a145-contexts.mjs`; unit: `SeasonReachTest#theZonePlaceholderIsOffUnlessTurnedOnAndContextsFollowTheZones` |
+| A146 Seasons' markers on squaremap and on Pl3xMap, named in `/season status` | `a146-maps-squaremap.mjs`, `a146-maps-pl3xmap.mjs`; unit: `SquaremapPublisherTest` |
+| A147 the pseudo-locale in game and on the dashboard, English beside it, a changed line as written | `a147-languages.mjs`; unit: `MessagesLocaleTest`, `WebTest#theDashboardsTextsFollowTheLanguageItAsksFor` |
+| A148 `SeasonEnded` with the season's awards, to a subscribed plugin | `a148-season-ended.mjs`; unit: `ApiEventsTest#theEndCarriesTheAwardsOnce` |
+| A149 beside WorldGuard: `/hof`, the Hall's protection, and the setup check's advice | `a149-worldguard.mjs`; unit: `CoexistenceTest` |
+
+Built: from M14's review, measures cached by season (N3), live gear from six slots (`Inventories#equipment`, N5), each viewer's own leaderboard line (`ViewerLines`, `Displays#spawnTextFor`, N2), `HallDisplays`' command tree and file split out (N7), and the dashboard part (N1: `liveCells`, `hallDisplays`, `livePrivacy` and `setLivePrivacy` in Seasons API 1.12, the Hall page's statuses, the Hall map's displays, leaderboards' links, My season's switches). Then `core.reach` (`SeasonFacts`, `Reach`, `SeasonPlaceholders`, `SeasonContexts`) with PlaceholderAPI's expansion and LuckPerms' calculator; `SeasonEnded`; squaremap and Pl3xMap publishers over `FlatMap` and `FlatPublisher`, every installed map at once (`MapPublishers`), the map named (D4); languages (`Message#in`, `lang/<locale>.yml`, the pseudo-locale, the check that a translation keeps placeholders and links; the dashboard's `?lang=` and language menu); advisories for WorldGuard and CoreProtect.
+
+Found while building: an English reader fell back to the pseudo-locale as "the same language" (a unit test caught it); `SeasonEnded` was missed when the state already named the next season at the Intermission (A148 caught it); asking for placeholders' boards every second without PlaceholderAPI made new Hall displays start from standings up to 30 s old (A140 caught it); the Hall map's SVG was marked as an image while holding links (axe, in A143); WorldEdit's and squaremap's Modrinth version numbers name other loaders' builds too, so their Paper builds are pinned by id.
+
+Not built, and why: Dynmap (no Paper build for 26.x) and a CoreProtect scenario (no 26.3 build); the 100-player synthetic performance scenario and the fake scheduler (N6) stay on the maintenance track; `HallDisplays`' command handlers are still in it.

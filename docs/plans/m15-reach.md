@@ -1,6 +1,6 @@
 # M15: reach (plan)
 
-Status: **approved** by the owner, 2026-12-08, with every recommended answer to the open decisions (proposed the same day, against the code at `e610c08`, 1.11.0). Release 1.12.0. Pillars: 4 (reach), 2 (a companion players return to); it must not set back 3 (trust). Nothing here changes `docs/spec.md` until the owner approves this plan; the amendments are listed at the end.
+Status: **built** for 1.12.0, 2026-12-08; **approved** by the owner, 2026-12-08, with every recommended answer to the open decisions (proposed the same day, against the code at `e610c08`, 1.11.0). Release 1.12.0. Pillars: 4 (reach), 2 (a companion players return to); it must not set back 3 (trust). Nothing here changes `docs/spec.md` until the owner approves this plan; the amendments are listed at the end.
 
 1.11.0 made the Hall live in the game, but its dashboard part and four review findings were left over (`docs/plans/m14-live-hall.md`, "What was built differently" and N1 to N8). This milestone finishes that first, then takes Seasons to the servers it can't reach today: servers that run their scoreboards and tab lists on PlaceholderAPI, their permissions on LuckPerms, their maps on squaremap, Pl3xMap or Dynmap, their players in other languages, and their protection beside WorldGuard and CoreProtect.
 
@@ -243,6 +243,20 @@ Each is `compileOnly`, never shipped in the jar, pinned in `libs.versions.toml`,
 - **Seasons API:** `SeasonEnded`, the new views, and the rule that events are added in minor versions.
 - **Acceptance scenarios:** A143 to A149; A140 and A43 widened.
 - **Decision log:** the open decisions below, as the owner settles them.
+
+## What was built differently
+
+Built in one pull request, as M14 was, with every acceptance scenario (A140 widened, A143 to A149) passing on Paper. Where the build differs from the plan above:
+
+- **The spike** (2026-12-08): PlaceholderAPI 2.12.3, LuckPerms 5.5.71, squaremap 1.4.4, Pl3xMap 26.3-557 and WorldGuard 7.0.21 (with WorldEdit 7.4.6) have 26.3 builds. **Dynmap has no Paper build for any 26.x drop, so it isn't in 1.12.0**; **CoreProtect's builds stop at 26.2**, so it gets the setup check's advice and the guide but no scenario (reading 491). ADR 0016 covers squaremap and Pl3xMap together; no ADR was needed for WorldGuard or CoreProtect, since Seasons calls neither's API.
+- **A viewer's own leaderboard line is added under the board** for every viewer on it, rather than the shared board hidden from them and redrawn (reading 484), so `Displays` gained one method, `spawnTextFor`, not two.
+- **No `MeasureView` in the API**: the dashboard links a leaderboard to the Hall from `hallDisplays()`, whose displays carry their measure, so no list of measures was needed. Live statuses ride on the Hall plan's cells (`/api/v1/hall/{n}/plan`) and displays on the Hall map (`/api/v1/hall/map`) rather than new routes; the live-privacy write is `/api/v1/me/live-privacy`.
+- **No `Players#locale` port method**: the adapter resolves each message for its reader as it sends (`Message#in`, `PaperText#render(Message, CommandSender)`), so the core never needs a player's language. Text placed inside another line stays in the server's language this release (reading 486). The pseudo-locale is made as Seasons loads, not shipped as a file (reading 487); the check that a translation keeps English's placeholders and links runs as lines load and in `MessagesLocaleTest`, not as a separate Gradle task.
+- **Contexts and placeholders use the API's phase names** (`setup`, `active`, `countdown`, `archiving`, `intermission`; reading 483). There is no `%seasons_firsts_left%` (reading 489).
+- **`SeasonEnded`** carries the season, when, and each award's id, measure, value and winners; not a player count.
+- **squaremap and Pl3xMap aren't asked to redraw after a prune** (reading 490).
+- **Placeholders' boards are worked out only while PlaceholderAPI is installed** (`Reach#wantBoards`), after A140 showed that working them out ahead of time made a new display start from standings up to `hof.displays.every` old.
+- **Not built, back to the maintenance track:** the 100-player synthetic scenario (`perf-100`) and N6's fake scheduler; the tests that needed it wait for their text instead. N7 moved `HallDisplays`' command tree and file out (`HallDisplayCommands`, `DisplaysFile`); its command handlers are still in it.
 
 ## Decisions (owner, 2026-12-08)
 

@@ -1,6 +1,6 @@
 # Seasons — specification
 
-Nov 17, 2026 · @Peter Woodhead · updated Dec 8, 2026, for 1.10.0
+Nov 17, 2026 · @Peter Woodhead · updated Dec 8, 2026, for 1.12.0
 
 This is the design, and the source of truth for every rule, setting and command. What's built is in `docs/progress.md`, what comes next in `docs/plans/roadmap.md`, and the user docs in `site/`.
 
@@ -360,7 +360,7 @@ Live displays show "this server, now" in the Hall, drawn as display entities and
 | Display | Shows |
 | --- | --- |
 | `podium` | The top three by a measure as mannequins on the anchor, first in the middle, in their gear (or skin only, by `hof.live.figure` and each player's own setting), each with name and number |
-| `leaderboard` | The top N (5 by default) by a measure as text; a viewer on it sees their own line marked, and one below it sees their own line added, for them alone |
+| `leaderboard` | The top N (5 by default) by a measure as text; since M15 each viewer near it who is on the board sees one line of their own under it, for them alone: their place in the top, their place below it, or their number while they hide from the leaderboards |
 | `counter` | One number with a label: a measure's total over everyone, or the count of players, deaths or firsts claimed |
 | `race` | A bar each for the top N towards a goal, such as "Advancements: Alex 61 / 122" |
 | `firsts` | The season's firsts, claimed and still up for grabs |
@@ -664,12 +664,16 @@ Every integration is optional and loads only when its plugin or setting is prese
 | Discord | Outbound webhooks only, no bot: reminders, season end, awards, season firsts, the dragon slayer, launch, Homecoming, announce-mode zone entries | A second admin webhook receives alerts (tripwire hits, reconcile repairs, recovery runs). URLs come from the secrets file or environment. |
 | Chat bridges (DiscordSRV and similar) | Nothing | Game broadcasts already appear in their relay |
 | Permissions | Bukkit permission checks, so LuckPerms or any permissions plugin works | Without one, nodes use the defaults in paper-plugin.yml: player nodes for everyone, admin and curation nodes for ops |
+| LuckPerms contexts (M15) | `seasons-phase` (`setup`, `active`, `countdown`, `archiving`, `intermission`), `seasons-stage` (`frontier`, `open`) and `seasons-zone` (each zone a player stands in, or `none`), so a permission can depend on the season; applied at once as they change, without a relog | Read from one snapshot of the season made on the server thread, at once on any thread |
+| PlaceholderAPI (M15) | `%seasons_...%` placeholders: season, phase, stage, day, countdowns, what's coming, zones' unlocks, firsts, a player's cell, and a measure's number, rank and top players (`placeholders.measures`) | In the server's language; never coordinates; `%seasons_zone%` only with `placeholders.playerZone`; players hidden with `/web privacy` have no rank or number and are left out of tops |
+| squaremap and Pl3xMap (M15) | The same `Seasons` marker set as BlueMap, flat, and the season picker's layer as markers; Seasons publishes to every supported map installed | BlueMap's addon, flat and 3D, stays BlueMap's. Dynmap waits for a build on the supported drops |
+| WorldGuard and CoreProtect (M15) | Nothing; `/season setup check` names either when installed and says what to set: the Hall out of WorldGuard's regions or `passthrough` with entry, exit and teleports allowed, and no CoreProtect rollback inside the Hall | A rollback over the Hall can restore blocks, and in legacy galleries' containers items, that Seasons moved |
 
 Spawn candidates are shown on BlueMap only as small previews, one bounded BlueMap map per candidate, so the group can vote on terrain without the whole new area being revealed. The chosen area stays unrendered until launch. Both are BlueMap settings, covered in the runbook. From M13 the season picker does this for the group: suggestions and shortlisted pins get small generated previews within a budget, and the land nobody chose can be pruned afterwards.
 
 ## Web companion
 
-Seasons Web, a separate add-on plugin, turns each server into a live dashboard for phones, iPads and second monitors. A static public site explains the plugins and sends people on to their own server's dashboard. It needs Seasons installed, reads game data only through Seasons' API, and is off by default and read-only in v1. Ballots and pins (M13) are its first writes: a player's own choices, never a change to the world; everything else stays read-only until M16.
+Seasons Web, a separate add-on plugin, turns each server into a live dashboard for phones, iPads and second monitors. A static public site explains the plugins and sends people on to their own server's dashboard. It needs Seasons installed, reads game data only through Seasons' API, and is off by default and read-only in v1. Ballots and pins (M13) are its first writes: a player's own choices, never a change to the world; since M15 so is a player's own live-cell privacy, as `/hof privacy`. Everything else stays read-only until M16. Since M15 the Hall page shows each live cell's owner as its plaque does (online, away or last seen) to viewers who may see who's online, the Hall map shows display areas and displays, a leaderboard a display shows says how to see it in the Hall, and the dashboard is shown in the browser's language where `lang/` has a translation.
 
 **Packaging and compatibility**
 
@@ -1071,6 +1075,7 @@ Human-owned settings, command-editable definitions and plugin-owned state live i
 plugins/Seasons/
   config.yml              # human-owned settings, fully commented
   messages.yml            # every player-facing string
+  lang/<locale>.yml       # M15: translations of messages.yml, by the game's locale (de_de, fr_fr...)
   secrets.yml             # webhook URLs (or env SEASONS_DISCORD_WEBHOOK, SEASONS_ADMIN_WEBHOOK); the seed, if set (M13)
   exports/                # Seasons bundles written by /season export (M12)
 <world>/seasons/
@@ -1374,7 +1379,7 @@ How the design maps onto Paper. Everything here is public Paper API. `docs/paper
 ### Plugin setup
 
 - Each jar ships a `paper-plugin.yml` with `api-version: '26.3'` and no `plugin.yml`.
-- Seasons declares BlueMap as an optional server dependency (`required: false`, `load: BEFORE`), so BlueMap's API is on the classpath when it is installed. LuckPerms needs no declaration, because Seasons only calls `hasPermission`.
+- Seasons declares BlueMap as an optional server dependency (`required: false`, `load: BEFORE`), so BlueMap's API is on the classpath when it is installed. Since M15 it declares PlaceholderAPI, LuckPerms (for its contexts; permission checks still only call `hasPermission`), squaremap and Pl3xMap the same way.
 - Seasons registers its API with Bukkit's `ServicesManager`. Seasons Web and any other plugin fetch it from there.
 - Seasons Web declares Seasons as a required server dependency (`required: true`, `load: BEFORE`, `join-classpath: true`), so Paper always enables Seasons first.
 - Permission nodes and their defaults are declared in `paper-plugin.yml`: player nodes `true`, admin and curation nodes `op`, bypass nodes `false`. Bukkit has no op levels, so the old level 3 and 4 fallbacks become "ops".
@@ -1995,9 +2000,16 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A137. `/hof cell contents swap c1 c4` swaps two decorated cells exactly (blocks, a chest's contents, an item frame's item, an armour stand's gear, owners and anchors); `/hof undo` swaps them back (M14).
 - A138. A crash after a move's destination is written and before `CELL_MOVE_DONE`, then a start, leaves both cells exactly as before the move, every item once (M14).
 - A139. `/hof gallery order season-3 by rank --dry-run` lists the moves; without it the best player's cell ends nearest the hub; `order: rank` orders at `orderAt` and not while the window is open (M14).
-- A140. A play-time podium in the hub shows the top three as mannequins in order and redraws within 30 s when the third passes the second; a player hidden from the leaderboards is left off; a mob-kills leaderboard lists the top five (M14).
+- A140. A play-time podium in the hub shows the top three as mannequins in order and redraws within 30 s when the third passes the second; a player hidden from the leaderboards is left off; a mob-kills leaderboard lists the top five (M14), and each of two players near it sees one line of their own and not the other's (M15).
 - A141. A counter of diamonds mined this season goes up by exactly the diamond ore mined; a podium in a display area can't be broken (M14).
 - A142. A `showcase: play-time` gallery shows the top three's live figures in its three nearest cells and follows the ranking with no block changed; at season end each is dealt the cell that showed them (M14).
+- A143. The Hall page shows a live cell's "Online now", then "Last seen" after its owner leaves, and no status after `/hof privacy online off`; a podium is on the Hall map; a leaderboard a display shows says "See it in the Hall"; a player turns what they carry off on My season and the game says so; axe finds no serious problem (M15).
+- A144. With PlaceholderAPI, `/papi parse` gives the season, phase, stage, end countdown, a player's play-time rank and the top player's name; a player hidden with `/web privacy` has no rank or number and leaves the top; `%seasons_zone%` is empty unless turned on (M15).
+- A145. With LuckPerms, a node granted in `seasons-stage=open` applies at Homecoming without a relog, and one in `seasons-zone=market` applies in the zone and not after leaving it (M15).
+- A146. On a server with squaremap, and on one with Pl3xMap, the startup summary and `/season status` name the map and count Seasons' markers on it (M15).
+- A147. A player whose game is set to `en_xa` reads `/season info` in the pseudo-locale and another in English; a line the server changed reaches both as written; the dashboard asked in `en-XA` answers in it (M15).
+- A148. A plugin subscribed to Seasons API receives `SeasonEnded` with the season's awards and winners (M15).
+- A149. With WorldGuard installed, `/hof` and the Hall's protection work as without it, and `/season setup check` says what to set (M15).
 
 **Performance**
 
@@ -2103,7 +2115,7 @@ Season 3 needs M0 to M3. The rest can follow during the season. Each milestone i
 13. **M10 Rich dashboard and web operations** (plan in `docs/plans/m10-rich-dashboard.md`, for 1.5.0). The biome explorer and checklists for multi-step advancements, the firsts board, goals kept in the browser, history charts, a map that fills its card, scrollable widgets, finer admin permissions, `/web reload`, `/web check` and `/web upgrade`, and DNS and hosting guides that start without Cloudflare.
 14. **M11 Setup wizard, zone tools, Hall and museum fixes** (plan in `docs/plans/m11-setup-and-hall.md`, for 1.6.0, with the Hall fixes first in 1.4.1). A Setup phase with a wizard, checkpoints and rollback, presets, and safe import of past seasons. Polygon zones, union and difference zones, zone groups, drafts and drawing tools. A configurable interaction policy and item exchange in the Hall, protected cell shells, placeholder figures for late returners, `/hof why`, owner-placed figures and anchors, and text that doesn't clip. Museums by command, with `/museum` to visit them. A practice world. Released as 1.6.0; drawing zones on the dashboard's map moved to M15.
 15. **Between M11 and M12: 1.7.0 and 1.8.0.** Unlock countdowns, Homecoming after the dragon, End events, past seasons' firsts and the egg-flag fix (1.7.0); what's coming in game and on the dashboard, decorating at Homecoming, ranked cells and the Hall map (1.8.0).
-16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12** (1.9.0, `docs/plans/m12-recaps-and-history.md`): season summaries kept for good, recaps in game and on the dashboard, history across seasons, a player's data, Seasons bundles and yearbooks; scenarios A132 to A134. **M13** (1.10.0, `docs/plans/m13-votes-and-season-picker.md`): the season picker, a seed-safe shared map for choosing the next spawn, with previews, versions per season and pruning candidates' land nobody chose; votes, scheduled announcements, an events calendar and notifications; scenarios A115 to A123. **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15**: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations). **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms. **M18** (long term): worlds, moving to a new world with the Hall and everyone's history, realms, data apart from worlds, and an optional SeasonsMultiverse (`docs/plans/m18-worlds.md`).
+16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12** (1.9.0, `docs/plans/m12-recaps-and-history.md`): season summaries kept for good, recaps in game and on the dashboard, history across seasons, a player's data, Seasons bundles and yearbooks; scenarios A132 to A134. **M13** (1.10.0, `docs/plans/m13-votes-and-season-picker.md`): the season picker, a seed-safe shared map for choosing the next spawn, with previews, versions per season and pruning candidates' land nobody chose; votes, scheduled announcements, an events calendar and notifications; scenarios A115 to A123. **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15** (1.12.0, `docs/plans/m15-reach.md`): M14's dashboard part and review findings, then reach: PlaceholderAPI, LuckPerms contexts, squaremap and Pl3xMap, translations, `SeasonEnded`, and advice beside WorldGuard and CoreProtect; scenarios A143 to A149. **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms. **M18** (long term): worlds, moving to a new world with the Hall and everyone's history, realms, data apart from worlds, and an optional SeasonsMultiverse (`docs/plans/m18-worlds.md`).
 17. **Later: Seasons Adapters.** Fabric, then NeoForge, when a real server asks, each passing the same scenario suite. Bedrock players through Geyser if TheRanch wants them, after checking how mannequins and the archive view look to them.
 
 **Open decisions**
@@ -2194,6 +2206,7 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | The live Hall (M14, 2026-12-08): live figures are the default in-progress figure; by default everyone sees a live figure's gear and online status and players who played the season see its inventory, each player turning theirs down; live views and displays honour `/web privacy` and leave alts out | Peter |
 | Cells are still dealt when the window opens by default; dealing at first join is a setting (`cells.dealAt`) (M14) | Peter |
 | Cells' contents move whole, decoration entities included (`cells.moveEntities`), in journalled transactions that roll back from snapshots; automatic ordering never runs while decorating is open unless `cells.orderWhileOpen` is on (M14) | Peter |
+| Reach (M15, 2026-12-08): the owner approved every recommendation. Languages ship as the machinery, English and the pseudo-locale `en_xa`, real ones from the community; a line the server changed in messages.yml is shown as written to everyone; Seasons publishes to every supported map installed; `%seasons_zone%` is off by default; PlaceholderAPI is compiled against and never shipped (ADR 0014), with a licence check alongside the FAQ's wording; squaremap's scenario on every pull request, as each map's | Peter |
 
 ## Sources
 
