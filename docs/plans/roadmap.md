@@ -87,6 +87,7 @@ Each milestone should move at least one of these forward and must not set back t
 | **Patch** | 1.8.4 | Free play with a final decorating week; exits and entries from the selection; the named dragon egg (done) | 2, 1 |
 | **M12** | 1.9.0 | Season recaps, history and export (done) | 2 |
 | **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) (done) | 2, 1, 3 |
+| **Patch** | 1.10.1 | Review of M13: prune crash safety, notifications only to push services, BlueMap behind `MapPublisher`, `docs/architecture.md` and `ArchitectureTest` (done) | 3, 4, 5 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
 | M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |

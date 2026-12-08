@@ -32,7 +32,8 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.8.3 Hall fixes | Released as 1.8.3: in-progress figures for offline owners; dashboard names for cells assigned by UUID | unit: `CellDealTest` (`anOfflineOwnersCellStillShowsTheirFigureWhileTheSeasonIsPlayed`, `aCellAssignedByUuidToSomeoneSeasonsHasNoRecordOfIsNamedOnTheDashboard`) |
 | 1.8.4 Free play | Released as 1.8.4 (plan in `docs/plans/patch-1.8.4-free-play.md`; readings in `docs/questions.md` 437 to 444): late players wait for final decorating, free play's welcome and status, exits from the selection, the named dragon egg and `/season egg give` | A129 to A131 (`a129-free-play`, `a130-final-decorating`, `a131-exit-from-selection`), A39 updated; unit: `CellDealTest`, `DragonTest`, `MuseumTest` |
 | M12 Season recaps, history and export | Released as 1.9.0 (#75; plan in `docs/plans/m12-recaps-and-history.md`) | A132 to A134; see M12, below |
-| M13 Votes, events and the season picker | Built for 1.10.0 (plan in `docs/plans/m13-votes-and-season-picker.md`; readings 453 to 470) | A115 to A123; see M13, below |
+| M13 Votes, events and the season picker | Released as 1.10.0 (#76; plan in `docs/plans/m13-votes-and-season-picker.md`; readings 453 to 474) | A115 to A123; see M13, below |
+| 1.10.1 Review of M13, and the seams | Released as 1.10.1 (plan and findings in `docs/plans/patch-1.10.1-review.md`; reading 475): prunes safe against a crash while backing up, notifications only to browsers' push services, BlueMap's redraw behind `MapPublisher`, `docs/architecture.md` | unit: `PruneTest`, `PushTest`, `BlueMapPublisherTest`, `WebTest`, `ArchitectureTest`; `m10-biomes` made race-free |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
 

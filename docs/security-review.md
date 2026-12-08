@@ -251,3 +251,7 @@ On branch `security-fixes`, one commit per fix, with a pull request into main. E
 The order is 1, 2, 3, 4, 5, 6: H1 stands alone, M1 removes H2's easy trigger, and 3 lays the journal ground that 4 builds on. After each commit, run the unit tests and that fix's `sec-*` scenario. Before pushing, run the full suite once in the background, and watch these most closely: `a04-*`, `a05-catch-up`, the five `a07-crash-*`, `a08-archive-view`, `a36-vault`, `m3-vault-crash-*` and `m4-curate-crash-*`.
 
 Low items (L1 to L7) and I1 are left for a follow-up unless you want them in this branch. L1 and L4 are small: match the expected destination instead of a flag, and re-check at `MONITOR`.
+
+## Later reviews
+
+- **1.10.1 (2026-12-08), M13's new surface:** the web writes, the BlueMap addon's login and bridge, Web Push, the calendar feed, the seed and pruning. Findings and fixes are in `docs/plans/patch-1.10.1-review.md`: R1 and R2 (a prune cut short while backing up), R3 (Web Push could be aimed at the server's own network) and R4 (the notification keys' file permissions), all fixed.
