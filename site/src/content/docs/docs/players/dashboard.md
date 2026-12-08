@@ -95,3 +95,8 @@ Add the dashboard to your home screen to use it as an app. **Notify me** turns o
 - `/web privacy` hides you from the leaderboards, and your counts and history from other players; run it again to show yourself.
 - Logged-in players can see your season recaps. `/web recap private` keeps them, and your figures in the season's yearbook, to you and the admins; `/web recap public` shares them again.
 - Your login lives on your server's dashboard, never on the public site.
+- **My season** has your live cell's switches: your gear on your figure, whether players may look at what you carry, and whether your plaque says you're online. They match `/hof privacy`, and you can't turn one on that your server keeps off.
+
+## Your language
+
+The dashboard shows itself in your browser's language when your server has a translation for it. If it has more than one, a language menu at the top lets you choose; your choice stays in this browser.

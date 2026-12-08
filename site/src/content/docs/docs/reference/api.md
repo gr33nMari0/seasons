@@ -25,7 +25,9 @@ Declare Seasons as a dependency in your `paper-plugin.yml`, and check `seasons.a
 
 Since 1.8, `season()` says what's coming: `upcoming()` lists the season's end, Homecoming, each locked zone and the decorating window, soonest first, each with how it comes (`at`, `countdown`, `dragon`, `players-in-end`, `manual`, `homecoming`, `before-end`, `open` or `none`) and when. Each zone also has its dimension, group, what it becomes once unlocked, and when it `opens()`. Since 1.8.4, `upcoming()` can include `final` (final decorating), and on a server whose late players wait for it, `decorating()` says whether the season is in `free-play` or `final` decorating, and when final decorating starts. A hall plan's wings, and the hub, say where they lie relative to the hub's centre, never where in the world.
 
-**Events** (`subscribe(listener)`): `PlayerJoined`, `SeasonFirst`, `DragonSlain`, `ZoneEntered`, `PhaseChanged`, `HomecomingStarted`, `PlayerArchived`, since 1.8 `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened` and `EggHeld`, since 1.9 `RecapsReady`, and since 1.10 `PickerOpened`, `PinAdded` (never where), `VoteCast` (counts only, never who), `VoteClosed` and `PickerChanged`.
+**Events** (`subscribe(listener)`): `PlayerJoined`, `SeasonFirst`, `DragonSlain`, `ZoneEntered`, `PhaseChanged`, `HomecomingStarted`, `PlayerArchived`, since 1.8 `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened` and `EggHeld`, since 1.9 `RecapsReady`, since 1.10 `PickerOpened`, `PinAdded` (never where), `VoteCast` (counts only, never who), `VoteClosed` and `PickerChanged`, and since 1.12 `SeasonEnded`, with each award given and its winners. New events come in minor versions, so give a `switch` over events a `default` branch.
+
+Since 1.12: `liveCells(season)` (each live cell and what its plaque says of its owner: `online`, `away`, `seen` with when, or `none`), `hallDisplays()` (display areas and displays, placed relative to the hub as `hallMap()` places galleries), and a player's own `livePrivacy(uuid)` and `setLivePrivacy(uuid, part, shown)`.
 
 ## The Web API
 

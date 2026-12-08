@@ -91,6 +91,7 @@ class SeasonReachTest {
             Optional.empty());
     seasons.start();
     reach = seasons.reach().orElseThrow();
+    reach.wantBoards();
     placeholders =
         new SeasonPlaceholders(
             reach::facts,

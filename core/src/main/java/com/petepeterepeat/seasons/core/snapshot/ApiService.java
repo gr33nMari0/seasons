@@ -304,32 +304,35 @@ public final class ApiService {
           new SeasonsEvent.DragonSlain(
               k.at(), is.season(), k.slayer().map(p -> new PlayerName(p.uuid(), k.name()))));
     }
+    // A season's awards, worked out as its Intermission began (M15): that season ended. Compared by
+    // season, since the state may already name the next season by then.
+    if (before.isPresent()) {
+      Set<Integer> had = new HashSet<>();
+      before.get().awards().forEach(x -> had.add(x.season()));
+      for (com.petepeterepeat.seasons.core.season.SeasonAwards given : is.awards()) {
+        if (had.contains(given.season())) {
+          continue;
+        }
+        out.add(
+            new SeasonsEvent.SeasonEnded(
+                given.at(),
+                given.season(),
+                given.given().stream()
+                    .map(award ->
+                        new SeasonsEvent.Award(
+                            award.id(),
+                            award.measure(),
+                            award.value(),
+                            award.winners().stream()
+                                .map(w -> new PlayerName(w.player().uuid(), w.name()))
+                                .toList()))
+                    .toList()));
+      }
+    }
     if (!sameSeason || before.isEmpty()) {
       return out;
     }
     SeasonState was = before.get();
-    // The season's awards, worked out as its Intermission began (M15): the season ended.
-    boolean hadAwards = was.awards().stream().anyMatch(x -> x.season() == is.season());
-    if (!hadAwards) {
-      is.awards().stream()
-          .filter(x -> x.season() == is.season())
-          .findFirst()
-          .ifPresent(given ->
-              out.add(
-                  new SeasonsEvent.SeasonEnded(
-                      given.at(),
-                      is.season(),
-                      given.given().stream()
-                          .map(award ->
-                              new SeasonsEvent.Award(
-                                  award.id(),
-                                  award.measure(),
-                                  award.value(),
-                                  award.winners().stream()
-                                      .map(w -> new PlayerName(w.player().uuid(), w.name()))
-                                      .toList()))
-                          .toList())));
-    }
     // Zones unlocked on their own, a group once (1.8).
     Set<String> opened = new HashSet<>();
     for (Map.Entry<String, Boolean> zone : is.zones().unlocked().entrySet()) {

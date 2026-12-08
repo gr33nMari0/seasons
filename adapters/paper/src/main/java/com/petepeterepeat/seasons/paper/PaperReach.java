@@ -68,6 +68,7 @@ final class PaperReach implements AutoCloseable {
                   clock),
               seasons.version());
       expansion.register();
+      reach.wantBoards();
       return expansion::unregister;
     }
   }

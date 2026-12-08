@@ -68,6 +68,9 @@ public final class Reach {
   private final List<Consumer<Optional<UUID>>> changed = new CopyOnWriteArrayList<>();
   private Optional<ScheduledTask> timer = Optional.empty();
 
+  /** Whether anything reads the boards (placeholders do); until then none are asked for. */
+  private volatile boolean boardsWanted;
+
   public Reach(
       Platform platform, ConfigHolder config, Measures measures, Sources sources, Clock clock) {
     this.platform = platform;
@@ -85,6 +88,15 @@ public final class Reach {
   public void stop() {
     timer.ifPresent(ScheduledTask::cancel);
     timer = Optional.empty();
+  }
+
+  /**
+   * Keeps every measure placeholders may name worked out, for something that reads them, such as
+   * PlaceholderAPI's placeholders. Without it no board is asked for, so Hall displays' standings
+   * aren't fetched ahead of their own drawing.
+   */
+  public void wantBoards() {
+    boardsWanted = true;
   }
 
   /** The latest facts; any thread. */
@@ -175,7 +187,7 @@ public final class Reach {
   }
 
   private void refreshBoards(SeasonFacts now) {
-    if (now.season().isEmpty()) {
+    if (now.season().isEmpty() || !boardsWanted) {
       boards.clear();
       return;
     }

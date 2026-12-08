@@ -8,8 +8,15 @@ import { FLOOR } from '../lib/hall.mjs'
 import { standAt } from '../lib/visits.mjs'
 import { box, launchFrontier } from '../lib/zones.mjs'
 
+/** LuckPerms ignores a player's commands sent too close together: two seconds between them. */
+async function lp (ctx, admin, command, expect) {
+  await new Promise((resolve) => setTimeout(resolve, 2 * SECOND))
+  return ctx.command(admin, command, expect)
+}
+
 /** Whether LuckPerms says a player has a node now, in their current contexts. */
 async function has (ctx, admin, player, node) {
+  await new Promise((resolve) => setTimeout(resolve, 2 * SECOND))
   const lines = []
   const listen = (text) => lines.push(text)
   admin.on('messagestr', listen)
@@ -35,8 +42,8 @@ export default {
     await box(ctx, admin, 'market', market.from, market.to)
     await ctx.command(admin, '/season zone mode market announce', /^Zone market is now announce while it is locked\.$/)
 
-    await ctx.command(admin, '/lp user Alex permission set example.open true seasons-stage=open', /example\.open/)
-    await ctx.command(admin, '/lp user Alex permission set example.market true seasons-zone=market', /example\.market/)
+    await lp(ctx, admin, '/lp user Alex permission set example.open true seasons-stage=open', /example\.open/)
+    await lp(ctx, admin, '/lp user Alex permission set example.market true seasons-zone=market', /example\.market/)
     assert(!await has(ctx, admin, 'Alex', 'example.open'), 'not in the Frontier stage')
 
     // Homecoming: the stage is open, and the node applies without a relog.

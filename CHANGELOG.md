@@ -4,6 +4,25 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-08
+
+### Added
+
+- The live Hall on the dashboard: the Hall page shows each live cell's owner as its plaque does (online, away or last seen), the Hall map shows display areas and displays, a leaderboard a Hall display shows says "See it in the Hall" with the command that takes you there, and My season has your live cell's three privacy switches, as `/hof privacy`.
+- A leaderboard in the Hall shows each player near it one line of their own, which nobody else sees: their place in the top, their place below it, or their number while they hide from the leaderboards.
+- PlaceholderAPI: `%seasons_...%` placeholders for the season, phase, stage, day, countdowns, what's coming, zones' unlocks, firsts, a player's cell, and any measure's number, rank and top players (`placeholders.measures`). Players hidden with `/web privacy` are left out; `%seasons_zone%` is off unless `placeholders.playerZone` is on.
+- LuckPerms contexts `seasons-phase`, `seasons-stage` and `seasons-zone`, so a permission can depend on the season; they apply at once, without a relog.
+- squaremap and Pl3xMap get Seasons' markers as BlueMap does, the season picker's layer included; Seasons publishes to every supported map installed.
+- Languages: each player sees Seasons in their game's language, and the dashboard in the browser's, from translations in `lang/<locale>.yml` beside each `messages.yml`. A line the server changed is shown as written to everyone. `messages.locale: server` turns it off. The pseudo-locale `en_xa` tests text for translation.
+- `/season setup check` says what to set beside WorldGuard and CoreProtect.
+- Seasons API 1.12: the `SeasonEnded` event with the season's awards, and `liveCells`, `hallDisplays`, `livePrivacy` and `setLivePrivacy`.
+
+### Changed
+
+- `/season status` and the startup summary name the web map in use, or say that none of BlueMap, squaremap or Pl3xMap is installed.
+- Hall displays' standings are kept per season, so a display never shows the last season's just after a launch.
+- A live figure reads only what its owner wears and holds, not their whole inventory.
+
 ## [1.11.0] - 2026-12-08
 
 ### Changed

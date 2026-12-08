@@ -200,7 +200,7 @@ export function hallMap (app, map, shown) {
       : svg('g', {}, parts)
   }
   return el('figure', { class: 'hall-map' },
-    svg('svg', { class: 'map-svg', viewBox: `${minX - margin} ${minZ - margin} ${maxX - minX + 2 * margin} ${maxZ - minZ + 2 * margin}`, role: 'img', 'aria-label': app.t('hall.map'), focusable: 'false' },
+    svg('svg', { class: 'map-svg', viewBox: `${minX - margin} ${minZ - margin} ${maxX - minX + 2 * margin} ${maxZ - minZ + 2 * margin}`, role: 'group', 'aria-label': app.t('hall.map'), focusable: 'false' },
       map.hub ? svg('g', {}, svg('rect', { class: 'map-hub', x: map.hub.x, y: map.hub.z, width: map.hub.w, height: map.hub.d }), label(app.t('hall.hub'), map.hub)) : null,
       placed.map(shape),
       areas.map((a) => svg('g', {}, svg('rect', { class: 'map-area', x: a.area.x, y: a.area.z, width: a.area.w, height: a.area.d }), label(a.id, a.area))),

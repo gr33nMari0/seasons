@@ -167,6 +167,12 @@ class ApiEventsTest {
     assertThat(end.season()).isEqualTo(3);
     assertThat(end.awards().getFirst().id()).isEqualTo("most-dedicated");
     assertThat(end.awards().getFirst().winners().getFirst().name()).isEqualTo("Alex");
+    // Even when the state already names the next season.
+    SeasonState next =
+        SeasonState.start(4, com.petepeterepeat.seasons.core.season.Stage.OPEN, Optional.of(NOW))
+            .withAwards(awards);
+    assertThat(ApiService.changes(Optional.of(playing), Optional.of(next), NOW))
+        .anyMatch(e -> e instanceof SeasonsEvent.SeasonEnded end3 && end3.season() == 3);
     // Once: the next look sees nothing new.
     assertThat(ApiService.changes(Optional.of(ended), Optional.of(ended), NOW))
         .noneMatch(SeasonsEvent.SeasonEnded.class::isInstance);

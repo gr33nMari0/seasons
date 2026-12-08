@@ -151,6 +151,18 @@ Compiled against `io.papermc.paper:paper-api` 26.3 (see `gradle/libs.versions.to
 | `PluginBootstrap#bootstrap`, `BootstrapContext#getDataDirectory`, `#getLogger`; `bootstrapper` in `paper-plugin.yml` | `SeasonsBootstrap` | A confirmed prune of candidates' land, before any world loads (M13) |
 | `Bukkit.getPluginsFolder` | `PaperWorld` | On scenario servers only: a test's stand-in game version and strongholds (`plugins/Seasons/scenario-*.txt`), since their flat world has none (M13) |
 
+
+### Since 1.12 (M15)
+
+| API | Where | Why |
+| --- | --- | --- |
+| `Player#locale()`, `Locale#toString` | `PaperText#render(Message, CommandSender)` | Each player's own language for chat, titles, action bars and books |
+| `Server#getOnlinePlayers`, `Server#getConsoleSender`, `Audience#sendMessage` | `PaperPlayers#broadcast` | A broadcast sent to each player in their language, and to the console in the server's |
+| `PlayerInventory#getHelmet`, `#getChestplate`, `#getLeggings`, `#getBoots`, `#getItemInMainHand`, `#getItemInOffHand` | `PaperInventories#equipment` | A live figure's gear read from six slots (M14's N5) |
+| `World#spawn(Location, Class<TextDisplay>, Consumer)`, `Entity#setVisibleByDefault(false)`, `Player#showEntity(Plugin, Entity)` | `PaperOutlines#textFor` | A leaderboard line seen by one viewer alone (M14's N2) |
+| `PluginManager#getPlugin` (for `PlaceholderAPI`, `LuckPerms`, `squaremap`, `Pl3xMap`, `WorldGuard`, `CoreProtect`) | `PaperReach`, `PaperMaps`, `SeasonsPlugin` | Each integration only when its plugin is installed; advisories for the setup check |
+| `paper-plugin.yml` optional dependencies on PlaceholderAPI, LuckPerms, squaremap and Pl3xMap | resources | Their classes on Seasons' classpath when installed |
+
 ## BlueMap (`integrations`, only when BlueMap is installed)
 
 Not Paper API, but checked the same way against each BlueMap release: `bluemap-api` is pinned in `gradle/libs.versions.toml`, and `m3-bluemap` runs it on a real BlueMap (ADR 0004).
@@ -170,6 +182,17 @@ BlueMap's web app has no published API for addons, so the addon (`seasons-picker
 | `window.BlueMap`: `Three` (groups, meshes, line loops, materials), `CSS2DObject`, `animate` | Land, biomes, the ring and strongholds as objects in block coordinates, pins and cards as HTML anchored in the world, and the 3D tilt |
 | The `bluemapMapInteraction` event (`hiresHit`, `lowresHits`, `ray`) | Where the map was clicked, even where no land is drawn yet |
 | The theme's `--theme-bg`, `--theme-fg`, `--theme-bg-light`, `--theme-fg-light`, `--theme-bg-hover` | The panel and cards in BlueMap's light or dark theme |
+
+## PlaceholderAPI, LuckPerms, squaremap and Pl3xMap (`integrations`, each only when installed, M15)
+
+Not Paper API, but checked the same way: each API is pinned in `gradle/libs.versions.toml` (ADRs 0014 to 0016) and runs in a scenario on a real plugin.
+
+| API | Where | Why |
+| --- | --- | --- |
+| PlaceholderAPI `PlaceholderExpansion` (`#getIdentifier`, `#getAuthor`, `#getVersion`, `#persist`, `#onRequest(OfflinePlayer, String)`, `#register`, `#unregister`), `OfflinePlayer#getUniqueId` | `SeasonsExpansion`, `PaperReach` | The `%seasons_...%` placeholders (A144) |
+| LuckPerms `LuckPermsProvider.get`, `LuckPerms#getContextManager`, `ContextManager#registerCalculator`, `#unregisterCalculator`, `#signalContextUpdate`, `ContextCalculator`, `ContextConsumer#accept`, `ImmutableContextSet.builder`; Bukkit `Player#getUniqueId`, `Server#getPlayer(UUID)` | `SeasonsContexts`, `PaperReach` | The `seasons-phase`, `seasons-stage` and `seasons-zone` contexts (A145) |
+| squaremap `SquaremapProvider.get`, `Squaremap#getWorldIfEnabled`, `MapWorld#layerRegistry`, `Registry#register`, `#unregister`, `#hasEntry`, `SimpleLayerProvider.builder`, `#addMarker`, `Key.of`, `Point.of`, `Marker.polygon`, `.circle`, `MarkerOptions.builder`, `BukkitAdapter.worldIdentifier(World)` | `SquaremapPublisher`, `PaperMaps` | Seasons' marker set on squaremap (A146) |
+| Pl3xMap `Pl3xMap.api`, `#getWorldRegistry`, `WorldRegistry#get`, `World#getLayerRegistry`, `Registry#register`, `#unregister`, `#has`, `new SimpleLayer`, `#addMarker`, `Layer#setShowControls`, `#setDefaultHidden`, `#setUpdateInterval`, `Marker.polygon`, `.circle`, `Polyline.of`, `Point.of`, `Options.builder`; Bukkit `World#getName` | `Pl3xMapPublisher`, `PaperMaps` | Seasons' marker set on Pl3xMap (A146) |
 
 ## Seasons Web (`web`)
 
@@ -222,3 +245,4 @@ BlueMap's web app has no published API for addons, so the addon (`seasons-picker
 | `World#spawn(Location, Class, CreatureSpawnEvent.SpawnReason)`, `LivingEntity` | `/scenario place-entity` for a creature, spawned with the reason the game's own placing gives it (A75) |
 | `PluginManager#getPlugin`, `Server#getWorlds`, `World#getKey`; BlueMap's `BlueMapAPI.getInstance`, `#getWorld(Object)`, `BlueMapWorld#getMaps`, `BlueMapMap#getId`, `#getMarkerSets`, `MarkerSet#getLabel`, `#getMarkers`, `Marker#getType`, `#getLabel`, `#getPosition`, `ExtrudeMarker#getShapeMinY`, `#getShapeMaxY`, `#getShape`, `#getHoles`, `ShapeMarker#getShapeY`, `Shape#getPointCount` | `/scenario bluemap`: Seasons' marker sets as BlueMap holds them, on the scenario server that has BlueMap (ADR 0004) |
 | `ServerTickStartEvent`, `ServerTickEndEvent`; `HandlerList.getHandlerLists`, `HandlerList#getRegisteredListeners`, `#unregister(RegisteredListener)`, `#registerAll`; `new RegisteredListener(Listener, EventExecutor, EventPriority, Plugin, boolean)`, `RegisteredListener#getPlugin`, `#getListener`, `#getPriority`, `#callEvent`, `Event#getEventName`; `World#spawn` of `Mannequin`, `TextDisplay` and `ItemDisplay`, `Display#setBillboard`, `#getTransformation`, `#setTransformation`, `ItemStack#serializeAsBytes`, `ItemStack.deserializeBytes`, `Entity#remove` | `/scenario perf` (A43, `ScenarioPerf`): marking ticks, timing Seasons' listeners, and warming Paper's display classes before measuring |
+| `ServicesManager#load(Class)`, Seasons API `subscribe` | `/scenario events`: watching `SeasonEnded` as another plugin would (A148) |

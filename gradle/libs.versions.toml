@@ -20,10 +20,12 @@ pl3xmap = "26.3-557"
 # Test servers only: the plugins the M15 scenarios install (docs/adr/0004's @plugins).
 placeholderapi-plugin = "2.12.3"
 luckperms-plugin = "v5.5.71-bukkit"
-squaremap-plugin = "1.4.4"
+# Modrinth's id of squaremap 1.4.4 for Paper: the number alone is shared by its other loaders.
+squaremap-plugin = "YqUtyFYN"
 pl3xmap-plugin = "26.3-557"
 worldguard-plugin = "7.0.21"
-worldedit-plugin = "7.4.6"
+# Modrinth's id of WorldEdit 7.4.6 for Bukkit and Paper: the number alone names its Fabric build.
+worldedit-plugin = "YFnqiUlL"
 slf4j = "2.0.20"
 jspecify = "1.0.1"
 errorprone = "2.53.0"
