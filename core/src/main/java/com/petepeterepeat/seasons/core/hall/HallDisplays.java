@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.core.hall;
 
-import com.petepeterepeat.seasons.core.command.ArgumentType;
 import com.petepeterepeat.seasons.core.command.Arguments;
 import com.petepeterepeat.seasons.core.command.CommandNode;
 import com.petepeterepeat.seasons.core.command.CommandSource;
 import com.petepeterepeat.seasons.core.config.ConfigHolder;
-import com.petepeterepeat.seasons.core.config.ConfigLoader;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.message.Message;
 import com.petepeterepeat.seasons.core.message.Messages;
@@ -25,11 +23,7 @@ import com.petepeterepeat.seasons.core.snapshot.Measure;
 import com.petepeterepeat.seasons.core.snapshot.Measures;
 import com.petepeterepeat.seasons.core.store.AtomicFiles;
 import com.petepeterepeat.seasons.core.store.SerialWriter;
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -45,9 +39,6 @@ import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
-import org.spongepowered.configurate.ConfigurationNode;
-import org.spongepowered.configurate.yaml.NodeStyle;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 /**
  * Live displays in the Hall (M14): podiums of the top three as mannequins, leaderboards, counters,
@@ -642,69 +633,9 @@ public final class HallDisplays {
 
   // Commands
 
+  /** {@code /hof display|area|gallery showcase} ({@link HallDisplayCommands}). */
   public CommandNode root() {
-    return CommandNode.literal("hof")
-        .then(
-            CommandNode.literal("display")
-                .permission(HallCommands.PERMISSION_ADMIN)
-                .then(
-                    CommandNode.literal("add")
-                        .then(
-                            CommandNode.argument("id", ArgumentType.id())
-                                .then(
-                                    CommandNode.argument("kind", ArgumentType.word())
-                                        .suggests((s, t) ->
-                                            java.util.Arrays.stream(Kind.values())
-                                                .map(Kind::id)
-                                                .toList())
-                                        .executes(this::add)
-                                        .then(
-                                            CommandNode.argument("options", ArgumentType.greedy())
-                                                .executes(this::add)))))
-                .then(
-                    CommandNode.literal("move")
-                        .then(
-                            CommandNode.argument("id", ArgumentType.id())
-                                .executes(this::move)
-                                .then(
-                                    CommandNode.argument("position", ArgumentType.greedy())
-                                        .executes(this::move))))
-                .then(
-                    CommandNode.literal("turn")
-                        .then(CommandNode.argument("id", ArgumentType.id()).executes(this::turn)))
-                .then(
-                    CommandNode.literal("remove")
-                        .then(CommandNode.argument("id", ArgumentType.id()).executes(this::remove)))
-                .then(CommandNode.literal("list").executes(this::list))
-                .then(
-                    CommandNode.literal("info")
-                        .then(CommandNode.argument("id", ArgumentType.id()).executes(this::info))))
-        .then(
-            CommandNode.literal("area")
-                .permission(HallCommands.PERMISSION_ADMIN)
-                .then(
-                    CommandNode.literal("add")
-                        .then(
-                            CommandNode.argument("id", ArgumentType.id()).executes(this::areaAdd)))
-                .then(
-                    CommandNode.literal("remove")
-                        .then(
-                            CommandNode.argument("id", ArgumentType.id())
-                                .executes(this::areaRemove)))
-                .then(CommandNode.literal("list").executes(this::areaList)))
-        .then(
-            CommandNode.literal("gallery")
-                .permission(HallCommands.PERMISSION_ADMIN)
-                .then(
-                    CommandNode.literal("showcase")
-                        .then(
-                            CommandNode.argument("gallery", ArgumentType.id())
-                                .then(
-                                    CommandNode.argument("measure", ArgumentType.word())
-                                        .suggests((s, t) ->
-                                            List.of("off", "play-time", "deaths", "travelled"))
-                                        .executes(this::showcaseSet)))))
-        .build();
+    return HallDisplayCommands.root(this);
   }
 
   void add(CommandSource source, Arguments arguments) {
@@ -1129,77 +1060,15 @@ public final class HallDisplays {
     return String.format(Locale.ROOT, "%,d", value);
   }
 
-  // The file
+  // The file (DisplaysFile)
 
   private void load() {
-    if (!Files.exists(file)) {
-      return;
-    }
-    try {
-      ConfigurationNode root = YamlConfigurationLoader.builder().path(file).build().load();
-      for (Map.Entry<Object, ? extends ConfigurationNode> entry :
-          root.node("displays").childrenMap().entrySet()) {
-        String id = String.valueOf(entry.getKey());
-        ConfigurationNode n = entry.getValue();
-        Optional<Kind> kind = Kind.of(n.node("kind").getString(""));
-        List<Integer> pos = n.node("pos").getList(Integer.class, List.of());
-        if (kind.isEmpty() || pos.size() != 3) {
-          LOG.warn("{}: display {} has no kind or position; left out", file, id);
-          continue;
-        }
-        Position at =
-            new Position(
-                n.node("dimension").getString(HallLayout.OVERWORLD),
-                pos.get(0),
-                pos.get(1),
-                pos.get(2),
-                (float) n.node("yaw").getDouble(0),
-                0);
-        String measure = n.node("measure").getString("");
-        long goal = n.node("goal").getLong(0);
-        displays.put(
-            id,
-            new Display(
-                id,
-                kind.get(),
-                at,
-                measure.isEmpty() ? Optional.empty() : Optional.of(measure),
-                n.node("top").getInt(kind.get() == Kind.PODIUM ? 3 : 5),
-                n.node("season").getString("this"),
-                goal > 0 ? OptionalLong.of(goal) : OptionalLong.empty()));
-      }
-    } catch (IOException e) {
-      LOG.warn("Can't read {}; no Hall displays are drawn", file, e);
-    }
+    displays.putAll(DisplaysFile.read(file));
   }
 
   private void save() {
-    ConfigurationNode root = YamlConfigurationLoader.builder().build().createNode();
     try {
-      root.node("schema-version").set(ConfigLoader.SCHEMA_VERSION);
-      for (Display d : displays.values()) {
-        ConfigurationNode n = root.node("displays", d.id());
-        n.node("kind").set(d.kind().id());
-        n.node("dimension").set(d.at().dimension());
-        n.node("pos")
-            .setList(Integer.class, List.of(d.at().blockX(), d.at().blockY(), d.at().blockZ()));
-        n.node("yaw").set((double) d.at().yaw());
-        if (d.measure().isPresent()) {
-          n.node("measure").set(d.measure().get());
-        }
-        n.node("top").set(d.top());
-        n.node("season").set(d.span());
-        if (d.goal().isPresent()) {
-          n.node("goal").set(d.goal().getAsLong());
-        }
-      }
-      StringWriter out = new StringWriter();
-      YamlConfigurationLoader.builder()
-          .nodeStyle(NodeStyle.BLOCK)
-          .sink(() -> new BufferedWriter(out))
-          .build()
-          .save(root);
-      byte[] bytes = out.toString().getBytes(StandardCharsets.UTF_8);
+      byte[] bytes = DisplaysFile.encode(displays.values());
       var _ =
           writer.submit(() -> {
             AtomicFiles.write(file, bytes);
