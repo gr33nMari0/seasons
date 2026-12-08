@@ -704,6 +704,7 @@ public final class HallDisplays {
     int top = kind.get() == Kind.PODIUM ? 3 : 5;
     String span = "this";
     OptionalLong goal = OptionalLong.empty();
+    Optional<String> typedAt = Optional.empty();
     for (int i = 0; i < words.size(); i++) {
       String word = words.get(i);
       String value = i + 1 < words.size() ? words.get(i + 1) : "";
@@ -720,6 +721,15 @@ public final class HallDisplays {
             }
             span = value;
             i++;
+          }
+          case "--at" -> {
+            if (i + 3 >= words.size()) {
+              source.reply(messages.get("hof.display.bad-position"));
+              return;
+            }
+            typedAt =
+                Optional.of(words.get(i + 1) + " " + words.get(i + 2) + " " + words.get(i + 3));
+            i += 3;
           }
           case "--goal" -> {
             goal = OptionalLong.of(Math.max(1, Long.parseLong(value)));
@@ -756,7 +766,7 @@ public final class HallDisplays {
       source.reply(messages.get("hof.display.bad-option", "option", measure.get()));
       return;
     }
-    Optional<Position> at = placeFor(source, Optional.empty());
+    Optional<Position> at = placeFor(source, typedAt);
     if (at.isEmpty()) {
       return;
     }

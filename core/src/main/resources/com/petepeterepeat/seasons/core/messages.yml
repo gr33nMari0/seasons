@@ -2197,7 +2197,7 @@ help:
     hof.cell.contents.undo.options: "[cell] [--force]"
     hof.gallery.shift.options: "--dry-run"
     hof.gallery.order.by.options: "--dry-run"
-    hof.display.add.options: "[measure] [--top N] [--season this|all|<n>] [--goal N]"
+    hof.display.add.options: "[measure] [--top N] [--season this|all|<n>] [--goal N] [--at x y z]"
     hof.display.move.position: "x y z, or the block you look at"
     measure: "a measure such as play-time or mined:diamond_ore, or off"
     from: "the cell the run starts at"
