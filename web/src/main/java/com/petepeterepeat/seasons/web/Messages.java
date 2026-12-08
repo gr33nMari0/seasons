@@ -132,6 +132,7 @@ final class Messages {
       String language = wanted.contains("_") ? wanted.substring(0, wanted.indexOf('_')) : wanted;
       chosen =
           translations.entrySet().stream()
+              .filter(e -> !e.getKey().equals(PSEUDO))
               .filter(e -> e.getKey().startsWith(language + "_") || e.getKey().equals(language))
               .sorted(Map.Entry.comparingByKey())
               .map(Map.Entry::getValue)

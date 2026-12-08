@@ -454,6 +454,13 @@ class WebTest {
     assertThat(english.getAsJsonObject("texts").get("leaderboards.title").getAsString())
         .isEqualTo("Leaderboards");
     assertThat(english.get("lang").getAsString()).isEqualTo("en");
+    assertThat(
+            JsonParser.parseString(get("/api/v1/dashboard?lang=en-US", "").body())
+                .getAsJsonObject()
+                .getAsJsonObject("texts")
+                .get("leaderboards.title")
+                .getAsString())
+        .isEqualTo("Leaderboards");
 
     Files.createDirectories(dir.resolve("plugin/lang"));
     Files.writeString(

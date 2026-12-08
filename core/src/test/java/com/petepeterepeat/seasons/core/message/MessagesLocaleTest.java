@@ -26,6 +26,8 @@ class MessagesLocaleTest {
     assertThat(Messages.plain(english.in("de_de"))).isEqualTo("Seasons 1.12.0 auf Paper");
     assertThat(Messages.plain(english.in("de_AT"))).isEqualTo("Seasons 1.12.0 auf Paper");
     assertThat(english.in("fr_fr").template()).isEqualTo(english.template());
+    // English readers never get the pseudo-locale as "the same language".
+    assertThat(english.in("en_us").template()).isEqualTo(english.template());
     assertThat(messages.locales()).contains("de_de", PseudoLocale.LOCALE);
   }
 

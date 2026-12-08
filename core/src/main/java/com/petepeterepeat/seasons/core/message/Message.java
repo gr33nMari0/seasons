@@ -46,6 +46,7 @@ public record Message(
       String language = wanted.contains("_") ? wanted.substring(0, wanted.indexOf('_')) : wanted;
       chosen =
           translated.entrySet().stream()
+              .filter(e -> !e.getKey().equals(PseudoLocale.LOCALE))
               .filter(e -> e.getKey().equals(language) || e.getKey().startsWith(language + "_"))
               .sorted(Map.Entry.comparingByKey())
               .map(Map.Entry::getValue)

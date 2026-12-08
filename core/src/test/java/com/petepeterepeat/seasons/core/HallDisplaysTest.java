@@ -125,14 +125,12 @@ class HallDisplaysTest {
 
     List<String> said = hof("/hof display add top leaderboard play-time --top 2");
     assertThat(said.getFirst()).contains("Added the leaderboard top");
-    runFor(Duration.ofSeconds(2));
-
-    String text = textNear(34, 5);
-    assertThat(text)
-        .contains("Play time")
-        .contains("1. Kim")
-        .contains("2. Alex")
-        .doesNotContain("Sam");
+    eventually(() ->
+        assertThat(textNear(34, 5))
+            .contains("Play time")
+            .contains("1. Kim")
+            .contains("2. Alex")
+            .doesNotContain("Sam"));
   }
 
   @Test
