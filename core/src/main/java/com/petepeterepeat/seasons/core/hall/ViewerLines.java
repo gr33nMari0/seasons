@@ -30,6 +30,12 @@ final class ViewerLines {
   /** The tag of a viewer's line: not under {@link HallDisplays#TAG}, which a redraw clears. */
   static final String TAG = "hall-viewer/";
 
+  /**
+   * At most this many lines drawn in one tick, so a crowd arriving at a board is drawn over a few
+   * seconds rather than in one tick (A43's 5 ms for drawing).
+   */
+  static final int PER_TICK = 3;
+
   /** How far under the board's text its viewer's own line stands. */
   static final double BELOW = 1.15;
 
@@ -78,6 +84,7 @@ final class ViewerLines {
   /** Each second: every viewer near a leaderboard gets their line, changed only when it changes. */
   void tick(Messages messages, int radius) {
     java.util.Collection<PlayerRef> online = platform.players().online();
+    int budget = PER_TICK;
     for (Map.Entry<String, Board> entry : boards.entrySet()) {
       String display = entry.getKey();
       Board board = entry.getValue();
@@ -98,6 +105,11 @@ final class ViewerLines {
         if (was != null && was.text().equals(plain)) {
           continue;
         }
+        if (budget <= 0) {
+          // Drawn in a later tick; an old line stays until then.
+          continue;
+        }
+        budget--;
         if (was != null) {
           platform.displays().remove(was.entity());
         }

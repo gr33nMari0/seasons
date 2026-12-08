@@ -255,6 +255,7 @@ Built in one pull request, as M14 was, with every acceptance scenario (A140 wide
 - **Contexts and placeholders use the API's phase names** (`setup`, `active`, `countdown`, `archiving`, `intermission`; reading 483). There is no `%seasons_firsts_left%` (reading 489).
 - **`SeasonEnded`** carries the season, when, and each award's id, measure, value and winners; not a player count.
 - **squaremap and Pl3xMap aren't asked to redraw after a prune** (reading 490).
+- **Viewers' lines are drawn at most three a tick** (`ViewerLines.PER_TICK`), after the full suite's A43 measured 10.6 ms of drawing in one tick with twenty bots arriving at a leaderboard; 3.6 ms after.
 - **Placeholders' boards are worked out only while PlaceholderAPI is installed** (`Reach#wantBoards`), after A140 showed that working them out ahead of time made a new display start from standings up to `hof.displays.every` old.
 - **Not built, back to the maintenance track:** the 100-player synthetic scenario (`perf-100`) and N6's fake scheduler; the tests that needed it wait for their text instead. N7 moved `HallDisplays`' command tree and file out (`HallDisplayCommands`, `DisplaysFile`); its command handlers are still in it.
 
