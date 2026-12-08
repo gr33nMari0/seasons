@@ -217,6 +217,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable ApiService api;
   private @Nullable LiveHall live;
   private @Nullable HallDisplays hallDisplays;
+  private com.petepeterepeat.seasons.core.reach.@Nullable Reach reach;
   private @Nullable Measures measures;
   private com.petepeterepeat.seasons.core.history.@Nullable HistoryService history;
   private final com.petepeterepeat.seasons.core.picker.SeedSecret seed =
@@ -272,6 +273,19 @@ public final class Seasons implements SeasonsApi {
   /** Lets a fresh install start in Setup, before {@link #start}. Not on a scenario server. */
   public void offerSetup() {
     offersSetup = true;
+  }
+
+  /** Advisories for other plugins installed beside Seasons (M15), for /season setup check. */
+  private List<String> otherPlugins = List.of();
+
+  /** Other plugins installed that need a setting beside Seasons, as advisory ids; before start. */
+  public void otherPlugins(List<String> advisories) {
+    otherPlugins = List.copyOf(advisories);
+  }
+
+  /** What placeholders and permission contexts read (M15); empty until started. */
+  public Optional<com.petepeterepeat.seasons.core.reach.Reach> reach() {
+    return Optional.ofNullable(reach);
   }
 
   /** Everyone's numbers by a measure (M14), once started. */
@@ -1013,7 +1027,7 @@ public final class Seasons implements SeasonsApi {
                 vaults,
                 halls,
                 pets::waiting,
-                maps::status,
+                maps,
                 audit,
                 roster,
                 fight,
@@ -1151,6 +1165,7 @@ public final class Seasons implements SeasonsApi {
     versioning.started();
     afterLaunch.add(() -> seasons.state().ifPresent(st -> versioning.launched(st.season())));
     afterLaunch.add(picking::launched);
+    afterLaunch.add(() -> seasons.state().ifPresent(st -> measuring.launched(st.season())));
     picking.bindAccepting(
         new com.petepeterepeat.seasons.core.picker.PickerService.Accepting() {
           @Override
@@ -1314,7 +1329,8 @@ public final class Seasons implements SeasonsApi {
                     maps.status() instanceof MapPublisher.Status.Published,
                     java.nio.file.Files.isDirectory(
                         platform.storage().configDirectory().resolveSibling("SeasonsWeb")),
-                    upgrading.lacking()));
+                    upgrading.lacking(),
+                    otherPlugins));
     SetupCommands setupCommands =
         new SetupCommands(
             platform,
@@ -1501,6 +1517,39 @@ public final class Seasons implements SeasonsApi {
       hallCommands.bindDisplayUndo(drawingDisplays::undo);
       drawingDisplays.start();
     }
+    {
+      Zones zoned = zoning;
+      PlayerStore records = players;
+      com.petepeterepeat.seasons.core.reach.Reach reaching =
+          new com.petepeterepeat.seasons.core.reach.Reach(
+              platform,
+              config,
+              measuring,
+              new com.petepeterepeat.seasons.core.reach.Reach.Sources(
+                  this::season,
+                  seasons::state,
+                  () ->
+                      zoned.inForce().stream()
+                          .map(com.petepeterepeat.seasons.core.zone.Zones.InForce::zone)
+                          .toList(),
+                  (player, season) ->
+                      halls
+                          .cellOf(player, season)
+                          .map(ref -> ref.gallery().id() + " " + ref.cell().id()),
+                  player -> records.find(player).map(PlayerRecord::leaderboardHidden).orElse(false),
+                  () -> {
+                    java.util.Set<String> used = new java.util.HashSet<>();
+                    used.add(config.get().config().cells().rankBy());
+                    HallDisplays shown = hallDisplays;
+                    if (shown != null) {
+                      shown.displays().values().forEach(d -> d.measure().ifPresent(used::add));
+                    }
+                    return used;
+                  }),
+              clock);
+      reach = reaching;
+      reaching.start();
+    }
     if (cellMoves.isPresent()) {
       GalleryOrder ordering =
           new GalleryOrder(platform, config, halls, players, cellMoves.get(), clock);
@@ -1571,6 +1620,7 @@ public final class Seasons implements SeasonsApi {
                   config.get().secrets().discordWebhook().isPresent(),
                   config.get().secrets().adminWebhook().isPresent(),
                   maps.status(),
+                  maps.name(),
                   startupProblems.size(),
                   HallCheck.run(
                           halls.layout(),
@@ -1988,6 +2038,9 @@ public final class Seasons implements SeasonsApi {
     if (hallDisplays != null) {
       hallDisplays.stop();
     }
+    if (reach != null) {
+      reach.stop();
+    }
     // Cells still queued to be drawn would otherwise go on being drawn by a stopped Seasons.
     if (hallRenderer != null) {
       hallRenderer.stop();
@@ -2248,6 +2301,80 @@ public final class Seasons implements SeasonsApi {
   }
 
   @Override
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.LiveCell>> liveCells(int season) {
+    ApiService running = api;
+    LiveHall living = live;
+    HallService halls = hallService;
+    PlayerStore records = store;
+    if (running == null || living == null || halls == null || records == null) {
+      return CompletableFuture.completedFuture(List.of());
+    }
+    return onServer(() -> {
+      List<com.petepeterepeat.seasons.api.LiveCell> out = new ArrayList<>();
+      for (com.petepeterepeat.seasons.core.hall.Gallery gallery : halls.seasonGalleries(season)) {
+        for (com.petepeterepeat.seasons.core.hall.Cell cell : gallery.cells()) {
+          Optional<PlayerId> owner = cell.owner(season);
+          if (owner.isEmpty()) {
+            continue;
+          }
+          Optional<LiveHall.Status> status = living.status(new HallService.CellRef(gallery, cell));
+          if (status.isEmpty()) {
+            continue;
+          }
+          // Hidden from the leaderboards (/web privacy): the dashboard names no status for them.
+          boolean hidden =
+              records.find(owner.get()).map(PlayerRecord::leaderboardHidden).orElse(false);
+          out.add(
+              new com.petepeterepeat.seasons.api.LiveCell(
+                  season,
+                  gallery.id(),
+                  cell.id(),
+                  running.playerName(owner.get()),
+                  hidden ? "none" : status.get().status(),
+                  hidden ? Optional.empty() : status.get().lastSeen()));
+        }
+      }
+      return List.copyOf(out);
+    });
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.HallDisplayView> hallDisplays() {
+    ApiService running = api;
+    HallDisplays showing = hallDisplays;
+    if (running == null || showing == null) {
+      return CompletableFuture.completedFuture(com.petepeterepeat.seasons.api.HallDisplayView.NONE);
+    }
+    return onServer(() -> running.hallDisplays(showing.displays().values()));
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.LivePrivacy>> livePrivacy(
+      java.util.UUID player) {
+    LiveHall living = live;
+    if (living == null) {
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+    return onServer(() -> Optional.of(living.privacy(new PlayerId(player))));
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.LivePrivacy> setLivePrivacy(
+      java.util.UUID player, String part, boolean shown) {
+    LiveHall living = live;
+    Optional<LiveHall.Part> which = LiveHall.Part.of(part);
+    if (living == null || which.isEmpty()) {
+      return CompletableFuture.failedFuture(
+          new IllegalArgumentException("No live-cell part " + part));
+    }
+    return onServer(() -> {
+      PlayerId id = new PlayerId(player);
+      living.set(id, which.get(), shown);
+      return living.privacy(id);
+    });
+  }
+
+  @Override
   public List<WaypointView> waypoints() {
     return api == null ? List.of() : api.waypoints();
   }
@@ -2326,6 +2453,16 @@ public final class Seasons implements SeasonsApi {
 
   Optional<com.petepeterepeat.seasons.core.picker.Votes> voteService() {
     return Optional.ofNullable(votes);
+  }
+
+  /** The messages in force (M15: for placeholders, which a platform's integration answers). */
+  public com.petepeterepeat.seasons.core.message.Messages messages() {
+    return config.get().messages();
+  }
+
+  /** What placeholders may show (M15). */
+  public com.petepeterepeat.seasons.core.config.SeasonsConfig.Placeholders placeholderSettings() {
+    return config.get().config().placeholders();
   }
 
   /** The files in force, for tests. */

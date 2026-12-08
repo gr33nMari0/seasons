@@ -213,6 +213,36 @@ class LiveHallTest {
   }
 
   @Test
+  void aWatchedCellReadsOnlyTheWornAndHeldSlots() {
+    join("Alex");
+    hof("/hof cell assign c1 Alex");
+    wear("Alex", Optional.of(HELMET), Optional.of(SWORD));
+    standNear("Alex");
+    runFor(Duration.ofSeconds(6));
+    assertThat(figureIn(6).equipment().get(0)).contains(HELMET);
+
+    // Watched for a minute: the figure follows the gear without reading the whole inventory.
+    int before = fake.snapshotReads.get();
+    runFor(Duration.ofSeconds(60));
+    assertThat(fake.snapshotReads.get() - before).isZero();
+  }
+
+  @Test
+  void aLaunchNeverServesLastSeasonsStandings() {
+    join("Alex");
+    Measures measures = seasons.measures().orElseThrow();
+    Measure time = Measure.parse("play-time").orElseThrow();
+    // The first look learns the season being played.
+    measures.board(time, new Measure.Span.This()).join();
+    Measures.Board before = measures.board(time, new Measure.Span.This()).join();
+    // Within the reuse period the same board is handed out...
+    assertThat(measures.board(time, new Measure.Span.This()).join()).isSameAs(before);
+    // ...but not across a launch.
+    measures.launched(4);
+    assertThat(measures.board(time, new Measure.Span.This()).join()).isNotSameAs(before);
+  }
+
+  @Test
   void aTypedMeasureCountsFromItsFirstUseAndSaysSince() {
     join("Alex");
     join("Sam");

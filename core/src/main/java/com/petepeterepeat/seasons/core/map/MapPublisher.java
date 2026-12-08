@@ -19,6 +19,11 @@ public interface MapPublisher extends AutoCloseable {
         }
 
         @Override
+        public String name() {
+          return "none";
+        }
+
+        @Override
         public void close() {}
       };
 
@@ -46,6 +51,12 @@ public interface MapPublisher extends AutoCloseable {
 
   /** A rectangle of blocks to draw again, its edges included. */
   record Bounds(int minX, int minZ, int maxX, int maxZ) {}
+
+  /**
+   * The web map's name as admins read it, such as {@code BlueMap} or {@code squaremap} (M15, debt
+   * D4), for {@code /season status} and the startup summary.
+   */
+  String name();
 
   /** What is published now, for {@code /season status}. */
   Status status();

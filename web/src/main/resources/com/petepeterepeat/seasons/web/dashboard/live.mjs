@@ -163,14 +163,18 @@ export function leaderboards (app) {
   const node = card('leaderboards', app.t('leaderboards.title'), note, body)
 
   async function refresh () {
-    const r = await get('/api/v1/leaderboards')
+    const [r, map] = await Promise.all([get('/api/v1/leaderboards'), get('/api/v1/hall/map')])
     if (r.status !== 200) return
+    // A board a Hall display shows links to it (M15): the command that takes a player there.
+    const inHall = (key) => (map.status === 200 ? map.json.displays ?? [] : [])
+      .find((d) => d.measure === (key === 'distance' ? 'travelled' : key) && (d.span === 'this' || !d.span))
     const me = app.viewer().uuid
     replace(note, r.json.you?.hidden ? el('p', { class: 'note' }, app.t('leaderboards.hidden')) : null)
     replace(body, BOARDS.map(([key, title, show], i) => {
       const rows = r.json.boards[key] ?? []
       return el('div', { class: 'board' },
         el('h3', {}, tipped(app.t(title), app.t(`tip.${key}`))),
+        inHall(key) ? el('p', { class: 'quiet small in-hall' }, app.t('leaderboards.in-hall'), ' ', el('code', {}, inHall(key).visit)) : null,
         rows.length === 0
           ? empty(app.t('leaderboards.empty'))
           : barChart({
@@ -206,6 +210,7 @@ export function feedLine (app, type, d) {
     case 'countdown': return d.target === 'homecoming' ? app.t('feed.homecoming-countdown') : app.t('feed.countdown', { zone: d.target })
     case 'decorating': return app.t('feed.decorating', { season: d.season })
     case 'recaps': return app.t('feed.recaps', { season: d.season })
+    case 'season-ended': return app.t('feed.season-ended', { season: d.season, count: (d.awards ?? []).length })
     case 'egg': return app.t('feed.egg', { name, season: d.season })
     default: return null
   }

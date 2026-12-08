@@ -45,6 +45,10 @@ Someone standing in locked land, someone a vanish plugin hides, and anyone holdi
 
 Live cells redraw only while someone is within `hof.live.radius` (48 blocks), at most every `hof.live.every` (5 seconds), and only when what they show has changed.
 
+### On the dashboard
+
+With [Seasons Web](/docs/owners/seasons-web/), the Hall page shows each live cell's owner as its plaque does: **Online now**, **Away** or **Last seen**, with their head. It never shows more than the game does: what they carry stays a thing you look at in the Hall, a player hidden with `/web privacy` shows no status, and visitors who can't see who's online on your dashboard see none here either. Players change their own three settings on **My season** as well as with `/hof privacy`.
+
 ### Cells from the first day
 
 By default cells are still dealt when the [decorating window](/docs/owners/decorating/) opens, so a live gallery fills then. To give everyone a cell the moment they first play the season instead:
@@ -81,6 +85,12 @@ Stand in the hub, look at the block a display should stand on, and add it:
 A display faces you as you add it; `/hof display turn <id>` turns it a quarter. `/hof display move <id>` moves it to the block you look at, `/hof display remove <id>` takes it away, and `/hof display list` and `/hof display info <id>` show them. `/hof undo` puts back your last display change. From the console or a command block, add `--at x y z`.
 
 `--season all` shows all seasons together (the game's own totals), and `--season 2` a finished season, from what each player's archive recorded, such as a museum's "Season 2's top three". Typed statistics and advancements are counted for this season and all seasons only.
+
+### Your own line
+
+A leaderboard shows the same top to everyone. Each player standing near it also sees one line of their own under it, which nobody else sees: *You're number 2* when they're in the top, *12. You · 3 hours* when they aren't, and their number with *hidden from others* when they hide from the leaderboards.
+
+On the dashboard's leaderboards, a board that a Hall display shows says **See it in the Hall**, with the command that takes you there.
 
 ### What a display can measure
 

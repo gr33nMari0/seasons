@@ -249,6 +249,54 @@ public final class LiveHall {
   }
 
   /**
+   * What a live cell's plaque says of its owner, for the dashboard (M15): {@code online}, {@code
+   * away}, {@code seen} with when, or {@code none} where it says nothing. Empty if the cell isn't
+   * live. Server thread.
+   */
+  public Optional<Status> status(HallService.CellRef ref) {
+    if (!live(ref)) {
+      return Optional.empty();
+    }
+    int season = ref.gallery().season();
+    PlayerId owner = ref.cell().owner(season).orElseThrow();
+    if (!shows(owner, Part.ONLINE, config.get().config().hof().live().online())) {
+      return Optional.of(new Status("none", Optional.empty()));
+    }
+    if (platform.players().find(owner).isPresent()) {
+      return Optional.of(new Status(away(owner) ? "away" : "online", Optional.empty()));
+    }
+    Optional<Instant> last =
+        Optional.ofNullable(snapshots.get(owner.uuid()))
+            .map(Snapshot::at)
+            .or(() ->
+                players
+                    .find(owner)
+                    .map(PlayerRecord::seasons)
+                    .map(s -> s.get(season))
+                    .map(PlayerRecord.SeasonPlay::lastSeen));
+    return Optional.of(
+        last.isPresent()
+            ? new Status("seen", last)
+            : new Status("none", Optional.<Instant>empty()));
+  }
+
+  /** What a live cell's plaque says of its owner: {@link #status}. */
+  public record Status(String status, Optional<Instant> lastSeen) {}
+
+  /** A player's own choices and what the server allows (M15, for the dashboard's My season). */
+  public com.petepeterepeat.seasons.api.LivePrivacy privacy(PlayerId player) {
+    SeasonsConfig.Hof.Live settings = config.get().config().hof().live();
+    Set<Part> turnedOff = off(player);
+    return new com.petepeterepeat.seasons.api.LivePrivacy(
+        !turnedOff.contains(Part.FIGURE),
+        !turnedOff.contains(Part.INVENTORY),
+        !turnedOff.contains(Part.ONLINE),
+        settings.figure() == SeasonsConfig.Hof.Audience.EVERYONE,
+        settings.inventory() != SeasonsConfig.Hof.Audience.NOBODY,
+        settings.online() == SeasonsConfig.Hof.Audience.EVERYONE);
+  }
+
+  /**
    * What a player's figure wears on a podium or in a showcase (M14): their live gear, or as they
    * left, where their figure's gear shows; nothing while away or hidden.
    */
@@ -288,7 +336,8 @@ public final class LiveHall {
 
   /** What an online player wears and holds: head, chest, legs, feet, main hand, off hand. */
   private List<Optional<NeutralItem>> gear(PlayerId player) {
-    return gear(platform.inventories().snapshot(player), platform.players().heldSlot(player));
+    // Six slots, not the whole inventory: this is read every few seconds while watched (N5).
+    return platform.inventories().equipment(player);
   }
 
   private static List<Optional<NeutralItem>> gear(InventorySnapshot inventory, int held) {

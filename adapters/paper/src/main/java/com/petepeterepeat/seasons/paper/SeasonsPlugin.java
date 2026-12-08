@@ -46,6 +46,7 @@ public final class SeasonsPlugin extends JavaPlugin {
 
   private @Nullable ExecutorService async;
   private @Nullable Seasons seasons;
+  private @Nullable PaperReach reach;
   private @Nullable PaperMetrics metrics;
 
   @Override
@@ -162,12 +163,20 @@ public final class SeasonsPlugin extends JavaPlugin {
             System.getenv(),
             new SerialWriter(),
             hooks);
+    java.util.List<String> others =
+        com.petepeterepeat.seasons.integrations.coexistence.Coexistence.advisories(
+            name -> getServer().getPluginManager().getPlugin(name) != null);
+    started.otherPlugins(others);
+    others.forEach(other ->
+        getSLF4JLogger()
+            .info("{} is installed beside Seasons: /season setup check says what to set", other));
     // A scenario server starts set up, as its scenarios expect; /season setup reopen goes back.
     if (hooks.isEmpty()) {
       started.offerSetup();
     }
     started.start();
     seasons = started;
+    reach = PaperReach.start(getServer(), started, clock, getSLF4JLogger());
     getServer()
         .getServicesManager()
         .register(SeasonsApi.class, started, this, ServicePriority.Normal);
@@ -184,6 +193,11 @@ public final class SeasonsPlugin extends JavaPlugin {
       Clock clock,
       Optional<ScenarioHooks> hooks,
       Runnable whileStopped) {
+    PaperReach reaching = reach;
+    if (reaching != null) {
+      reaching.close();
+      reach = null;
+    }
     Seasons running = seasons;
     if (running != null) {
       getServer().getServicesManager().unregister(SeasonsApi.class, running);
@@ -216,6 +230,11 @@ public final class SeasonsPlugin extends JavaPlugin {
     if (running != null) {
       running.stop();
       metrics = null;
+    }
+    PaperReach reaching = reach;
+    if (reaching != null) {
+      reaching.close();
+      reach = null;
     }
     Seasons started = seasons;
     if (started != null) {

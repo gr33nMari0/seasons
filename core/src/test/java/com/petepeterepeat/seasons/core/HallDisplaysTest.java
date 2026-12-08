@@ -125,14 +125,37 @@ class HallDisplaysTest {
 
     List<String> said = hof("/hof display add top leaderboard play-time --top 2");
     assertThat(said.getFirst()).contains("Added the leaderboard top");
-    runFor(Duration.ofSeconds(2));
+    eventually(() ->
+        assertThat(textNear(34, 5))
+            .contains("Play time")
+            .contains("1. Kim")
+            .contains("2. Alex")
+            .doesNotContain("Sam"));
+  }
 
-    String text = textNear(34, 5);
-    assertThat(text)
-        .contains("Play time")
-        .contains("1. Kim")
-        .contains("2. Alex")
-        .doesNotContain("Sam");
+  @Test
+  void eachViewerSeesTheirOwnLineUnderALeaderboardAndNobodyElseDoes() {
+    played("Alex", 10);
+    played("Sam", 90);
+    played("Kim", 40);
+    seasons.setLeaderboardHidden(players.get("Sam").id().uuid(), true).join();
+    for (PlayerRef p : players.values()) {
+      fake.player(p).position = new Position(WORLD, 35, 64, 8, 0, 0);
+    }
+    lookAt(34, 63, 5);
+    hof("/hof display add top leaderboard play-time --top 1");
+
+    eventually(() -> {
+      assertThat(ownLine("Kim")).contains("You're number 1");
+      assertThat(ownLine("Alex")).contains("2. You");
+      assertThat(ownLine("Sam")).contains("hidden from others");
+    });
+    // The shared board is the same for everyone.
+    assertThat(textNear(34, 5)).contains("1. Kim").doesNotContain("Alex");
+
+    // Alex walks away: their line goes.
+    fake.player(players.get("Alex")).position = new Position(WORLD, 3000, 64, 0, 0, 0);
+    eventually(() -> assertThat(ownLine("Alex")).isEmpty());
   }
 
   @Test
@@ -266,6 +289,15 @@ class HallDisplaysTest {
                 && fake.texts.containsKey(e.getKey()))
         .map(e -> TestSource.plain(fake.texts.get(e.getKey())))
         .reduce("", (a, b) -> a + "\n" + b);
+  }
+
+  /** What a player's own line under a board says, seen by them alone; empty if none. */
+  private String ownLine(String name) {
+    return fake.seenOnlyBy.entrySet().stream()
+        .filter(e -> e.getValue().equals(players.get(name).id()))
+        .filter(e -> fake.texts.containsKey(e.getKey()) && fake.displays.containsKey(e.getKey()))
+        .map(e -> TestSource.plain(fake.texts.get(e.getKey())))
+        .reduce("", (a, b) -> a + b);
   }
 
   private FakePlatform.Drawn figureAt(int x) {

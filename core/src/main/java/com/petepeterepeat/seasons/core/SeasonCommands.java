@@ -111,7 +111,7 @@ final class SeasonCommands {
       VaultFiles vaults,
       HallService hall,
       java.util.function.LongSupplier petsWaiting,
-      java.util.function.Supplier<MapPublisher.Status> map,
+      MapPublisher map,
       AuditLog audit,
       Roster roster,
       com.petepeterepeat.seasons.core.dragon.Dragon dragon,
@@ -418,12 +418,15 @@ final class SeasonCommands {
           messages.get("status.capability-gap", "platform", name, "capability", gap.name()));
     }
     source.reply(
-        switch (services.map().get()) {
+        switch (services.map().status()) {
           case MapPublisher.Status.NotInstalled _ -> messages.get("status.map-none");
-          case MapPublisher.Status.Waiting _ -> messages.get("status.map-waiting");
+          case MapPublisher.Status.Waiting _ ->
+              messages.get("status.map-waiting", "map", services.map().name());
           case MapPublisher.Status.Published published ->
               messages.get(
                   "status.map-published",
+                  "map",
+                  services.map().name(),
                   "markers",
                   Integer.toString(published.markers()),
                   "maps",

@@ -187,6 +187,16 @@ public final class ApiService {
     }
     changes(seen, now, clock.instant(), id -> names.getOrDefault(id, id.replace('-', ' ')))
         .forEach(events::publish);
+    // Seasons whose awards were worked out since the last look: those seasons ended (M15). The
+    // first look only learns which were already there.
+    Set<Integer> known = endedKnown;
+    if (known == null) {
+      Set<Integer> first = new HashSet<>();
+      now.ifPresent(st -> st.awards().forEach(x -> first.add(x.season())));
+      endedKnown = first;
+    } else {
+      ended(known, now).forEach(events::publish);
+    }
     seen = now;
     Instant at = clock.instant();
     if (!at.isBefore(nextCatalogue)) {
@@ -240,6 +250,38 @@ public final class ApiService {
     }
     list.sort(java.util.Comparator.comparing(OnlinePlayer::name, String.CASE_INSENSITIVE_ORDER));
     online = List.copyOf(list);
+  }
+
+  /** Seasons whose end was already told, once the first look has been taken (M15). */
+  private @Nullable Set<Integer> endedKnown;
+
+  /**
+   * {@code SeasonEnded} for each season whose awards are in the state but not yet in {@code known},
+   * which it adds them to (M15). Compared by season, whatever season the state names by then.
+   */
+  static List<SeasonsEvent> ended(Set<Integer> known, Optional<SeasonState> now) {
+    List<SeasonsEvent> out = new ArrayList<>();
+    for (com.petepeterepeat.seasons.core.season.SeasonAwards given :
+        now.map(SeasonState::awards).orElse(List.of())) {
+      if (!known.add(given.season())) {
+        continue;
+      }
+      out.add(
+          new SeasonsEvent.SeasonEnded(
+              given.at(),
+              given.season(),
+              given.given().stream()
+                  .map(award ->
+                      new SeasonsEvent.Award(
+                          award.id(),
+                          award.measure(),
+                          award.value(),
+                          award.winners().stream()
+                              .map(w -> new PlayerName(w.player().uuid(), w.name()))
+                              .toList()))
+                  .toList()));
+    }
+    return out;
   }
 
   /**
@@ -425,6 +467,11 @@ public final class ApiService {
   /** A player was archived into a season. */
   public void archived(PlayerId player, int season) {
     events.publish(new SeasonsEvent.PlayerArchived(clock.instant(), season, name(player)));
+  }
+
+  /** A player's name as the API gives it. */
+  public PlayerName playerName(PlayerId player) {
+    return name(player);
   }
 
   private PlayerName name(PlayerId player) {
@@ -817,6 +864,53 @@ public final class ApiService {
     com.petepeterepeat.seasons.core.hall.HallLayout hall = config.get().hall();
     List<Gallery> all = List.copyOf(config.get().allGalleries());
     return CompletableFuture.supplyAsync(() -> Plans.map(all, this::name, hall), worker);
+  }
+
+  /**
+   * The Hall's displays and display areas (M15), placed relative to the hub as {@link #hallMap}
+   * places galleries, each with what holds it and the command that takes a player there.
+   */
+  public com.petepeterepeat.seasons.api.HallDisplayView hallDisplays(
+      java.util.Collection<com.petepeterepeat.seasons.core.hall.HallDisplays.Display> displays) {
+    com.petepeterepeat.seasons.core.hall.HallLayout hall = config.get().hall();
+    List<Gallery> galleries = List.copyOf(config.get().allGalleries());
+    List<com.petepeterepeat.seasons.api.HallDisplayView.Area> areas = new ArrayList<>();
+    hall.displayAreas()
+        .forEach((id, box) ->
+            areas.add(
+                new com.petepeterepeat.seasons.api.HallDisplayView.Area(
+                    id, Plans.place(hall, box))));
+    List<com.petepeterepeat.seasons.api.HallDisplayView.Display> out = new ArrayList<>();
+    for (com.petepeterepeat.seasons.core.hall.HallDisplays.Display d : displays) {
+      com.petepeterepeat.seasons.core.port.Position at = d.at();
+      String box = "hub";
+      String visit = "/hof";
+      for (Gallery g : galleries) {
+        if (g.bounds().map(b -> b.contains(at)).orElse(false)) {
+          box = g.id();
+          visit = g.kind() == Gallery.Kind.MUSEUM ? "/museum " + g.id() : "/hof " + g.season();
+        }
+      }
+      for (Map.Entry<String, com.petepeterepeat.seasons.core.hall.Bounds> area :
+          hall.displayAreas().entrySet()) {
+        if (area.getValue().contains(at)) {
+          box = area.getKey();
+        }
+      }
+      com.petepeterepeat.seasons.core.hall.Bounds block =
+          com.petepeterepeat.seasons.core.hall.Bounds.between(
+              at.dimension(),
+              at.blockX(),
+              at.blockY(),
+              at.blockZ(),
+              at.blockX(),
+              at.blockY(),
+              at.blockZ());
+      out.add(
+          new com.petepeterepeat.seasons.api.HallDisplayView.Display(
+              d.id(), d.kind().id(), d.measure(), d.span(), box, Plans.place(hall, block), visit));
+    }
+    return new com.petepeterepeat.seasons.api.HallDisplayView(areas, out);
   }
 
   // Reference (Seasons API 1.3)

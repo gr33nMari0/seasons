@@ -58,7 +58,13 @@ public record SeasonsConfig(
         Map<String, Announcement> announcements,
     @Comment(
             "Awards, worked out when the season ends and announced at the Intermission. Each winner gets a trophy (item) on a free trophy anchor in their cell; ties share the award, and an award whose best is 0 goes to nobody. measure is one of deaths, travelled, play-time, diamonds, dragon, furthest-builder (from the season spawn), advancements, or any General-tab statistic id such as minecraft:jump; off turns an award off. A new id adds an award, named in messages.yml under awards.names, or after its id.")
-        Map<String, Award> awards) {
+        Map<String, Award> awards,
+    @Comment(
+            "PlaceholderAPI (M15): what %seasons_...% placeholders may show, when PlaceholderAPI is installed. Placeholders never show where anyone is, and players hidden with /web privacy are left out of ranks and tops.")
+        Placeholders placeholders,
+    @Comment(
+            "Messages (M15): the language each player sees Seasons in. Translations live in lang/<locale>.yml beside messages.yml; a line changed in messages.yml is shown as written to everyone.")
+        Language messages) {
   public SeasonsConfig {
     awards = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(awards));
     announcements = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(announcements));
@@ -731,6 +737,44 @@ public record SeasonsConfig(
       @Comment(
               "true: nobody sees who voted for what, only the counts. false: ballots are open. A vote can say otherwise with --open or --anonymous.")
           boolean anonymous) {}
+
+  /**
+   * PlaceholderAPI (M15).
+   *
+   * @param measures the measures {@code %seasons_stat_...%}, {@code rank} and {@code top} may name,
+   *     besides any a Hall display, showcase or {@code cells.rankBy} uses
+   * @param playerZone whether {@code %seasons_zone%} names the zone a player stands in
+   */
+  @ConfigSerializable
+  public record Placeholders(
+      @Comment(
+              "The measures %seasons_stat_<measure>%, %seasons_rank_<measure>% and %seasons_top_<measure>_<n>_name% may name, as Hall displays write them (play-time, deaths, mined:diamond_ore...), besides any a display, showcase or cells.rankBy already uses. Others show nothing.")
+          List<String> measures,
+      @Comment(
+              "Whether %seasons_zone% names the zone a player is in. Off by default: on a tab list it would tell everyone roughly where each player is.")
+          boolean playerZone) {
+    public Placeholders {
+      measures = List.copyOf(measures);
+    }
+  }
+
+  /**
+   * The language players see (M15).
+   *
+   * @param locale {@code client}: each player's own language where a translation has it; {@code
+   *     server}: everyone sees messages.yml
+   */
+  @ConfigSerializable
+  public record Language(
+      @Comment(
+              "client: each player sees Seasons in their game's language, where lang/ has a translation, and English otherwise. server: everyone sees messages.yml, as before 1.12.")
+          LocaleMode locale) {}
+
+  /** Whose language a player sees. */
+  public enum LocaleMode {
+    CLIENT,
+    SERVER
+  }
 
   /**
    * A scheduled announcement (M13).

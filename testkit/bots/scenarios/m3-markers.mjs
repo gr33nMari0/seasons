@@ -16,14 +16,14 @@ export default {
   name: 'm3-markers',
   async run (ctx) {
     const admin = await ctx.admin()
-    await ctx.command(admin, '/season status', /^BlueMap isn't installed, so no map markers are published\.$/)
+    await ctx.command(admin, '/season status', /^No web map \(BlueMap, squaremap or Pl3xMap\) is installed, so no map markers are published\.$/)
 
     // Waypoints need no season.
     await forceload(ctx, admin, TOWER, 8)
     await standAt(ctx, admin, 'SeasonsAdmin', TOWER)
     await ctx.command(admin, "/season marker add megaprojects Peter's Tower", [
       /^Added waypoint Peter's Tower to megaprojects at 100, -60, 200 in minecraft:overworld\.$/,
-      /^BlueMap isn't installed, so it shows once BlueMap is\.$/
+      /^No web map is installed, so it shows once BlueMap, squaremap or Pl3xMap is\.$/
     ])
     await ctx.command(admin, '/season marker add hubs <red>Spawn hub</red>', /^Added waypoint <red>Spawn hub<\/red> to hubs at 100, -60, 200 /)
 
@@ -71,6 +71,6 @@ export default {
       assert(entry.test(audit), `the audit log has ${entry}: ${audit}`)
     }
     assert(!/"target":"markers\.yml sets\.farms\.Iron Farm","result":"ok","details":"none -> /.test(audit), `the refused add isn't audited: ${audit}`)
-    await ctx.command(admin, '/season status', /^BlueMap isn't installed, so no map markers are published\.$/)
+    await ctx.command(admin, '/season status', /^No web map \(BlueMap, squaremap or Pl3xMap\) is installed, so no map markers are published\.$/)
   }
 }

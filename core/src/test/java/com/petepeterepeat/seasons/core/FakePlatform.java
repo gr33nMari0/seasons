@@ -69,6 +69,11 @@ public final class FakePlatform {
   }
 
   public final List<Message> broadcasts = new ArrayList<>();
+
+  /** How often a whole inventory was read (M15, N5: a live figure reads six slots only). */
+  public final java.util.concurrent.atomic.AtomicInteger snapshotReads =
+      new java.util.concurrent.atomic.AtomicInteger();
+
   public final List<Sent> sent = new ArrayList<>();
   public final List<Bar> bars = new ArrayList<>();
   public final List<Runnable> repeating = new ArrayList<>();
@@ -253,6 +258,10 @@ public final class FakePlatform {
 
   /** What each text display says and each item display shows, by display id. */
   public final Map<java.util.UUID, Message> texts = new HashMap<>();
+
+  /** Text displays seen by one player alone (M15), by display id. */
+  public final Map<java.util.UUID, PlayerId> seenOnlyBy =
+      new java.util.concurrent.ConcurrentHashMap<>();
 
   public final Map<java.util.UUID, NeutralItem> items = new HashMap<>();
 
@@ -933,7 +942,23 @@ public final class FakePlatform {
 
           @Override
           public InventorySnapshot snapshot(PlayerId player) {
+            snapshotReads.incrementAndGet();
             return state(player).inventory;
+          }
+
+          @Override
+          public List<Optional<NeutralItem>> equipment(PlayerId player) {
+            InventorySnapshot inventory = state(player).inventory;
+            List<Optional<NeutralItem>> armour = inventory.armour();
+            java.util.function.IntFunction<Optional<NeutralItem>> at =
+                i -> i < armour.size() ? armour.get(i) : Optional.empty();
+            return List.of(
+                at.apply(3),
+                at.apply(2),
+                at.apply(1),
+                at.apply(0),
+                inventory.storage().isEmpty() ? Optional.empty() : inventory.storage().getFirst(),
+                inventory.offHand());
           }
 
           @Override
@@ -1390,6 +1415,17 @@ public final class FakePlatform {
         };
     Displays shownDisplays =
         new Displays() {
+          @Override
+          public Optional<java.util.UUID> spawnTextFor(
+              PlayerId viewer, Position position, Message text, String tag) {
+            if (!online.stream().anyMatch(p -> p.id().equals(viewer))) {
+              return Optional.empty();
+            }
+            java.util.UUID id = spawnText(position, text, tag);
+            seenOnlyBy.put(id, viewer);
+            return Optional.of(id);
+          }
+
           @Override
           public java.util.UUID spawnText(Position position, Message text, String tag) {
             java.util.UUID id = add(new Drawn(tag, position, List.of(), "text"));

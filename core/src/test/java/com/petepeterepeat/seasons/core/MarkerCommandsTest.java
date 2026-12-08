@@ -80,10 +80,11 @@ class MarkerCommandsTest {
         .as("waypoints need no season, and say when no web map will show them")
         .containsExactly(
             "Added waypoint Peter's Tower to megaprojects at 100, 64, -200 in minecraft:overworld.",
-            "BlueMap isn't installed, so it shows once BlueMap is.");
+            "No web map is installed, so it shows once BlueMap, squaremap or Pl3xMap is.");
     assertThat(markersFile()).contains("schema-version: 1", "megaprojects:", "Peter's Tower:");
     assertThat(run("/season status"))
-        .contains("BlueMap isn't installed, so no map markers are published.");
+        .contains(
+            "No web map (BlueMap, squaremap or Pl3xMap) is installed, so no map markers are published.");
 
     assertThat(runAsAlex("/season marker add megaprojects PETER'S TOWER"))
         .containsExactly("megaprojects already has a waypoint called Peter's Tower.");
@@ -230,6 +231,11 @@ class MarkerCommandsTest {
     return new MapPublisher() {
       @Override
       public void publish(MapModel model) {}
+
+      @Override
+      public String name() {
+        return "Test map";
+      }
 
       @Override
       public Status status() {

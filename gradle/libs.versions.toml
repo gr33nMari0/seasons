@@ -12,6 +12,20 @@ bluemap = "2.8.2"
 # Test servers only: BlueMap on the scenario server that asks for it (docs/adr/0004). The API it
 # bundles must have every call integrations/bluemap makes.
 bluemap-plugin = "5.29-paper"
+# M15's integrations, compileOnly: none of them ships in the jar (docs/adr/0014 to 0017).
+placeholderapi = "2.12.3"
+luckperms-api = "5.5"
+squaremap-api = "1.4.4"
+pl3xmap = "26.3-557"
+# Test servers only: the plugins the M15 scenarios install (docs/adr/0004's @plugins).
+placeholderapi-plugin = "2.12.3"
+luckperms-plugin = "v5.5.71-bukkit"
+# Modrinth's id of squaremap 1.4.4 for Paper: the number alone is shared by its other loaders.
+squaremap-plugin = "YqUtyFYN"
+pl3xmap-plugin = "26.3-557"
+worldguard-plugin = "7.0.21"
+# Modrinth's id of WorldEdit 7.4.6 for Bukkit and Paper: the number alone names its Fabric build.
+worldedit-plugin = "YFnqiUlL"
 slf4j = "2.0.20"
 jspecify = "1.0.1"
 errorprone = "2.53.0"
@@ -35,6 +49,10 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 bstats-bukkit = { module = "org.bstats:bstats-bukkit", version.ref = "bstats" }
 bluemap-api = { module = "de.bluecolored:bluemap-api", version.ref = "bluemap" }
+placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
+luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms-api" }
+squaremap-api = { module = "xyz.jpenilla:squaremap-api", version.ref = "squaremap-api" }
+pl3xmap = { module = "maven.modrinth:pl3xmap", version.ref = "pl3xmap" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // A140 (M14). A play-time podium in the hub stands the top three as mannequins, in order, and
 // redraws within 30 s when the third passes the second; a player hidden from the leaderboards is
-// left off and the next moves up. A mob-kills leaderboard lists the top five.
+// left off and the next moves up. A mob-kills leaderboard lists the top five. Since M15, each
+// viewer near it sees one line of their own under it, which nobody else sees: two players standing
+// by the board each see the board and one more line, not each other's.
 import { assert } from '../lib/context.mjs'
 import { FLOOR } from '../lib/hall.mjs'
 import { displayText, figuresNear, hub, playTime } from '../lib/displays.mjs'
@@ -52,6 +54,22 @@ export default {
     await ctx.eventually(async () => {
       const text = await displayText(ctx, admin, board)
       assert(/Mob kills/.test(text) && /1\. Sam · 9/.test(text) && /2\. Kim · 7/.test(text) && /3\. Ana · 5/.test(text), `the top five: ${text}`)
+    }, 20_000)
+
+    // Each viewer's own line (M15, M14's N2): seen by them alone.
+    for (const name of ['Sam', 'Kim']) {
+      await ctx.command(admin, `/tp ${name} ${board.x} ${board.y + 1} ${board.z + 3}`, /^Teleported /)
+    }
+    const near = (bot) => Object.values(bot.entities).filter((e) =>
+      e.name === 'text_display' &&
+      Math.abs(e.position.x - (board.x + 0.5)) < 3 &&
+      Math.abs(e.position.z - (board.z + 0.5)) < 3).length
+    await ctx.eventually(async () => {
+      for (const name of ['Sam', 'Kim']) {
+        assert(near(bots[name]) === 2, `${name} sees the board and their own line, not the other's: ${near(bots[name])}`)
+      }
+      const all = await ctx.command(admin, `/execute if entity @e[type=minecraft:text_display,x=${board.x + 0.5},y=${board.y + 2},z=${board.z + 0.5},distance=..3]`, /^Test (passed|failed)/)
+      assert(/count: [3-9]/i.test(all), `the server holds a line for each of them: ${all}`)
     }, 20_000)
   }
 }

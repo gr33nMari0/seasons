@@ -18,6 +18,23 @@ Any permissions plugin can grant or deny these, per player or per group. With Lu
 /lp user Alex permission set seasons.link.use.vip true
 ```
 
+## Permissions that follow the season
+
+With LuckPerms, Seasons adds three contexts, so a permission can apply only at some point in the season or in some place:
+
+| Context | Values |
+| --- | --- |
+| `seasons-phase` | `setup`, `active`, `countdown`, `archiving`, `intermission` |
+| `seasons-stage` | `frontier` or `open`, while a season is played |
+| `seasons-zone` | each zone a player stands in, or `none` |
+
+```text
+/lp group builders permission set worldedit.* true seasons-stage=open
+/lp user Alex permission set essentials.fly true seasons-zone=market
+```
+
+A change applies at once, without logging out: at Homecoming, and as a player walks into or out of a zone. The editor (`/lp editor`) offers every value.
+
 ## Nodes you add yourself
 
 - **`seasons.link.use.<id>`** — take the link `<id>` when its access is set to permission (`/hof link access <id> permission`). A link can name any other node instead, such as a group's (`/hof link access <id> permission group.vip`). `seasons.link.use.*` covers every link that uses the default node.

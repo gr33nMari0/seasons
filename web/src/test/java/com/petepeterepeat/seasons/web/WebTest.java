@@ -248,6 +248,77 @@ class WebTest {
                       Instant.parse("2026-11-23T09:30:00Z"))));
     }
 
+    boolean figureShown = true;
+
+    @Override
+    public CompletableFuture<Optional<com.petepeterepeat.seasons.api.HallPlan>> hallPlan(
+        int season) {
+      return CompletableFuture.completedFuture(
+          Optional.of(
+              new com.petepeterepeat.seasons.api.HallPlan(
+                  season,
+                  List.of(
+                      new com.petepeterepeat.seasons.api.HallPlan.Wing(
+                          "season-3",
+                          10,
+                          10,
+                          List.of(
+                              new com.petepeterepeat.seasons.api.HallPlan.Tile(
+                                  "c1", 0, 0, 3, 3, Optional.of(new PlayerName(alex, "Alex"))),
+                              new com.petepeterepeat.seasons.api.HallPlan.Tile(
+                                  "c2", 4, 0, 3, 3, Optional.of(new PlayerName(sam, "Sam")))),
+                          Optional.empty())),
+                  Optional.empty())));
+    }
+
+    @Override
+    public CompletableFuture<List<com.petepeterepeat.seasons.api.LiveCell>> liveCells(int season) {
+      return CompletableFuture.completedFuture(
+          List.of(
+              new com.petepeterepeat.seasons.api.LiveCell(
+                  3, "season-3", "c1", new PlayerName(alex, "Alex"), "online", Optional.empty()),
+              new com.petepeterepeat.seasons.api.LiveCell(
+                  3, "season-3", "c2", new PlayerName(sam, "Sam"), "none", Optional.empty())));
+    }
+
+    @Override
+    public CompletableFuture<com.petepeterepeat.seasons.api.HallDisplayView> hallDisplays() {
+      return CompletableFuture.completedFuture(
+          new com.petepeterepeat.seasons.api.HallDisplayView(
+              List.of(
+                  new com.petepeterepeat.seasons.api.HallDisplayView.Area(
+                      "plaza", Optional.empty())),
+              List.of(
+                  new com.petepeterepeat.seasons.api.HallDisplayView.Display(
+                      "best",
+                      "podium",
+                      Optional.of("play-time"),
+                      "this",
+                      "plaza",
+                      Optional.empty(),
+                      "/hof"))));
+    }
+
+    @Override
+    public CompletableFuture<Optional<com.petepeterepeat.seasons.api.LivePrivacy>> livePrivacy(
+        UUID player) {
+      return CompletableFuture.completedFuture(
+          Optional.of(
+              new com.petepeterepeat.seasons.api.LivePrivacy(
+                  figureShown, true, true, true, true, true)));
+    }
+
+    @Override
+    public CompletableFuture<com.petepeterepeat.seasons.api.LivePrivacy> setLivePrivacy(
+        UUID player, String part, boolean shown) {
+      if (part.equals("figure")) {
+        figureShown = shown;
+      }
+      return CompletableFuture.completedFuture(
+          new com.petepeterepeat.seasons.api.LivePrivacy(
+              figureShown, true, true, true, true, true));
+    }
+
     @Override
     public CompletableFuture<Void> setLeaderboardHidden(UUID player, boolean hidden) {
       return savingFails
@@ -373,6 +444,81 @@ class WebTest {
       b.header(Routes.CSRF_HEADER, csrf);
     }
     return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  /** The dashboard in the reader's language (M15): lang/ files and the pseudo-locale. */
+  @Test
+  void theDashboardsTextsFollowTheLanguageItAsksFor() throws Exception {
+    com.google.gson.JsonObject english =
+        JsonParser.parseString(get("/api/v1/dashboard", "").body()).getAsJsonObject();
+    assertThat(english.getAsJsonObject("texts").get("leaderboards.title").getAsString())
+        .isEqualTo("Leaderboards");
+    assertThat(english.get("lang").getAsString()).isEqualTo("en");
+    assertThat(
+            JsonParser.parseString(get("/api/v1/dashboard?lang=en-US", "").body())
+                .getAsJsonObject()
+                .getAsJsonObject("texts")
+                .get("leaderboards.title")
+                .getAsString())
+        .isEqualTo("Leaderboards");
+
+    Files.createDirectories(dir.resolve("plugin/lang"));
+    Files.writeString(
+        dir.resolve("plugin/lang/de_de.yml"),
+        "dashboard:\n  leaderboards:\n    title: \"Bestenlisten\"\n");
+    new WebCommands(web, Optional::empty, clock).reload();
+    com.google.gson.JsonObject german =
+        JsonParser.parseString(get("/api/v1/dashboard?lang=de-AT", "").body()).getAsJsonObject();
+    assertThat(german.getAsJsonObject("texts").get("leaderboards.title").getAsString())
+        .isEqualTo("Bestenlisten");
+    assertThat(german.get("lang").getAsString()).isEqualTo("de-AT");
+    com.google.gson.JsonObject pseudo =
+        JsonParser.parseString(get("/api/v1/dashboard?lang=en-XA", "").body()).getAsJsonObject();
+    assertThat(pseudo.getAsJsonObject("texts").get("leaderboards.title").getAsString())
+        .isEqualTo("⟦Léádérböárdš ~~~~⟧");
+  }
+
+  /** The live Hall on the dashboard (M15): statuses on the plan, displays, a player's privacy. */
+  @Test
+  void theHallPlanShowsLiveStatusesAndAPlayerChangesTheirOwnLivePrivacy() throws Exception {
+    String session = logIn();
+    com.google.gson.JsonObject plan =
+        JsonParser.parseString(get("/api/v1/hall/3/plan", session).body()).getAsJsonObject();
+    com.google.gson.JsonArray cells =
+        plan.getAsJsonArray("wings").get(0).getAsJsonObject().getAsJsonArray("cells");
+    assertThat(cells.get(0).getAsJsonObject().getAsJsonObject("live").get("status").getAsString())
+        .isEqualTo("online");
+    // A status the plaque doesn't say isn't sent.
+    assertThat(cells.get(1).getAsJsonObject().has("live")).isFalse();
+
+    com.google.gson.JsonObject map =
+        JsonParser.parseString(get("/api/v1/hall/map", session).body()).getAsJsonObject();
+    assertThat(map.getAsJsonArray("displays").get(0).getAsJsonObject().get("box").getAsString())
+        .isEqualTo("plaza");
+    assertThat(map.getAsJsonArray("displayAreas")).hasSize(1);
+
+    assertThat(get("/api/v1/me/live-privacy", "").statusCode()).isEqualTo(401);
+    String csrf =
+        JsonParser.parseString(get("/api/v1/dashboard", session).body())
+            .getAsJsonObject()
+            .getAsJsonObject("viewer")
+            .get("csrf")
+            .getAsString();
+    String off = "{\"part\":\"figure\",\"shown\":false}";
+    assertThat(write("/api/v1/me/live-privacy", session, "", off).statusCode()).isEqualTo(403);
+    assertThat(
+            write("/api/v1/me/live-privacy", session, csrf, "{\"part\":\"vault\",\"shown\":false}")
+                .statusCode())
+        .isEqualTo(400);
+    HttpResponse<String> changed = write("/api/v1/me/live-privacy", session, csrf, off);
+    assertThat(changed.statusCode()).isEqualTo(200);
+    assertThat(
+            JsonParser.parseString(get("/api/v1/me/live-privacy", session).body())
+                .getAsJsonObject()
+                .getAsJsonObject("figure")
+                .get("shown")
+                .getAsBoolean())
+        .isFalse();
   }
 
   /** Pins and ballots, the first writes (M13): logged-in players, with this session's token. */

@@ -341,6 +341,23 @@ Each entry:
 - `measure`: What the award counts; off turns it off.
 - `item`: The item each winner's trophy shows.
 
+### `placeholders`
+
+PlaceholderAPI (M15): what %seasons_...% placeholders may show, when PlaceholderAPI is installed. Placeholders never show where anyone is, and players hidden with /web privacy are left out of ranks and tops.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `placeholders.measures` | `[play-time, deaths, mob-kills, diamonds, advancements]` | The measures %seasons_stat_<measure>%, %seasons_rank_<measure>% and %seasons_top_<measure>_<n>_name% may name, as Hall displays write them (play-time, deaths, mined:diamond_ore...), besides any a display, showcase or cells.rankBy already uses. Others show nothing. |
+| `placeholders.playerZone` | `false` | Whether %seasons_zone% names the zone a player is in. Off by default: on a tab list it would tell everyone roughly where each player is. |
+
+### `messages`
+
+Messages (M15): the language each player sees Seasons in. Translations live in lang/<locale>.yml beside messages.yml; a line changed in messages.yml is shown as written to everyone.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `messages.locale` | `client` | client: each player sees Seasons in their game's language, where lang/ has a translation, and English otherwise. server: everyone sees messages.yml, as before 1.12. One of `client`, `server`. |
+
 ## `secrets.yml`
 
 Webhook URLs, kept apart so `config.yml` can be shared. The environment variables `SEASONS_DISCORD_WEBHOOK` and `SEASONS_ADMIN_WEBHOOK` override them. URLs must use https; an empty value turns a webhook off. Never logged or echoed.

@@ -14,6 +14,17 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 final class PaperText {
   private final MiniMessage miniMessage = MiniMessage.miniMessage();
 
+  /**
+   * A message as a player reads it (M15): in their game's language where a translation has it. Text
+   * everyone sees in the world, Discord and the console stay in the server's language.
+   */
+  Component render(Message message, org.bukkit.command.CommandSender reader) {
+    if (reader instanceof org.bukkit.entity.Player player) {
+      return render(message.in(player.locale().toString()));
+    }
+    return render(message);
+  }
+
   /** Placeholders are inserted unparsed, so player text is always a plain literal. */
   Component render(Message message) {
     TagResolver.Builder resolvers = TagResolver.builder();

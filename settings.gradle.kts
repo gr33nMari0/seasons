@@ -21,6 +21,16 @@ dependencyResolutionManagement {
             name = "bluecolored"
             content { includeGroup("de.bluecolored") }
         }
+        // PlaceholderAPI's own repository, for its API alone (docs/adr/0014).
+        maven("https://repo.extendedclip.com/releases/") {
+            name = "extendedclip"
+            content { includeGroup("me.clip") }
+        }
+        // Pl3xMap publishes its API only through Modrinth's Maven (docs/adr/0017).
+        exclusiveContent {
+            forRepository { maven("https://api.modrinth.com/maven") { name = "modrinth" } }
+            filter { includeGroup("maven.modrinth") }
+        }
     }
 }
 

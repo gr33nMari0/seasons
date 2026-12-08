@@ -525,9 +525,28 @@ final class DataRoutes {
     if (plan.isEmpty()) {
       return Reply.error(404, "not-found");
     }
+    // Live cells (M15): what each one's plaque says of its owner, to viewers who see who's online.
+    java.util.Map<String, com.petepeterepeat.seasons.api.LiveCell> live = new java.util.HashMap<>();
+    if (routes.sees("online", viewer)) {
+      Routes.await(seasons.get().liveCells(number))
+          .orElse(List.of())
+          .forEach(c -> live.put(c.gallery() + ":" + c.cell(), c));
+    }
     JsonArray wings = new JsonArray();
     for (HallPlan.Wing w : plan.get().wings()) {
-      wings.add(wing(w));
+      JsonObject wing = wing(w);
+      for (com.google.gson.JsonElement e : wing.getAsJsonArray("cells")) {
+        JsonObject cell = e.getAsJsonObject();
+        com.petepeterepeat.seasons.api.LiveCell c =
+            live.get(w.gallery() + ":" + cell.get("cell").getAsString());
+        if (c != null && !c.status().equals("none")) {
+          JsonObject l = new JsonObject();
+          l.addProperty("status", c.status());
+          c.lastSeen().ifPresent(at -> l.addProperty("lastSeen", at.toString()));
+          cell.add("live", l);
+        }
+      }
+      wings.add(wing);
     }
     JsonObject o = new JsonObject();
     o.addProperty("season", number);
@@ -591,6 +610,31 @@ final class DataRoutes {
     JsonObject o = new JsonObject();
     map.get().hub().ifPresent(hub -> o.add("hub", area(hub)));
     o.add("galleries", galleries);
+    // Display areas and displays (M15), placed as galleries are.
+    com.petepeterepeat.seasons.api.HallDisplayView shown =
+        Routes.await(seasons.get().hallDisplays())
+            .orElse(com.petepeterepeat.seasons.api.HallDisplayView.NONE);
+    JsonArray areas = new JsonArray();
+    for (com.petepeterepeat.seasons.api.HallDisplayView.Area a : shown.areas()) {
+      JsonObject area = new JsonObject();
+      area.addProperty("id", a.id());
+      a.area().ifPresent(at -> area.add("area", area(at)));
+      areas.add(area);
+    }
+    JsonArray displays = new JsonArray();
+    for (com.petepeterepeat.seasons.api.HallDisplayView.Display d : shown.displays()) {
+      JsonObject display = new JsonObject();
+      display.addProperty("id", d.id());
+      display.addProperty("kind", d.kind());
+      d.measure().ifPresent(m -> display.addProperty("measure", m));
+      display.addProperty("span", d.span());
+      display.addProperty("box", d.box());
+      d.at().ifPresent(at -> display.add("at", area(at)));
+      display.addProperty("visit", d.visit());
+      displays.add(display);
+    }
+    o.add("displayAreas", areas);
+    o.add("displays", displays);
     return Reply.ok(o);
   }
 

@@ -245,6 +245,11 @@ public final class ConfigLoader {
     if (!problems.isEmpty() || config == null || messages == null || secrets == null) {
       return new Result(Optional.empty(), problems, warnings);
     }
+    // Translations (M15): problems in lang/ are warnings; messages.locale: server turns them off.
+    warnings.addAll(messages.problems());
+    if (config.messages().locale() == SeasonsConfig.LocaleMode.SERVER) {
+      messages = messages.serverOnly();
+    }
     return new Result(
         Optional.of(
             new ConfigSnapshot(

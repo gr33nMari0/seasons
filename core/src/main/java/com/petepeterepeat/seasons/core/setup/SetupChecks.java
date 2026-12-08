@@ -50,7 +50,12 @@ public final class SetupChecks {
       List<ConfigProblem> problems,
       boolean map,
       boolean web,
-      int lacking) {}
+      int lacking,
+      List<String> others) {
+    public Facts {
+      others = List.copyOf(others);
+    }
+  }
 
   private SetupChecks() {}
 
@@ -183,6 +188,13 @@ public final class SetupChecks {
             : warn("integrations", m.get("setup.check.no-discord")));
     if (facts.web()) {
       out.add(warn("integrations", m.get("setup.check.web")));
+    }
+    // Other plugins that need a setting beside Seasons (M15).
+    for (String other : facts.others()) {
+      String key = "setup.check.other." + other;
+      if (m.has(key)) {
+        out.add(warn("other plugins", m.get(key)));
+      }
     }
     return out;
   }

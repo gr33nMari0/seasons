@@ -95,6 +95,8 @@ class UsageChartsTest {
         config.picker(),
         config.votes(),
         config.announcements(),
-        config.awards());
+        config.awards(),
+        config.placeholders(),
+        config.messages());
   }
 }

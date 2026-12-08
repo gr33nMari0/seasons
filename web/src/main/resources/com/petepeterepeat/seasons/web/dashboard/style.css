@@ -826,6 +826,17 @@ body.screen .next-bar { font-size: 1.4rem; }
 .map-wing.on { stroke: var(--accent); stroke-width: 3; }
 .map-cell { fill: var(--surface); stroke: var(--border-soft); stroke-width: 0.5; vector-effect: non-scaling-stroke; }
 .map-cell.owned { fill: var(--chart-1); fill-opacity: 0.35; }
+/* The live Hall (M15): display areas and displays on the Hall map, live cells' status, and your own
+   live privacy on My season. */
+.map-area { fill: var(--chart-2); fill-opacity: 0.2; stroke: var(--chart-2); stroke-width: 1; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.map-display { fill: var(--accent); stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cell .live-status { font-size: 0.9em; color: var(--text-3); }
+.cell .live-online { color: var(--success); }
+.in-hall { margin: 0 0 6px; }
+.lang-menu { min-height: var(--touch); border: var(--border-width) solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 0 6px; }
+.live-privacy { border: var(--border-width) solid var(--border-soft); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px; }
+.live-privacy legend { color: var(--text-2); padding: 0 4px; }
+.live-privacy .toggle { display: flex; align-items: center; gap: 8px; min-height: var(--touch); }
 .map-label { fill: var(--text); font-family: var(--font-mono); font-weight: 700; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .hall-map a:hover .map-wing, .hall-map a:focus-visible .map-wing { stroke: var(--accent); }
 

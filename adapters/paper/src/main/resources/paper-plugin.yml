@@ -11,6 +11,23 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    # M15: placeholders, permission contexts and more maps, each only when installed.
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    LuckPerms:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    squaremap:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Pl3xMap:
+      load: BEFORE
+      required: false
+      join-classpath: true
 # Player nodes: everyone. Admin and curation nodes: ops. Bypass nodes: nobody, ops included.
 permissions:
   seasons.info:

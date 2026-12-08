@@ -48,6 +48,11 @@ class MapServiceTest {
         }
 
         @Override
+        public String name() {
+          return "Test map";
+        }
+
+        @Override
         public Status status() {
           return new Status.Published(published.size(), 1);
         }

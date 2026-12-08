@@ -49,9 +49,9 @@ status:
   unreadable: "<red>season.json can't be read: <error></red>"
   capabilities-ok: "<green>The <platform> adapter supports everything Seasons uses.</green>"
   capability-gap: "<yellow>Not available on <platform>: <capability></yellow>"
-  map-none: "<gray>BlueMap isn't installed, so no map markers are published.</gray>"
-  map-waiting: "<yellow>BlueMap is installed but hasn't started yet; the map markers go up once it has.</yellow>"
-  map-published: "<gray>BlueMap: <markers> markers on <maps> maps.</gray>"
+  map-none: "<gray>No web map (BlueMap, squaremap or Pl3xMap) is installed, so no map markers are published.</gray>"
+  map-waiting: "<yellow><map> is installed but hasn't started yet; the map markers go up once it has.</yellow>"
+  map-published: "<gray><map>: <markers> markers on <maps> maps.</gray>"
   players: "<gray>Players: <archived> archived into Season <season>, <waiting> still to archive at login</gray>"
   pets: "<gray>Pets: <count> waiting to travel</gray>"
   furthest: "<gray>Furthest block from 0,0 this season: <distance> blocks, by <name> at <x>, <z></gray>"
@@ -1063,6 +1063,10 @@ hof:
     place: "<gold><rank>.</gold> <name><newline><gray><value></gray>"
     race: "<name> <green><bar></green> <gray><value> / <goal></gray>"
     nobody: "<gray>Nobody yet</gray>"
+    # A viewer's own line under a leaderboard, seen by them alone (M15).
+    you-top: "<aqua>▶ You're number <rank></aqua> <gray>· <value></gray>"
+    you: "<aqua><rank>. You</aqua> <gray>· <value></gray>"
+    you-hidden: "<aqua>You</aqua> <gray>· <value> (hidden from others)</gray>"
     firsts: "<gold>Season <season>'s firsts</gold> <gray>· <count> claimed</gray>"
     first: "<gray><first></gray> · <name>"
     no-firsts: "<gray>Still all up for grabs</gray>"
@@ -1783,9 +1787,13 @@ setup:
     candidate-in-zone: "Spawn candidate <name> is inside zone <zone>: move one of them."
     spawn: "The next season has a spawn or candidates."
     no-spawn: "The next season has no spawn or candidates yet: /season spawn candidate add."
-    map: "BlueMap shows Seasons' markers."
-    no-map: "No web map is connected: install BlueMap to show zones and spawns."
+    map: "A web map shows Seasons' markers."
+    no-map: "No web map is connected: install BlueMap, squaremap or Pl3xMap to show zones and spawns."
     discord: "A Discord webhook is set."
+    # Other plugins installed beside Seasons (M15): what to set so they and Seasons get along.
+    other:
+      worldguard: "WorldGuard is installed. Leave the Hall out of its regions, or give the region over the Hall passthrough allow, and allow entry, exit and teleports there: Seasons protects the Hall itself, and a region that stops teleports stops /hof and links."
+      coreprotect: "CoreProtect is installed. Never roll back inside the Hall (exclude it with a radius or #hall world edits): a rollback over a cell that was moved, cleared or archived can bring back blocks, and in older galleries' chests, items Seasons already moved."
     no-discord: "No Discord webhook: put one in plugins/Seasons/secrets.yml to post there."
     web: "Seasons Web is installed: /web check checks it."
   finish:
@@ -2011,7 +2019,7 @@ map:
 
 marker:
   added: "<green>Added waypoint <name> to <set> at <x>, <y>, <z> in <dimension>.</green>"
-  no-map: "<gray>BlueMap isn't installed, so it shows once BlueMap is.</gray>"
+  no-map: "<gray>No web map is installed, so it shows once BlueMap, squaremap or Pl3xMap is.</gray>"
   removed: "<green>Removed waypoint <name> from <set>.</green>"
   moved: "<green>Moved waypoint <name> of <set> to <x>, <y>, <z> in <dimension>.</green>"
   line: "<gray><set>: <name> at <x>, <y>, <z> in <dimension></gray>"
@@ -2815,3 +2823,12 @@ prune:
 announcement:
   now: "<gold>📣 <text></gold>"
   reminder: "<gray>In <left> (<time>):</gray> <white><text></white>"
+
+# PlaceholderAPI (M15): words some %seasons_...% placeholders give, as plain text.
+placeholders:
+  unclaimed: "unclaimed"
+  next:
+    end: "The season's end"
+    homecoming: "Homecoming"
+    zone: "<name> opens"
+    decorating: "Final decorating"

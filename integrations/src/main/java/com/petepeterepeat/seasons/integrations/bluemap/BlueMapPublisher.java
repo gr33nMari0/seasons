@@ -91,6 +91,11 @@ public final class BlueMapPublisher implements MapPublisher {
 
   private int failures;
 
+  @Override
+  public String name() {
+    return "BlueMap";
+  }
+
   /**
    * Starts listening for BlueMap's API, which may already be enabled.
    *

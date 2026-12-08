@@ -9,6 +9,13 @@ import java.util.Optional;
  * Reads, clears and restores what a player carries, and reads containers, as neutral item records.
  */
 public interface Inventories {
+  /**
+   * What the player wears and holds, in this order: head, chest, legs, feet, main hand, off hand
+   * (M15). Six slots only, for what is read often, such as a live figure's look. Call on the
+   * player's thread.
+   */
+  List<Optional<NeutralItem>> equipment(PlayerId player);
+
   /** Copies everything the player carries. Call on the player's thread. */
   InventorySnapshot snapshot(PlayerId player);
 

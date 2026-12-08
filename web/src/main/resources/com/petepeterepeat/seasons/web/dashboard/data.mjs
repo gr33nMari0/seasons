@@ -3,7 +3,7 @@
 // firsts board, My goals, My season, the server at a glance and the admins' notices. Each is
 // { node, refresh(), event?(type, data) }, as in live.mjs. What a viewer may see is the server's
 // call: a widget draws what the API gives it.
-import { get } from './api.mjs'
+import { get, send } from './api.mjs'
 import { bare, biomeGroup, words } from './biomes.mjs'
 import { areaChart, barChart, columnChart, sparklineChart, tileGrid } from './charts.mjs'
 import { el, replace } from './dom.mjs'
@@ -367,13 +367,38 @@ export function mySeason (app) {
         series.length > 1 ? sparklineChart({ values: series, label: app.t('my-season.trend', { stat: app.t(`my-season.${key}`) }), show: (x) => show(key, x), series: i }) : null,
         before ? el('span', { class: 'quiet small' }, app.t('my-season.last', { value: show(key, value(before, key)) })) : null)
     }))
-    replace(more, el('ul', { class: 'fact-list' },
+    replace(more, await livePrivacy(app), el('ul', { class: 'fact-list' },
       progress ? el('li', {}, app.t('my-season.advancements', { done: progress.counts.done, total: progress.counts.total })) : null,
       now?.cell ? el('li', {}, app.t('my-season.cell', { cell: now.cell })) : null,
       now?.firsts?.length ? el('li', {}, app.t('my-season.firsts', { count: now.firsts.length })) : null,
       now?.awards?.length ? el('li', {}, app.t('my-season.awards'), ' ', now.awards.map((id, i) => [i ? ', ' : null, app.has(`tip.award.${id}`) ? tipped(words(id.replace(/-/g, '_')), app.t(`tip.award.${id}`)) : words(id.replace(/-/g, '_'))])) : null))
   }
   return { node, refresh }
+}
+
+/**
+ * Your live cell's privacy (M15), as /hof privacy: each part on or off, never above what the server
+ * allows. A player's own choice, written as the in-game command writes it.
+ */
+async function livePrivacy (app) {
+  const r = await get('/api/v1/me/live-privacy')
+  if (r.status !== 200) return null
+  const parts = ['figure', 'inventory', 'online']
+  const box = el('fieldset', { class: 'live-privacy' }, el('legend', {}, app.t('my-season.live-title')))
+  const draw = (state) => replace(box, el('legend', {}, app.t('my-season.live-title')), parts.map((part) => {
+    const id = `live-${part}`
+    const input = el('input', { type: 'checkbox', id, checked: state[part].shown && state[part].allowed ? true : null, disabled: state[part].allowed ? null : true })
+    input.addEventListener('change', async () => {
+      input.disabled = true
+      const changed = await send('/api/v1/me/live-privacy', { part, shown: input.checked }, app.viewer().csrf)
+      if (changed.status === 200) draw(changed.json)
+      else input.disabled = false
+    })
+    return el('div', { class: 'toggle' }, input, el('label', { for: id }, app.t(`my-season.live-${part}`)),
+      state[part].allowed ? null : el('span', { class: 'quiet small' }, ' ', app.t('my-season.live-server-off')))
+  }))
+  draw(r.json)
+  return box
 }
 
 // The server at a glance (R6)

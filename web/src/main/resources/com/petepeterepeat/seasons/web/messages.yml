@@ -547,6 +547,7 @@ dashboard:
     none: "Nobody is online"
     afk: "AFK"
   leaderboards:
+    in-hall: "See it in the Hall:"
     title: "Leaderboards"
     deaths: "Deaths"
     play-time: "Play time"
@@ -573,6 +574,7 @@ dashboard:
     decorating: "Decorating is open for Season <season>"
     egg: "<name> holds Season <season>'s dragon egg"
     recaps: "Season <season>'s recaps are ready"
+    season-ended: "Season <season> ended, with <count> awards given"
   map:
     title: "Map"
     open: "Open the map"
@@ -626,6 +628,18 @@ dashboard:
     map-museum: "Museum <gallery>"
     map-list: "<gallery>: <cells> cells"
     map-open: "Open Season <season>'s plan"
+    # The live Hall (M15): what a live cell's plaque says of its owner, and the Hall's displays.
+    live-online: "Online now"
+    live-away: "Away"
+    live-seen: "Last seen <ago> ago"
+    map-displays: "dots are displays"
+    display: "<kind>: <measure> (<box>)"
+    display-podium: "Podium"
+    display-leaderboard: "Leaderboard"
+    display-counter: "Counter"
+    display-race: "Race"
+    display-firsts: "Firsts board"
+    display-clock: "Season clock"
   museum:
     title: "Museum"
     none: "Nothing in the museum yet."
@@ -882,8 +896,18 @@ dashboard:
     kind-biome: "a biome"
     copy: "Copy a link with these goals"
     copied: "Copied: open it on another device."
+  # The language menu (M15), shown when lang/ has translations.
+  lang:
+    label: "Language"
+    server: "The server's"
   my-season:
     title: "My season"
+    # Your live cell's privacy (M15), as /hof privacy.
+    live-title: "Your live cell in the Hall"
+    live-figure: "Show my gear on my figure"
+    live-inventory: "Let players look at what I carry"
+    live-online: "Say when I'm online"
+    live-server-off: "(off on this server)"
     login: "Log in to see your season."
     none: "You haven't played this season yet."
     play-time: "Play time"

@@ -97,6 +97,25 @@ final class PaperDisplays implements Displays {
   }
 
   @Override
+  public java.util.Optional<UUID> spawnTextFor(
+      com.petepeterepeat.seasons.core.port.PlayerId viewer,
+      Position position,
+      Message message,
+      String tag) {
+    if (outlines == null) {
+      return java.util.Optional.empty();
+    }
+    return outlines.textFor(
+        viewer,
+        PaperPositions.toLocation(position),
+        spawned -> {
+          spawned.text(text.render(message).compact());
+          spawned.setBillboard(Display.Billboard.CENTER);
+          tag(spawned, tag);
+        });
+  }
+
+  @Override
   public UUID spawnText(Position position, Message message, String tag, double scale) {
     return spawnText(position, message, tag, scale, false);
   }

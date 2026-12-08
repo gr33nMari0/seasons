@@ -138,4 +138,37 @@ class ApiEventsTest {
     // Looking again finds nothing new.
     assertThat(ApiService.changes(Optional.of(is), Optional.of(is), NOW)).isEmpty();
   }
+
+  @Test
+  void theEndCarriesTheAwardsOnce() {
+    SeasonState playing =
+        SeasonState.start(3, com.petepeterepeat.seasons.core.season.Stage.OPEN, Optional.of(NOW));
+    com.petepeterepeat.seasons.core.season.SeasonAwards awards =
+        new com.petepeterepeat.seasons.core.season.SeasonAwards(
+            3,
+            NOW,
+            List.of(
+                new com.petepeterepeat.seasons.core.season.SeasonAwards.Award(
+                    "most-dedicated",
+                    "play-time",
+                    7200,
+                    List.of(
+                        new com.petepeterepeat.seasons.core.season.SeasonAwards.Winner(
+                            alex, "Alex")))));
+    java.util.Set<Integer> known = new java.util.HashSet<>();
+    assertThat(ApiService.ended(known, Optional.of(playing))).isEmpty();
+
+    // Even when the state already names the next season, as at the Intermission.
+    SeasonState next =
+        SeasonState.start(4, com.petepeterepeat.seasons.core.season.Stage.OPEN, Optional.of(NOW))
+            .withAwards(awards);
+    List<SeasonsEvent> got = ApiService.ended(known, Optional.of(next));
+    assertThat(got).hasSize(1);
+    SeasonsEvent.SeasonEnded end = (SeasonsEvent.SeasonEnded) got.getFirst();
+    assertThat(end.season()).isEqualTo(3);
+    assertThat(end.awards().getFirst().id()).isEqualTo("most-dedicated");
+    assertThat(end.awards().getFirst().winners().getFirst().name()).isEqualTo("Alex");
+    // Once.
+    assertThat(ApiService.ended(known, Optional.of(next))).isEmpty();
+  }
 }

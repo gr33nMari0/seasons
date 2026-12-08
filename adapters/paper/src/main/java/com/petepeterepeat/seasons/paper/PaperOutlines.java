@@ -214,6 +214,31 @@ final class PaperOutlines implements Listener {
     previews.put(viewer.uuid(), new Preview(figure.get(), shownTo));
   }
 
+  /**
+   * A text display only {@code viewer} sees (M15), not saved with the world; empty if they're
+   * offline. Its owner removes it by id.
+   */
+  java.util.Optional<java.util.UUID> textFor(
+      com.petepeterepeat.seasons.core.port.PlayerId viewer,
+      Location at,
+      java.util.function.Consumer<org.bukkit.entity.TextDisplay> look) {
+    Player player = plugin.getServer().getPlayer(viewer.uuid());
+    if (player == null) {
+      return java.util.Optional.empty();
+    }
+    org.bukkit.entity.TextDisplay shownTo =
+        at.getWorld()
+            .spawn(
+                at,
+                org.bukkit.entity.TextDisplay.class,
+                spawned -> {
+                  prepare(spawned);
+                  look.accept(spawned);
+                });
+    player.showEntity(plugin, shownTo);
+    return java.util.Optional.of(shownTo.getUniqueId());
+  }
+
   /** Whether an entity is one of these, so a click on it does nothing. */
   boolean isOurs(Entity entity) {
     return entity.getPersistentDataContainer().has(key, PersistentDataType.BYTE);

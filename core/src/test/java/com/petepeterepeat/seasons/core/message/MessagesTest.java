@@ -16,7 +16,7 @@ class MessagesTest {
     Messages messages = Messages.load(dir);
 
     assertThat(dir.resolve("messages.yml")).exists();
-    assertThat(messages.get("status.header", "version", "1.0.0", "platform", "Paper"))
+    assertThat(messages.get("status.header", "version", "1.0.0", "platform", "Paper").in("en_us"))
         .isEqualTo(
             new Message(
                 Messages.defaults().get("status.header").template(),

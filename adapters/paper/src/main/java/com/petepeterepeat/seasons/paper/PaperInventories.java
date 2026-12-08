@@ -177,6 +177,20 @@ final class PaperInventories implements Inventories {
   }
 
   @Override
+  public List<Optional<NeutralItem>> equipment(PlayerId id) {
+    PlayerInventory inventory = online(id).getInventory();
+    return encode(
+        new @Nullable ItemStack[] {
+          inventory.getHelmet(),
+          inventory.getChestplate(),
+          inventory.getLeggings(),
+          inventory.getBoots(),
+          inventory.getItemInMainHand(),
+          inventory.getItemInOffHand()
+        });
+  }
+
+  @Override
   public InventorySnapshot snapshot(PlayerId id) {
     Player player = online(id);
     PlayerInventory inventory = player.getInventory();

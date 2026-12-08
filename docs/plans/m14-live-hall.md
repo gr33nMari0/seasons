@@ -265,7 +265,7 @@ All public API; to be listed in `docs/paper-api.md` as each is used.
 
 Built in one pull request, as the owner asked, with every acceptance scenario (A135 to A142, A43 widened) passing on Paper. Where the build differs from the plan below:
 
-- **The dashboard part is not in 1.11.0.** Live status on the Hall page, display areas on the Hall map, links from leaderboards to the Hall, and live privacy on My season need new API views, routes, dashboard code and the site's accessibility checks. They move to the next release; every M14 feature works and is documented in game without them. Players turn their live privacy down with `/hof privacy`.
+- **The dashboard part is not in 1.11.0.** Live status on the Hall page, display areas on the Hall map, links from leaderboards to the Hall, and live privacy on My season need new API views, routes, dashboard code and the site's accessibility checks. They move to M15 (see the roadmap); every M14 feature works and is documented in game without them. Players turn their live privacy down with `/hof privacy`.
 - **A viewer's own line on a leaderboard** isn't marked or added for them: each display is one set of entities everyone sees.
 - **An ordering moves contents even for cells nobody has built in since they were dealt**, rather than moving only their owners; a swap of two untouched cells is cheap and as safe.
 - **Code layout:** the new classes sit beside the old ones rather than in new packages (`hall.CellMoves`, `GalleryOrder`, `CellMoveCommands`, `LiveHall`, `HallDisplays`; `snapshot.Measure`, `Measures`), since they lean on package-private parts of the Hall; `HallService` and `HallCommands` grew only by hooks.
@@ -289,6 +289,8 @@ A review of the branch before release: feature completeness against this plan an
 | R4 | Maintenance | The security review wasn't refreshed for the minor release, as the roadmap's maintenance track asks | `docs/security-review.md` has a 1.11.0 entry | |
 
 ### Nice to fix (not in 1.11.0)
+
+Carried forward in `docs/plans/roadmap.md`: N1, N2, N3 and N5 to M15, the rest to the maintenance track.
 
 | Id | Area | Finding | Suggested |
 | --- | --- | --- | --- |
