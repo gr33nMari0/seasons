@@ -217,6 +217,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable ApiService api;
   private @Nullable LiveHall live;
   private @Nullable HallDisplays hallDisplays;
+  private com.petepeterepeat.seasons.core.reach.@Nullable Reach reach;
   private @Nullable Measures measures;
   private com.petepeterepeat.seasons.core.history.@Nullable HistoryService history;
   private final com.petepeterepeat.seasons.core.picker.SeedSecret seed =
@@ -272,6 +273,11 @@ public final class Seasons implements SeasonsApi {
   /** Lets a fresh install start in Setup, before {@link #start}. Not on a scenario server. */
   public void offerSetup() {
     offersSetup = true;
+  }
+
+  /** What placeholders and permission contexts read (M15); empty until started. */
+  public Optional<com.petepeterepeat.seasons.core.reach.Reach> reach() {
+    return Optional.ofNullable(reach);
   }
 
   /** Everyone's numbers by a measure (M14), once started. */
@@ -1502,6 +1508,39 @@ public final class Seasons implements SeasonsApi {
       hallCommands.bindDisplayUndo(drawingDisplays::undo);
       drawingDisplays.start();
     }
+    {
+      Zones zoned = zoning;
+      PlayerStore records = players;
+      com.petepeterepeat.seasons.core.reach.Reach reaching =
+          new com.petepeterepeat.seasons.core.reach.Reach(
+              platform,
+              config,
+              measuring,
+              new com.petepeterepeat.seasons.core.reach.Reach.Sources(
+                  this::season,
+                  seasons::state,
+                  () ->
+                      zoned.inForce().stream()
+                          .map(com.petepeterepeat.seasons.core.zone.Zones.InForce::zone)
+                          .toList(),
+                  (player, season) ->
+                      halls
+                          .cellOf(player, season)
+                          .map(ref -> ref.gallery().id() + " " + ref.cell().id()),
+                  player -> records.find(player).map(PlayerRecord::leaderboardHidden).orElse(false),
+                  () -> {
+                    java.util.Set<String> used = new java.util.HashSet<>();
+                    used.add(config.get().config().cells().rankBy());
+                    HallDisplays shown = hallDisplays;
+                    if (shown != null) {
+                      shown.displays().values().forEach(d -> d.measure().ifPresent(used::add));
+                    }
+                    return used;
+                  }),
+              clock);
+      reach = reaching;
+      reaching.start();
+    }
     if (cellMoves.isPresent()) {
       GalleryOrder ordering =
           new GalleryOrder(platform, config, halls, players, cellMoves.get(), clock);
@@ -1988,6 +2027,9 @@ public final class Seasons implements SeasonsApi {
     }
     if (hallDisplays != null) {
       hallDisplays.stop();
+    }
+    if (reach != null) {
+      reach.stop();
     }
     // Cells still queued to be drawn would otherwise go on being drawn by a stopped Seasons.
     if (hallRenderer != null) {

@@ -2819,3 +2819,12 @@ prune:
 announcement:
   now: "<gold>📣 <text></gold>"
   reminder: "<gray>In <left> (<time>):</gray> <white><text></white>"
+
+# PlaceholderAPI (M15): words some %seasons_...% placeholders give, as plain text.
+placeholders:
+  unclaimed: "unclaimed"
+  next:
+    end: "The season's end"
+    homecoming: "Homecoming"
+    zone: "<name> opens"
+    decorating: "Final decorating"
