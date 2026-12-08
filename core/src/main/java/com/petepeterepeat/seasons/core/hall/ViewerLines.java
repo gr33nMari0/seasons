@@ -40,7 +40,12 @@ final class ViewerLines {
   static final double BELOW = 1.15;
 
   private record Board(
-      Position at, int top, Measures.Board standings, BiFunction<Long, Messages, String> number)
+      Position at,
+      int top,
+      Measures.Board standings,
+      BiFunction<Long, Messages, String> number,
+      double scale,
+      boolean fixed)
       implements BoardView {}
 
   private record Line(UUID entity, String text) {}
@@ -59,8 +64,10 @@ final class ViewerLines {
       Position at,
       int top,
       Measures.Board standings,
-      BiFunction<Long, Messages, String> number) {
-    boards.put(display, new Board(at, top, standings, number));
+      BiFunction<Long, Messages, String> number,
+      double scale,
+      boolean fixed) {
+    boards.put(display, new Board(at, top, standings, number, scale, fixed));
   }
 
   /** A display was removed or isn't a leaderboard any more: its viewers' lines go. */
@@ -118,12 +125,16 @@ final class ViewerLines {
             new Position(
                 at.dimension(),
                 at.blockX() + 0.5,
-                at.blockY() + 1 + 1.5 - BELOW,
+                // A smaller board's line stands closer under it (1.12.1).
+                at.blockY() + 1 + 1.5 - BELOW * Math.min(1.0, board.scale()),
                 at.blockZ() + 0.5,
                 at.yaw(),
                 0);
         Optional<UUID> drawn =
-            platform.displays().spawnTextFor(viewer.id(), under, text.get(), TAG + display);
+            platform
+                .displays()
+                .spawnTextFor(
+                    viewer.id(), under, text.get(), TAG + display, board.scale(), board.fixed());
         if (drawn.isPresent()) {
           lines.put(viewer.id(), new Line(drawn.get(), plain));
         } else {

@@ -1452,6 +1452,14 @@ public final class Seasons implements SeasonsApi {
     boxEdits.bindCommands(hallCommands);
     AnchorDrag anchorDrag = new AnchorDrag(platform, config, halls, cellEdits);
     wanding.bindEdits(boxEdits, anchorDrag);
+    HallDisplays movableDisplays = hallDisplays;
+    Optional<com.petepeterepeat.seasons.core.hall.DisplayDrag> displayDrag =
+        movableDisplays == null
+            ? Optional.empty()
+            : Optional.of(
+                new com.petepeterepeat.seasons.core.hall.DisplayDrag(
+                    platform, config, movableDisplays));
+    displayDrag.ifPresent(wanding::bindDisplays);
     CellKit cellKit = new CellKit(platform, config, halls, cellEdits, anchorDrag, audit, clock);
     kit = cellKit;
     halls.bindLocking(cellKit::lockAll);
@@ -1472,6 +1480,7 @@ public final class Seasons implements SeasonsApi {
       all.addAll(shrinking.previews(player));
       all.addAll(boxEdits.outlines(player));
       all.addAll(anchorDrag.outlines(player));
+      displayDrag.ifPresent(d -> all.addAll(d.outlines(player)));
       all.addAll(layoutCommands.previews(player));
       return all;
     });

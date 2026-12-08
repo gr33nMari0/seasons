@@ -102,6 +102,17 @@ final class PaperDisplays implements Displays {
       Position position,
       Message message,
       String tag) {
+    return spawnTextFor(viewer, position, message, tag, 1.0, false);
+  }
+
+  @Override
+  public java.util.Optional<UUID> spawnTextFor(
+      com.petepeterepeat.seasons.core.port.PlayerId viewer,
+      Position position,
+      Message message,
+      String tag,
+      double scale,
+      boolean fixed) {
     if (outlines == null) {
       return java.util.Optional.empty();
     }
@@ -110,7 +121,8 @@ final class PaperDisplays implements Displays {
         PaperPositions.toLocation(position),
         spawned -> {
           spawned.text(text.render(message).compact());
-          spawned.setBillboard(Display.Billboard.CENTER);
+          spawned.setBillboard(fixed ? Display.Billboard.FIXED : Display.Billboard.CENTER);
+          scale(spawned, scale);
           tag(spawned, tag);
         });
   }
@@ -252,8 +264,15 @@ final class PaperDisplays implements Displays {
                 Mannequin.class,
                 spawned -> {
                   profile(figure).ifPresent(spawned::setProfile);
-                  spawned.customName(text.render(figure.name()).compact());
-                  spawned.setCustomNameVisible(true);
+                  if (figure.named()) {
+                    spawned.customName(text.render(figure.name()).compact());
+                    spawned.setCustomNameVisible(true);
+                  } else {
+                    // Nothing over its head, not even the game's "NPC" label (1.12.1): a
+                    // podium's own text names it.
+                    spawned.setCustomNameVisible(false);
+                    spawned.setDescription(null);
+                  }
                   spawned.setImmovable(true);
                   spawned.setInvulnerable(true);
                   spawned.setGravity(false);
@@ -283,8 +302,10 @@ final class PaperDisplays implements Displays {
                 location,
                 ArmorStand.class,
                 spawned -> {
-                  spawned.customName(text.render(figure.name()).compact());
-                  spawned.setCustomNameVisible(true);
+                  if (figure.named()) {
+                    spawned.customName(text.render(figure.name()).compact());
+                    spawned.setCustomNameVisible(true);
+                  }
                   spawned.setArms(true);
                   spawned.setInvulnerable(true);
                   spawned.setGravity(false);

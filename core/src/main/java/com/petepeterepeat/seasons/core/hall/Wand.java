@@ -135,6 +135,13 @@ public final class Wand {
     this.drag = nextDrag;
   }
 
+  private @Nullable DisplayDrag displayDrag;
+
+  /** Connects moving Hall displays (1.12.1). */
+  public void bindDisplays(DisplayDrag next) {
+    this.displayDrag = next;
+  }
+
   /** Takes a corner of a zone's outline an admin is drawing. */
   @FunctionalInterface
   public interface AddCorner {
@@ -160,6 +167,9 @@ public final class Wand {
     selections.remove(player);
     cells.remove(player);
     placing.remove(player);
+    if (displayDrag != null) {
+      displayDrag.drop(player);
+    }
   }
 
   /** Whether an admin's corners take the block against the face clicked. */
@@ -290,6 +300,10 @@ public final class Wand {
         drag.turn(scroll.player(), up ? 1 : -1);
         return Optional.of(new Decision.Deny(Optional.empty()));
       }
+      if (displayDrag != null && displayDrag.holding(scroll.player())) {
+        displayDrag.turn(scroll.player(), up ? 1 : -1);
+        return Optional.of(new Decision.Deny(Optional.empty()));
+      }
       if (boxes != null && boxes.editing(scroll.player())) {
         boxes.scroll(scroll.player(), up);
         return Optional.of(new Decision.Deny(Optional.empty()));
@@ -335,6 +349,15 @@ public final class Wand {
         drag.cancel(player);
       } else {
         drag.place(player, block(use.block()), use.face());
+      }
+      return Optional.of(new Decision.Deny(Optional.empty()));
+    }
+    if (hallAdmin && displayDrag != null && displayDrag.holding(player)) {
+      // A held display (1.12.1): a right-click stands it on the block, a left-click puts it back.
+      if (use.left()) {
+        displayDrag.cancel(player);
+      } else {
+        displayDrag.place(player, block(use.block()));
       }
       return Optional.of(new Decision.Deny(Optional.empty()));
     }
@@ -582,6 +605,7 @@ public final class Wand {
                     edits.anchor(
                         source(player), now, Anchor.of(AnchorType.GATE, withYaw(front, yaw)))));
       }
+      displayChoices(player, block, choices, actions);
       setAsChoices(player, front, choices, actions);
     }
     platform
@@ -596,6 +620,31 @@ public final class Wand {
                 actions.get(index).run();
               }
             });
+  }
+
+  /**
+   * A Hall display on or beside the block clicked (1.12.1): move it with the wand, or turn it a
+   * quarter.
+   */
+  private void displayChoices(
+      PlayerId player, Position block, List<Menus.Choice> choices, List<Runnable> actions) {
+    DisplayDrag dragging = displayDrag;
+    if (dragging == null) {
+      return;
+    }
+    Optional<String> id = dragging.displayNear(block);
+    if (id.isEmpty()) {
+      return;
+    }
+    String display = id.get();
+    choices.add(
+        new Menus.Choice(
+            "minecraft:sticky_piston", messages().get("hof.wand.display-move", "id", display)));
+    actions.add(() -> dragging.pickUp(player, display));
+    choices.add(
+        new Menus.Choice(
+            "minecraft:observer", messages().get("hof.wand.display-turn", "id", display)));
+    actions.add(() -> dragging.turnNow(source(player), display));
   }
 
   /**

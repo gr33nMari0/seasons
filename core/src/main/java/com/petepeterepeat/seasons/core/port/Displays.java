@@ -23,6 +23,15 @@ public interface Displays {
   java.util.Optional<UUID> spawnTextFor(
       PlayerId viewer, Position position, Message text, String tag);
 
+  /**
+   * A text display seen by one player alone, at a size, and with {@code fixed} keeping the
+   * position's yaw rather than turning to the viewer (1.12.1: a line under a sized or fixed board).
+   */
+  default java.util.Optional<UUID> spawnTextFor(
+      PlayerId viewer, Position position, Message text, String tag, double scale, boolean fixed) {
+    return spawnTextFor(viewer, position, text, tag);
+  }
+
   /** Spawns a text display at a size, such as a plaque's (questions 278). */
   default UUID spawnText(Position position, Message text, String tag, double scale) {
     return spawnText(position, text, tag);

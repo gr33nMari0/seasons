@@ -312,6 +312,7 @@
     "/hof display remove": "1.11.0",
     "/hof display list": "1.11.0",
     "/hof display info": "1.11.0",
+    "/hof display set": "1.12.1",
     "/hof area add": "1.11.0",
     "/hof area remove": "1.11.0",
     "/hof area list": "1.11.0"

@@ -95,6 +95,9 @@ public final class HallDisplays {
    * @param top how many it names
    * @param span this season, all seasons or a season's number
    * @param goal a race's finish line; empty for the measure's own (advancements: all of them)
+   * @param fixed whether its text keeps the way it faces, like a sign, rather than turning to its
+   *     reader (1.12.1)
+   * @param scale its text's size, {@link #MIN_SCALE} to {@link #MAX_SCALE} (1.12.1)
    */
   public record Display(
       String id,
@@ -103,7 +106,68 @@ public final class HallDisplays {
       Optional<String> measure,
       int top,
       String span,
-      OptionalLong goal) {}
+      OptionalLong goal,
+      boolean fixed,
+      double scale) {
+    public Display(
+        String id,
+        Kind kind,
+        Position at,
+        Optional<String> measure,
+        int top,
+        String span,
+        OptionalLong goal) {
+      this(id, kind, at, measure, top, span, goal, false, 1.0);
+    }
+
+    /** The same display standing elsewhere, or facing another way. */
+    public Display at(Position where) {
+      return new Display(id, kind, where, measure, top, span, goal, fixed, scale);
+    }
+
+    /** The same display with another facing and size. */
+    public Display look(boolean nextFixed, double nextScale) {
+      return new Display(id, kind, at, measure, top, span, goal, nextFixed, nextScale);
+    }
+
+    /** {@code viewer} or {@code fixed}. */
+    public String facing() {
+      return fixed ? FIXED : VIEWER;
+    }
+  }
+
+  /** Text that turns to its reader: the default. */
+  public static final String VIEWER = "viewer";
+
+  /** Text that keeps the way the display faces, like a sign. */
+  public static final String FIXED = "fixed";
+
+  public static final double MIN_SCALE = 0.25;
+  public static final double MAX_SCALE = 4.0;
+
+  /**
+   * A size typed for a display, if it is one: a number from {@link #MIN_SCALE} to {@link
+   * #MAX_SCALE}.
+   */
+  static Optional<Double> scaleOf(String word) {
+    try {
+      double scale = Double.parseDouble(word);
+      return scale >= MIN_SCALE && scale <= MAX_SCALE
+          ? Optional.of(Math.round(scale * 100) / 100.0)
+          : Optional.empty();
+    } catch (NumberFormatException e) {
+      return Optional.empty();
+    }
+  }
+
+  /** Whether a facing typed for a display is fixed, if it is a facing at all. */
+  static Optional<Boolean> fixedOf(String word) {
+    return switch (word.toLowerCase(Locale.ROOT)) {
+      case FIXED -> Optional.of(true);
+      case VIEWER -> Optional.of(false);
+      default -> Optional.empty();
+    };
+  }
 
   private final Platform platform;
   private final ConfigHolder config;
@@ -222,6 +286,12 @@ public final class HallDisplays {
     next.clear();
   }
 
+  /** How high above a podium figure's feet its place text stands, over its head. */
+  static final double PODIUM_TEXT = 2.1;
+
+  /** How tall a place's two lines are at size 1, with room to spare. */
+  static final double PODIUM_LINES = 0.75;
+
   /** One display's parts and a key of what it shows. */
   record Plan(List<Part> parts, String key) {}
 
@@ -285,7 +355,13 @@ public final class HallDisplays {
       case LEADERBOARD -> {
         if (display.equals(displays.get(display.id()))) {
           viewers.standings(
-              display.id(), display.at(), display.top(), board, (v, m) -> number(measure, v, m));
+              display.id(),
+              display.at(),
+              display.top(),
+              board,
+              (v, m) -> number(measure, v, m),
+              display.scale(),
+              display.fixed());
         }
         List<Message> lines = new ArrayList<>(header);
         int n = Math.min(display.top(), named.size());
@@ -339,7 +415,10 @@ public final class HallDisplays {
         parts.add(new Part.Text(0, 1.5, Message.lines(lines)));
       }
       case PODIUM -> {
-        parts.add(new Part.Text(0, 3.6, Message.lines(header)));
+        // The title stands above the first place's text, however big the text is (1.12.1).
+        parts.add(
+            new Part.Text(
+                0, 1.0 + PODIUM_TEXT + PODIUM_LINES * display.scale(), Message.lines(header)));
         double[][] places = {{0, 1.0}, {-1.5, 0.5}, {1.5, 0}};
         for (int i = 0; i < Math.min(3, named.size()); i++) {
           Measures.Standing s = named.get(i);
@@ -349,7 +428,7 @@ public final class HallDisplays {
           parts.add(
               new Part.Text(
                   places[i][0],
-                  places[i][1] + 2.1,
+                  places[i][1] + PODIUM_TEXT,
                   messages.get(
                       "hof.display.place",
                       "rank",
@@ -436,7 +515,7 @@ public final class HallDisplays {
         .displays()
         .removeTagged(
             Position.of(at.dimension(), at.blockX() - 4, at.blockY() - 1, at.blockZ() - 4),
-            Position.of(at.dimension(), at.blockX() + 4, at.blockY() + 6, at.blockZ() + 4),
+            Position.of(at.dimension(), at.blockX() + 4, at.blockY() + 12, at.blockZ() + 4),
             tag);
     boolean stand = !platform.capabilities().has(Capability.MANNEQUINS);
     double yaw = Math.toRadians(at.yaw());
@@ -456,7 +535,10 @@ public final class HallDisplays {
                   at.yaw(),
                   0);
           steps.add(() -> {
-            var _ = platform.displays().spawnText(where, text.text(), tag);
+            var _ =
+                platform
+                    .displays()
+                    .spawnText(where, text.text(), tag, display.scale(), display.fixed());
           });
         }
         case Part.Standing figure -> {
@@ -475,7 +557,8 @@ public final class HallDisplays {
           Figure drawnAs =
               new Figure(
                   where,
-                  Message.of(figure.name()),
+                  // Nameless: the podium's own text names each place (1.12.1).
+                  Figure.NAMELESS,
                   Optional.empty(),
                   gear,
                   tag,
@@ -497,7 +580,7 @@ public final class HallDisplays {
         .displays()
         .removeTagged(
             Position.of(at.dimension(), at.blockX() - 4, at.blockY() - 1, at.blockZ() - 4),
-            Position.of(at.dimension(), at.blockX() + 4, at.blockY() + 6, at.blockZ() + 4),
+            Position.of(at.dimension(), at.blockX() + 4, at.blockY() + 12, at.blockZ() + 4),
             TAG + display.id());
     drawn.remove("display:" + display.id());
     viewers.forget(display.id());
@@ -661,6 +744,8 @@ public final class HallDisplays {
     int top = kind.get() == Kind.PODIUM ? 3 : 5;
     String span = "this";
     OptionalLong goal = OptionalLong.empty();
+    boolean fixed = false;
+    double scale = 1.0;
     Optional<String> typedAt = Optional.empty();
     for (int i = 0; i < words.size(); i++) {
       String word = words.get(i);
@@ -690,6 +775,24 @@ public final class HallDisplays {
           }
           case "--goal" -> {
             goal = OptionalLong.of(Math.max(1, Long.parseLong(value)));
+            i++;
+          }
+          case "--facing" -> {
+            Optional<Boolean> typed = fixedOf(value);
+            if (typed.isEmpty()) {
+              source.reply(messages.get("hof.display.bad-facing", "facing", value));
+              return;
+            }
+            fixed = typed.get();
+            i++;
+          }
+          case "--scale" -> {
+            Optional<Double> typed = scaleOf(value);
+            if (typed.isEmpty()) {
+              source.reply(messages.get("hof.display.bad-scale", "scale", value));
+              return;
+            }
+            scale = typed.get();
             i++;
           }
           default -> {
@@ -727,7 +830,7 @@ public final class HallDisplays {
     if (at.isEmpty()) {
       return;
     }
-    Display made = new Display(id, kind.get(), at.get(), measure, top, span, goal);
+    Display made = new Display(id, kind.get(), at.get(), measure, top, span, goal, fixed, scale);
     change(source, () -> displays.put(id, made));
     source.reply(messages.get("hof.display.added", "id", id, "kind", kind.get().id()));
   }
@@ -770,22 +873,118 @@ public final class HallDisplays {
       source.reply(messages.get("hof.display.look-at"));
       return Optional.empty();
     }
-    Position b = block.get();
-    Position above = Position.of(b.dimension(), b.blockX(), b.blockY() + 1, b.blockZ());
-    if (!hall.inHall(above)) {
-      source.reply(messages.get("hof.display.not-in-hall"));
+    Optional<String> refused = refused(block.get());
+    if (refused.isPresent()) {
+      source.reply(messages.get(refused.get()));
       return Optional.empty();
+    }
+    Position b = block.get();
+    float yaw = admin.map(p -> quarter(platform.players().position(p).yaw() + 180f)).orElse(0f);
+    return Optional.of(new Position(b.dimension(), b.blockX(), b.blockY(), b.blockZ(), yaw, 0));
+  }
+
+  /**
+   * Why a display may not stand on a block, as a message key: the block above it must be Hall and
+   * not in a cell. Empty when it may.
+   */
+  Optional<String> refused(Position block) {
+    Position above =
+        Position.of(block.dimension(), block.blockX(), block.blockY() + 1, block.blockZ());
+    if (!hall.inHall(above)) {
+      return Optional.of("hof.display.not-in-hall");
     }
     if (hall.cellAt(above).isPresent()) {
-      source.reply(messages.get("hof.display.in-cell"));
-      return Optional.empty();
+      return Optional.of("hof.display.in-cell");
     }
-    float yaw =
-        admin
-            .map(p -> platform.players().position(p).yaw() + 180f)
-            .map(y -> (float) (Math.round(((y % 360) + 360) % 360 / 90.0) * 90 % 360))
-            .orElse(0f);
-    return Optional.of(new Position(b.dimension(), b.blockX(), b.blockY(), b.blockZ(), yaw, 0));
+    return Optional.empty();
+  }
+
+  /** A yaw rounded to a quarter turn, from 0 to 270. */
+  static float quarter(float yaw) {
+    return (float) (Math.round(((yaw % 360) + 360) % 360 / 90.0) * 90 % 360);
+  }
+
+  /** A display by id, if there is one. */
+  Optional<Display> find(String id) {
+    return Optional.ofNullable(displays.get(id));
+  }
+
+  /**
+   * Stands a display on a block, facing a yaw, as one change {@code /hof undo} takes back (the
+   * wand's move, 1.12.1). False, having said why, if it can't stand there.
+   */
+  boolean relocate(CommandSource source, String id, Position block, float yaw) {
+    Display d = displays.get(id);
+    if (d == null) {
+      source.reply(messages().get("hof.display.no-such", "id", id));
+      return true;
+    }
+    Optional<String> refused = refused(block);
+    if (refused.isPresent()) {
+      source.reply(messages().get(refused.get()));
+      return false;
+    }
+    Position at =
+        new Position(
+            block.dimension(), block.blockX(), block.blockY(), block.blockZ(), quarter(yaw), 0);
+    clear(d);
+    change(source, () -> displays.put(id, d.at(at)));
+    source.reply(
+        messages()
+            .get(
+                "hof.display.moved-to",
+                "id",
+                id,
+                "x",
+                Integer.toString(at.blockX()),
+                "y",
+                Integer.toString(at.blockY()),
+                "z",
+                Integer.toString(at.blockZ())));
+    return true;
+  }
+
+  /** Turns a display a quarter, as {@code /hof display turn} does. */
+  void turn(CommandSource source, String id) {
+    Optional<Display> found = display(source, id);
+    if (found.isEmpty()) {
+      return;
+    }
+    Display d = found.get();
+    Position at = d.at();
+    Position turned =
+        new Position(at.dimension(), at.x(), at.y(), at.z(), (at.yaw() + 90) % 360, 0);
+    clear(d);
+    change(source, () -> displays.put(d.id(), d.at(turned)));
+    next.remove("display:" + d.id());
+    source.reply(messages().get("hof.display.turned", "id", d.id()));
+  }
+
+  /**
+   * The display standing on a block or within a block of it, nearest first: what the wand's menu on
+   * that block offers to move.
+   */
+  Optional<Display> standingNear(Position block) {
+    @org.jspecify.annotations.Nullable Display best = null;
+    double nearest = Double.MAX_VALUE;
+    for (Display d : displays.values()) {
+      Position at = d.at();
+      if (!at.dimension().equals(block.dimension())
+          || Math.abs(at.blockX() - block.blockX()) > 1
+          || Math.abs(at.blockY() - block.blockY()) > 1
+          || Math.abs(at.blockZ() - block.blockZ()) > 1) {
+        continue;
+      }
+      double distance =
+          Math.hypot(
+              Math.hypot(at.blockX() - block.blockX(), at.blockZ() - block.blockZ()),
+              at.blockY() - block.blockY());
+      if (distance < nearest) {
+        nearest = distance;
+        best = d;
+      }
+    }
+    return Optional.ofNullable(best);
   }
 
   void move(CommandSource source, Arguments arguments) {
@@ -799,33 +998,61 @@ public final class HallDisplays {
     }
     Display d = found.get();
     clear(d);
-    change(
-        source,
-        () ->
-            displays.put(
-                d.id(),
-                new Display(d.id(), d.kind(), at.get(), d.measure(), d.top(), d.span(), d.goal())));
+    change(source, () -> displays.put(d.id(), d.at(at.get())));
     source.reply(messages().get("hof.display.moved", "id", d.id()));
   }
 
   void turn(CommandSource source, Arguments arguments) {
+    turn(source, arguments.string("id"));
+  }
+
+  /** {@code /hof display set <id> facing viewer|fixed} and {@code set <id> scale <n>} (1.12.1). */
+  void set(CommandSource source, Arguments arguments) {
     Optional<Display> found = display(source, arguments.string("id"));
     if (found.isEmpty()) {
       return;
     }
     Display d = found.get();
-    Position at = d.at();
-    Position turned =
-        new Position(at.dimension(), at.x(), at.y(), at.z(), (at.yaw() + 90) % 360, 0);
-    change(
-        source,
-        () ->
-            displays.put(
-                d.id(),
-                new Display(d.id(), d.kind(), turned, d.measure(), d.top(), d.span(), d.goal())));
-    drawn.remove("display:" + d.id());
+    String what = arguments.string("what");
+    String value = arguments.string("value");
+    Display changed;
+    if (what.equalsIgnoreCase("facing")) {
+      Optional<Boolean> fixed = fixedOf(value);
+      if (fixed.isEmpty()) {
+        source.reply(messages().get("hof.display.bad-facing", "facing", value));
+        return;
+      }
+      changed = d.look(fixed.get(), d.scale());
+    } else if (what.equalsIgnoreCase("scale")) {
+      Optional<Double> scale = scaleOf(value);
+      if (scale.isEmpty()) {
+        source.reply(messages().get("hof.display.bad-scale", "scale", value));
+        return;
+      }
+      changed = d.look(d.fixed(), scale.get());
+    } else {
+      source.reply(messages().get("hof.display.bad-setting", "setting", what));
+      return;
+    }
+    clear(d);
+    change(source, () -> displays.put(d.id(), changed));
     next.remove("display:" + d.id());
-    source.reply(messages().get("hof.display.turned", "id", d.id()));
+    source.reply(
+        messages()
+            .get(
+                "hof.display.set",
+                "id",
+                d.id(),
+                "facing",
+                changed.facing(),
+                "scale",
+                scaleText(changed.scale())));
+  }
+
+  static String scaleText(double scale) {
+    return scale == Math.rint(scale)
+        ? Long.toString(Math.round(scale))
+        : String.format(Locale.ROOT, "%s", scale);
   }
 
   void remove(CommandSource source, Arguments arguments) {
@@ -865,7 +1092,11 @@ public final class HallDisplays {
             "top",
             Integer.toString(d.top()),
             "at",
-            d.at().blockX() + " " + d.at().blockY() + " " + d.at().blockZ());
+            d.at().blockX() + " " + d.at().blockY() + " " + d.at().blockZ(),
+            "facing",
+            d.facing(),
+            "scale",
+            scaleText(d.scale()));
   }
 
   private Optional<Display> display(CommandSource source, String id) {
