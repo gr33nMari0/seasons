@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -27,10 +28,48 @@ public final class Messages {
   private static final Logger LOG = SeasonsLog.get();
   private static final Pattern TAG = Pattern.compile("</?[a-z_#!:][^<>]*>");
 
+  /** The folder of translations, beside messages.yml (M15). */
+  public static final String LANG = "lang";
+
   private final Map<String, String> templates;
 
+  /** Each language's templates, by locale then key; keys the server changed are left out. */
+  private final Map<String, Map<String, String>> translations;
+
+  /** What was wrong with a translation, as warnings for the console. */
+  private final List<String> problems;
+
   Messages(Map<String, String> templates) {
+    this(templates, Map.of(), List.of());
+  }
+
+  private Messages(
+      Map<String, String> templates,
+      Map<String, Map<String, String>> translations,
+      List<String> problems) {
     this.templates = Map.copyOf(templates);
+    this.translations = Map.copyOf(translations);
+    this.problems = List.copyOf(problems);
+  }
+
+  /**
+   * The locales players may see beside the server's own, such as {@code de_de} and {@code en_xa}.
+   */
+  public java.util.Set<String> locales() {
+    return translations.keySet();
+  }
+
+  /** What was wrong with the translations in lang/, to warn of at startup and reload. */
+  public List<String> problems() {
+    return problems;
+  }
+
+  /**
+   * The same messages with no translations: everyone sees messages.yml ({@code messages.locale:
+   * server}).
+   */
+  public Messages serverOnly() {
+    return new Messages(templates, Map.of(), problems);
   }
 
   /**
@@ -48,9 +87,58 @@ public final class Messages {
         Files.copy(in, file);
       }
     }
-    ConfigurationNode merged = YamlConfigurationLoader.builder().path(file).build().load();
-    merged.mergeFrom(loadBundled());
-    return new Messages(flatten(merged));
+    ConfigurationNode own = YamlConfigurationLoader.builder().path(file).build().load();
+    Map<String, String> english = flatten(loadBundled());
+    Map<String, String> owned = flatten(own);
+    Map<String, String> templates = new HashMap<>(english);
+    templates.putAll(owned);
+    // A line the server changed is shown as written to everyone: a translation of the old wording
+    // would be wrong (M15).
+    java.util.Set<String> changed = new java.util.HashSet<>();
+    owned.forEach((key, text) -> {
+      if (!text.equals(english.get(key))) {
+        changed.add(key);
+      }
+    });
+    List<String> problems = new java.util.ArrayList<>();
+    Map<String, Map<String, String>> translations = new HashMap<>();
+    Path lang = configDirectory.resolve(LANG);
+    if (Files.isDirectory(lang)) {
+      try (var files = Files.list(lang)) {
+        for (Path one : files.sorted().toList()) {
+          String name = one.getFileName().toString();
+          if (!name.endsWith(".yml")) {
+            continue;
+          }
+          String locale = name.substring(0, name.length() - 4).toLowerCase(java.util.Locale.ROOT);
+          Map<String, String> read;
+          try {
+            read = flatten(YamlConfigurationLoader.builder().path(one).build().load());
+          } catch (ConfigurateException e) {
+            problems.add(LANG + "/" + name + ": " + e.getMessage() + "; left out");
+            continue;
+          }
+          problems.addAll(Translations.check(LANG + "/" + name, english, read));
+          Map<String, String> usable = new HashMap<>();
+          read.forEach((key, text) -> {
+            if (english.containsKey(key)
+                && !changed.contains(key)
+                && Translations.matches(english.get(key), text)) {
+              usable.put(key, text);
+            }
+          });
+          translations.put(locale, usable);
+        }
+      }
+    }
+    Map<String, String> pseudo = new HashMap<>();
+    templates.forEach((key, text) -> {
+      if (!changed.contains(key)) {
+        pseudo.put(key, PseudoLocale.of(text));
+      }
+    });
+    translations.putIfAbsent(PseudoLocale.LOCALE, pseudo);
+    return new Messages(templates, translations, problems);
   }
 
   /** The bundled defaults only. */
@@ -80,7 +168,17 @@ public final class Messages {
       LOG.warn("No message for key {} in {}", key, FILE_NAME);
       return new Message("<red>Missing message: <key></red>", Map.of("key", key));
     }
-    return new Message(template, values);
+    if (translations.isEmpty()) {
+      return new Message(template, values);
+    }
+    Map<String, String> translated = new HashMap<>();
+    translations.forEach((locale, lines) -> {
+      String line = lines.get(key);
+      if (line != null) {
+        translated.put(locale, line);
+      }
+    });
+    return new Message(template, values, translated);
   }
 
   /** Whether messages.yml has a key, such as an award's name for an award of the server's own. */

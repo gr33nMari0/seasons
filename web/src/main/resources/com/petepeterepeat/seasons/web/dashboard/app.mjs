@@ -216,11 +216,38 @@ function widgetsFor (r) {
   }
 }
 
+/** The language the dashboard is read in (M15): the one chosen here, else the browser's. */
+const LANG_KEY = 'seasons.lang'
+function language () {
+  let chosen = null
+  try { chosen = localStorage.getItem(LANG_KEY) } catch {}
+  return chosen || navigator.language || 'en'
+}
+
+/** A menu of the languages this server has, shown only when it has any besides its own. */
+function languageMenu () {
+  const languages = (app.config.languages ?? []).filter((l) => l !== 'en_xa' || /en[-_]xa/i.test(language()))
+  if (languages.length === 0) return null
+  const current = String(app.config.lang ?? 'en').toLowerCase().replace('-', '_')
+  const select = el('select', { class: 'lang-menu', 'aria-label': app.t('lang.label') },
+    el('option', { value: '' }, app.t('lang.server')),
+    languages.map((l) => el('option', { value: l, selected: l === current ? true : null }, l.replace('_', '-'))))
+  select.addEventListener('change', () => {
+    try {
+      if (select.value) localStorage.setItem(LANG_KEY, select.value)
+      else localStorage.removeItem(LANG_KEY)
+    } catch {}
+    location.reload()
+  })
+  return select
+}
+
 async function loadConfig () {
-  const r = await get('/api/v1/dashboard')
+  const r = await get(`/api/v1/dashboard?lang=${encodeURIComponent(language())}`)
   if (r.status !== 200) throw new Error(`the dashboard answered ${r.status}`)
   const before = app.config?.viewer
   app.config = r.json
+  document.documentElement.lang = r.json.lang ?? 'en'
   app.clock.sync(r.json.now)
   return before
 }
@@ -272,6 +299,7 @@ function header (r) {
         ? el('button', { type: 'button', class: 'icon-button', data: { action: 'layout-edit' }, 'aria-pressed': String(app.editing), 'aria-label': app.t('layout.edit'), title: app.t('layout.edit'), on: { click: toggleEditing } }, px('layout'))
         : null,
       shareButton(app),
+      languageMenu(),
       theme,
       who))
 }

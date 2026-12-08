@@ -833,6 +833,7 @@ body.screen .next-bar { font-size: 1.4rem; }
 .cell .live-status { font-size: 0.9em; color: var(--text-3); }
 .cell .live-online { color: var(--success); }
 .in-hall { margin: 0 0 6px; }
+.lang-menu { min-height: var(--touch); border: var(--border-width) solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 0 6px; }
 .live-privacy { border: var(--border-width) solid var(--border-soft); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px; }
 .live-privacy legend { color: var(--text-2); padding: 0 4px; }
 .live-privacy .toggle { display: flex; align-items: center; gap: 8px; min-height: var(--touch); }

@@ -446,6 +446,32 @@ class WebTest {
     return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
   }
 
+  /** The dashboard in the reader's language (M15): lang/ files and the pseudo-locale. */
+  @Test
+  void theDashboardsTextsFollowTheLanguageItAsksFor() throws Exception {
+    com.google.gson.JsonObject english =
+        JsonParser.parseString(get("/api/v1/dashboard", "").body()).getAsJsonObject();
+    assertThat(english.getAsJsonObject("texts").get("leaderboards.title").getAsString())
+        .isEqualTo("Leaderboards");
+    assertThat(english.get("lang").getAsString()).isEqualTo("en");
+
+    Files.createDirectories(dir.resolve("plugin/lang"));
+    Files.writeString(
+        dir.resolve("plugin/lang/de_de.yml"),
+        "dashboard:\n  leaderboards:\n    title: \"Bestenlisten\"\n");
+    new WebCommands(web, Optional::empty, clock).reload();
+    com.google.gson.JsonObject german =
+        JsonParser.parseString(get("/api/v1/dashboard?lang=de-AT", "").body()).getAsJsonObject();
+    assertThat(german.getAsJsonObject("texts").get("leaderboards.title").getAsString())
+        .isEqualTo("Bestenlisten");
+    assertThat(german.get("lang").getAsString()).isEqualTo("de-AT");
+    com.google.gson.JsonObject pseudo =
+        JsonParser.parseString(get("/api/v1/dashboard?lang=en-XA", "").body()).getAsJsonObject();
+    assertThat(pseudo.getAsJsonObject("texts").get("leaderboards.title").getAsString())
+        .startsWith("⟦Léáðé")
+        .doesNotContain("Leaderboards");
+  }
+
   /** The live Hall on the dashboard (M15): statuses on the plan, displays, a player's privacy. */
   @Test
   void theHallPlanShowsLiveStatusesAndAPlayerChangesTheirOwnLivePrivacy() throws Exception {

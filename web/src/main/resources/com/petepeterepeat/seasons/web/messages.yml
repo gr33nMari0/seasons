@@ -896,6 +896,10 @@ dashboard:
     kind-biome: "a biome"
     copy: "Copy a link with these goals"
     copied: "Copied: open it on another device."
+  # The language menu (M15), shown when lang/ has translations.
+  lang:
+    label: "Language"
+    server: "The server's"
   my-season:
     title: "My season"
     # Your live cell's privacy (M15), as /hof privacy.

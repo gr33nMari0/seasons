@@ -90,7 +90,7 @@ final class PaperPlayers implements Players {
 
   @Override
   public void sendMessage(PlayerId id, Message message) {
-    player(id).ifPresent(p -> p.sendMessage(text.render(message)));
+    player(id).ifPresent(p -> p.sendMessage(text.render(message, p)));
   }
 
   @Override
@@ -103,17 +103,21 @@ final class PaperPlayers implements Players {
             rendered.add(
                 net.kyori.adventure.text.Component.join(
                     net.kyori.adventure.text.JoinConfiguration.newlines(),
-                    page.stream().map(text::render).toList()));
+                    page.stream().map(m -> text.render(m, player)).toList()));
           }
           player.openBook(
               net.kyori.adventure.inventory.Book.book(
-                  text.render(title), text.render(author), rendered));
+                  text.render(title, player), text.render(author, player), rendered));
         });
   }
 
   @Override
   public void broadcast(Message message) {
-    server.broadcast(text.render(message));
+    // Each player in their own language (M15); the console in the server's.
+    for (org.bukkit.entity.Player player : server.getOnlinePlayers()) {
+      player.sendMessage(text.render(message, player));
+    }
+    server.getConsoleSender().sendMessage(text.render(message));
   }
 
   @Override
@@ -327,15 +331,15 @@ final class PaperPlayers implements Players {
 
   @Override
   public void actionBar(PlayerId id, Message line) {
-    player(id).ifPresent(player -> player.sendActionBar(text.render(line)));
+    player(id).ifPresent(player -> player.sendActionBar(text.render(line, player)));
   }
 
   @Override
   public void alert(PlayerId id, Message title, Message actionBar) {
     player(id)
         .ifPresent(player -> {
-          player.showTitle(Title.title(text.render(title), Component.empty()));
-          player.sendActionBar(text.render(actionBar));
+          player.showTitle(Title.title(text.render(title, player), Component.empty()));
+          player.sendActionBar(text.render(actionBar, player));
         });
   }
 
@@ -393,7 +397,7 @@ final class PaperPlayers implements Players {
   public void celebrate(PlayerId id, Message title, Message subtitle) {
     player(id)
         .ifPresent(player -> {
-          player.showTitle(Title.title(text.render(title), text.render(subtitle)));
+          player.showTitle(Title.title(text.render(title, player), text.render(subtitle, player)));
           player.playSound(
               Sound.sound(Key.key("ui.toast.challenge_complete"), Sound.Source.MASTER, 1f, 1f));
           launchFirework(player.getWorld(), Objects.requireNonNull(player.getLocation()));

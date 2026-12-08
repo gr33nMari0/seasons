@@ -200,7 +200,7 @@ final class PaperCommands implements Commands {
 
       @Override
       public void reply(Message message) {
-        sender.sendMessage(text.render(message));
+        sender.sendMessage(text.render(message, sender));
       }
 
       @Override

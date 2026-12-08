@@ -270,7 +270,8 @@ final class Routes {
       return method(r, "GET").orElseGet(() -> health(r.viewer()));
     }
     if (path.equals("/api/v1/dashboard")) {
-      return method(r, "GET").orElseGet(() -> dashboard(r.viewer()));
+      return method(r, "GET")
+          .orElseGet(() -> dashboard(r.viewer(), r.query().getOrDefault("lang", "")));
     }
     if (path.equals("/api/v1/seasons")) {
       return method(r, "GET").orElseGet(() -> seasons(r.viewer()));
@@ -341,7 +342,7 @@ final class Routes {
    * may see, the map and whether it can be framed, the second screens, and the page's text from
    * messages.yml.
    */
-  private Reply dashboard(Viewer viewer) {
+  private Reply dashboard(Viewer viewer, String lang) {
     JsonObject o = new JsonObject();
     o.addProperty("name", serverName.get());
     o.addProperty("version", version);
@@ -412,8 +413,14 @@ final class Routes {
     o.add("notices", notices);
     o.addProperty("history", history.enabled());
     JsonObject texts = new JsonObject();
-    messages.get().section("dashboard").forEach(texts::addProperty);
+    // In the reader's language where lang/ has it (M15), the dashboard asking with ?lang=.
+    String locale = lang.matches("[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})?") ? lang : "";
+    messages.get().section("dashboard", locale).forEach(texts::addProperty);
     o.add("texts", texts);
+    o.addProperty("lang", locale.isEmpty() ? "en" : locale.replace('_', '-'));
+    JsonArray languages = new JsonArray();
+    messages.get().locales().stream().sorted().forEach(languages::add);
+    o.add("languages", languages);
     o.addProperty("now", clock.instant().toString());
     return Reply.ok(o);
   }
