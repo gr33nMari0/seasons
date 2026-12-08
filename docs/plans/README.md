@@ -17,7 +17,7 @@ The roadmap and one plan per milestone. Work follows `roadmap.md`'s order; a pla
 | [m13-votes-and-season-picker.md](m13-votes-and-season-picker.md) | 1.10.0 | Built: the season picker, previews, versions and pruning; votes, events and notifications |
 | [patch-1.10.1-review.md](patch-1.10.1-review.md) | 1.10.1 | Built: the review of M13, its must fixes, and the seams for map and platform independence (`docs/architecture.md`) |
 | [m14-live-hall.md](m14-live-hall.md) | 1.11.0 | Built: live cells, cells that move, Hall displays and showcases (the dashboard part moves to the next release) |
-| M15, in the roadmap | 1.12.0 | Outline: reach |
+| M15, in the roadmap | 1.12.0 | Outline: reach, after M14's carried-over dashboard part |
 | [m16-admin-web-console.md](m16-admin-web-console.md) | 2.0.0 | Proposed: the admin web console, with the link manager |
 | M17, in the roadmap | ongoing | Outline: platforms |
 | [m18-worlds.md](m18-worlds.md) | 3.0.0 | Proposed, long term: moving to a new world, realms, SeasonsMultiverse |

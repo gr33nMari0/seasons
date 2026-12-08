@@ -89,7 +89,7 @@ Each milestone should move at least one of these forward and must not set back t
 | **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) (done) | 2, 1, 3 |
 | **Patch** | 1.10.1 | Review of M13: prune crash safety, notifications only to push services, BlueMap behind `MapPublisher`, `docs/architecture.md` and `ArchitectureTest` (done) | 3, 4, 5 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays (built; its dashboard part comes next) | 2, 3 |
-| M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
+| M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done); first, M14's dashboard part | 4, 2 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
 | M17 | ongoing | Platforms: new drops, Folia, Fabric, NeoForge, Geyser | 4 |
 | M18 | 3.0.0 (long term) | Worlds: moving to a new world with the Hall and everyone's history, realms, data apart from worlds, SeasonsMultiverse; a new world each season and networks | 3, 4, 1 |
@@ -192,6 +192,11 @@ See `docs/plans/m14-live-hall.md`.
 - **Translations**: per-player locale from the client and community translation files for `messages.yml` and the dashboard. The docs stay English at first.
 - **seasons-api events**: largely done by 1.8.0 (`PhaseChanged`, `HomecomingStarted`, `DragonSlain`, `SeasonFirst`, `PlayerArchived`, `ZoneUnlocked`, `CountdownStarted`, `DecoratingOpened`, `EggHeld`). What's left: a `SeasonEnded` carrying the season's awards.
 - **WorldGuard and CoreProtect coexistence**: guides and tests, plus a startup check that warns about known conflicts.
+- **Carried from M14** (its review, N1 to N3 and N5 in `docs/plans/m14-live-hall.md`; built first, as they finish 1.11.0's live Hall):
+  - **The dashboard part** (N1), designed in the M14 plan's "The dashboard": live status (online or last seen, the live figure's head) on the Hall page, by the same privacy as in game; display areas and their displays on the Hall map; a "See it in the Hall" link from a leaderboard a display shows; live privacy (`/hof privacy`'s three parts) on My season, a player's own choice written through `onServer` as `/web privacy` is. New API views `LiveCell`, `HallDisplay` and `Measure`; the in-game side (`LiveHall`, `HallDisplays`, `Measures`) already holds the data.
+  - **A viewer's own line on a leaderboard** (N2): marked, or added below the top, for that viewer alone, with per-viewer text displays as outlines are shown.
+  - **Measures' cache keyed by season** (N3), so a display never shows the last season's standings just after a launch.
+  - **Live gear read from the six worn and held slots** (N5), not the whole inventory.
 
 ### M16: Admin web console, with the link manager (2.0.0)
 
@@ -236,6 +241,7 @@ See `docs/plans/m18-worlds.md`. When the world grows too big or the group wants 
 
 - **Each drop**: see M17.
 - **Dependencies**: Dependabot, monthly.
+- **From M14's review** (`docs/plans/m14-live-hall.md`): compare entity data, not only types, in a cell move's check (N4); a fake scheduler that queues server-thread work for the test thread (N6); split `HallDisplays`' commands and file out when next touched (N7, debt D7); watch A43's display drawing in the nightly runs, and lower the draw queue's budget while a rollover draws if it nears 5 ms (N8).
 - **Performance**: keep A43 green, widened by M14's live galleries and displays. Add a 100-player synthetic scenario before M15.
 - **Security**: refresh `docs/security-review.md` at every minor release, and in full for M16.
 - **Docs**: the M9 rules (generated references, coverage and since entries).
