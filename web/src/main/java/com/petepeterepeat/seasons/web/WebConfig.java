@@ -81,6 +81,32 @@ record WebConfig(
         .findFirst();
   }
 
+  /** The map's address, such as {@code https://map.example.com}, if the dashboard frames one. */
+  Optional<String> mapOrigin() {
+    return map()
+        .flatMap(l -> {
+          try {
+            java.net.URI uri = new java.net.URI(l.url());
+            if (uri.getScheme() == null || uri.getHost() == null) {
+              return Optional.empty();
+            }
+            String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+            int port = uri.getPort();
+            boolean usual =
+                port < 0
+                    || (scheme.equals("https") && port == 443)
+                    || (scheme.equals("http") && port == 80);
+            return Optional.of(
+                scheme
+                    + "://"
+                    + uri.getHost().toLowerCase(Locale.ROOT)
+                    + (usual ? "" : ":" + port));
+          } catch (java.net.URISyntaxException e) {
+            return Optional.empty();
+          }
+        });
+  }
+
   /** The notices up now, in web.yml's order: those with a title whose until hasn't passed. */
   List<WebSettings.Notice> notices(java.time.Instant now) {
     return settings.notices().stream()

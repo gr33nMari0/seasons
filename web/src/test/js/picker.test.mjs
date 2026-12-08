@@ -93,11 +93,48 @@ test('the map turns world blocks into the canvas and back', () => {
 
 test('only the framed map\'s own address, from the frame, in the bridge\'s format, is heard', () => {
   const frame = { contentWindow: {} }
-  const ok = { source: frame.contentWindow, origin: 'https://map.example.com', data: { source: 'seasons-bluemap', version: 1, type: 'click', x: 1, z: 2 } }
+  const ok = { source: frame.contentWindow, origin: 'https://map.example.com', data: { source: 'seasons-bluemap', version: 2, type: 'click', x: 1, z: 2 } }
   assert.ok(P.fromAddon(ok, frame, 'https://map.example.com'))
   assert.ok(!P.fromAddon({ ...ok, origin: 'https://evil.example' }, frame, 'https://map.example.com'))
   assert.ok(!P.fromAddon({ ...ok, source: {} }, frame, 'https://map.example.com'))
-  assert.ok(!P.fromAddon({ ...ok, data: { ...ok.data, version: 2 } }, frame, 'https://map.example.com'))
+  assert.ok(!P.fromAddon({ ...ok, data: { ...ok.data, version: 1 } }, frame, 'https://map.example.com'))
   assert.ok(!P.fromAddon({ ...ok, data: { ...ok.data, source: 'other' } }, frame, 'https://map.example.com'))
-  assert.deepEqual(P.toAddon('fly', { x: 5, z: 6 }), { source: 'seasons-dashboard', version: 1, type: 'fly', x: 5, z: 6 })
+  assert.deepEqual(P.toAddon('fly', { x: 5, z: 6 }), { source: 'seasons-dashboard', version: 2, type: 'fly', x: 5, z: 6 })
+})
+
+test('the dashboard passes on only the picker\'s own requests for the addon', () => {
+  assert.ok(P.allowedRequest('GET', '/api/v1/picker'))
+  assert.ok(P.allowedRequest('GET', '/api/v1/picker/verdict?x=-17000&z=300'))
+  assert.ok(P.allowedRequest('POST', '/api/v1/picker/ballot'))
+  assert.ok(P.allowedRequest('POST', '/api/v1/picker/pins/p3/remove'))
+  assert.ok(!P.allowedRequest('GET', '/api/v1/players/online'))
+  assert.ok(!P.allowedRequest('POST', '/api/v1/admin/picker'))
+  assert.ok(!P.allowedRequest('GET', '/api/v1/picker/verdict?x=1&z=2&then=/api/v1/admin'))
+  assert.ok(!P.allowedRequest('DELETE', '/api/v1/picker'))
+  assert.ok(!P.allowedRequest('GET', '/api/v1/picker/../admin/audit'))
+})
+
+test('the addon finds where a click points, on land BlueMap drew or not', async () => {
+  const vm = await import('node:vm')
+  const { readFileSync } = await import('node:fs')
+  const { fileURLToPath } = await import('node:url')
+  const file = fileURLToPath(new URL('../../../../integrations/src/main/resources/com/petepeterepeat/seasons/integrations/bluemap/seasons-picker.js', import.meta.url))
+  const window = { __seasonsPickerTest: true }
+  vm.runInNewContext(readFileSync(file, 'utf8').replace('__SEASONS_DASHBOARD_ORIGIN__', 'https://seasons.example.com'), { window })
+  const A = window.SeasonsPickerAddon
+  const plain = (v) => JSON.parse(JSON.stringify(v))
+  assert.deepEqual(plain(A.groundPoint({ hiresHit: { point: { x: 10.7, y: 70, z: -3.2 } } })), { x: 10, z: -4, generated: true })
+  // No land drawn there: where the ray meets the ground, at y 64.
+  assert.deepEqual(plain(A.groundPoint({ ray: { origin: { x: 0, y: 164, z: 0 }, direction: { x: 0.5, y: -0.5, z: 0 } } })), { x: 100, z: 0, generated: false })
+  assert.equal(A.groundPoint({ ray: { origin: { x: 0, y: 164, z: 0 }, direction: { x: 1, y: 0.2, z: 0 } } }), null)
+  assert.equal(A.biomeGroup('minecraft:cherry_grove'), 'temperate')
+  assert.equal(A.countdown(125_000), '2m 05s')
+  assert.deepEqual(plain(A.decodeRow([-1, 2, 3, 1])), [-1, -1, 3])
+  const parent = {}
+  const msg = (over) => ({ origin: 'https://seasons.example.com', source: parent, data: { source: 'seasons-dashboard', version: A.VERSION, type: 'changed' }, ...over })
+  window.parent = parent
+  assert.ok(A.fromDashboard(msg({}), 'https://seasons.example.com'))
+  assert.ok(!A.fromDashboard(msg({ origin: 'https://evil.example' }), 'https://seasons.example.com'))
+  assert.ok(!A.fromDashboard(msg({ source: {} }), 'https://seasons.example.com'))
+  assert.ok(!A.fromDashboard(msg({}), ''))
 })

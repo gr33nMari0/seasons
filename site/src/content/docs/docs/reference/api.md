@@ -60,6 +60,8 @@ Seasons Web serves a JSON API under `/api/v1`, versioned, on your dashboard's ad
 | `GET /api/v1/picker/verdict?x=&z=` | `picker` | A spot's biome, nearest stronghold and past spawn, distance from 0, 0, and verdict (1.10) |
 | `GET /api/v1/picker/biomes` | `picker` | The coarse biome map, run-length coded rows, with an `ETag` (1.10) |
 | `POST /api/v1/picker/pins` (`{x, z, name}`), `/api/v1/picker/pins/{id}/remove`, `/api/v1/picker/ballot` (`{choices}`) | Player, with the token | A pin, taking yours back, a ballot (1.10) |
+| `GET /api/v1/picker/status` | Anyone | Whether a picker is open, and the viewer's name if logged in (1.10) |
+| `POST /api/v1/auth/map/device`, `/api/v1/auth/map/poll` (`{device}`), `/api/v1/auth/map/logout` | Your map's address only, rate limited | BlueMap's season picker logging in with a `/web link` code: the poll answers `202` until linked, then a picker-only `token` to send as `Authorization: Bearer`, which reaches `/api/v1/picker` and `/api/v1/votes` only (1.10) |
 | `POST /api/v1/admin/picker` (`{action, args}`) | `seasons.web.admin.picker` or `seasons.picker.moderate`, with the token | A moderator's action, as `/season pick <action>` takes it (1.10) |
 | `GET /api/v1/votes`, `POST /api/v1/votes/{id}` (`{option}`) | `votes`; a ballot as a player with the token | Votes with their counts, and who voted in open ones; a ballot (1.10) |
 | `GET /api/v1/calendar`, `/calendar.ics` | `calendar` | The events, and an iCalendar feed (1.10) |

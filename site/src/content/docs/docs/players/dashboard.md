@@ -75,7 +75,7 @@ In game, `/season recap` opens your latest recap again, and `/season recap 2 Ale
 
 ## The season picker
 
-When it's time to choose the next season's spawn, the dashboard opens the **season picker** at `/pick`. Log in, then pan and zoom the map: red is past seasons' land, green is good land, the diamonds are strongholds. Tap any spot to see what's there and whether it's a good start; **Pin here** (or a long press) suggests it, with a name if you like. When a vote is open, **Vote** on the pin you like best, or, in a ranked round, **Rank it** on each in order and cast your ranking. You can change your vote until the round ends. In game, `/season pick` does the same in chat.
+When it's time to choose the next season's spawn, the dashboard opens the **season picker** at `/pick`. Log in, then pan and zoom the map: red is past seasons' land, green is good land, the diamonds are strongholds. Tap any spot to see what's there and whether it's a good start; **Pin here** (or a long press) suggests it, with a name if you like. When a vote is open, **Vote** on the pin you like best, or, in a ranked round, **Rank it** on each in order and cast your ranking. You can change your vote until the round ends. In game, `/season pick` does the same in chat. If your server has BlueMap, you can also pick and vote inside BlueMap, in 3D: choose **Season picker** in the map's corner.
 
 ## Votes and events
 

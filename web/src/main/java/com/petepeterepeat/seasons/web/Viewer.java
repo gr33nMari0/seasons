@@ -9,7 +9,12 @@ sealed interface Viewer {
   record Anonymous() implements Viewer {}
 
   /** A logged-in player, with the parts of the admin side they hold. */
-  record Player(UUID id, String name, Grants grants, String sessionId) implements Viewer {
+  record Player(UUID id, String name, Grants grants, String sessionId, boolean pickerOnly)
+      implements Viewer {
+    Player(UUID id, String name, Grants grants, String sessionId) {
+      this(id, name, grants, sessionId, false);
+    }
+
     /** All of the admin side or none of it. */
     Player(UUID id, String name, boolean admin, String sessionId) {
       this(id, name, Grants.of(admin), sessionId);

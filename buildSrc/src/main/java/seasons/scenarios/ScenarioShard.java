@@ -240,7 +240,10 @@ public abstract class ScenarioShard implements WorkAction<ShardParameters> {
       command.add("-add-plugin=" + jar);
     }
     if (optional.contains("bluemap")) {
-      configureBlueMap(run, p.getPluginData().get().getAsFile().toPath().resolve("bluemap"));
+      configureBlueMap(
+          run,
+          p.getPluginData().get().getAsFile().toPath().resolve("bluemap"),
+          p.getWebPort().get() + BLUEMAP_PORT_OFFSET);
     }
     LOG.info("[shard {}] {}", shard, String.join(" ", command));
     Duration limit = BOOT_ALLOWANCE.plus(PER_STEP.multipliedBy(segment.size()));
@@ -342,13 +345,17 @@ public abstract class ScenarioShard implements WorkAction<ShardParameters> {
     }
   }
 
+  /** How far above the shard's dashboard port its BlueMap's web server listens (M13). */
+  static final int BLUEMAP_PORT_OFFSET = 1000;
+
   /**
    * BlueMap's settings for a scenario server (docs/adr/0004): it may download the game's client
-   * jar, which it needs before its API starts, into a folder kept between runs; no web server or
-   * web app, which the scenarios don't use and which would clash between shards; no metrics, no
-   * skin downloads; one render thread.
+   * jar, which it needs before its API starts, into a folder kept between runs; its web server and
+   * web app on localhost, on a port of the shard's own (its dashboard port plus {@link
+   * #BLUEMAP_PORT_OFFSET}), so a browser can open BlueMap with the season picker's addon (M13);
+   * no metrics, no skin downloads; one render thread.
    */
-  private static void configureBlueMap(Path run, Path data) {
+  private static void configureBlueMap(Path run, Path data, int port) {
     Path config = run.resolve("plugins/BlueMap");
     deleteTree(config);
     deleteTree(run.resolve("bluemap"));
@@ -366,8 +373,25 @@ public abstract class ScenarioShard implements WorkAction<ShardParameters> {
           metrics: false
           """
               .formatted(data.toAbsolutePath().toString().replace("\\", "/")));
-      Files.writeString(config.resolve("webserver.conf"), "enabled: false\n");
-      Files.writeString(config.resolve("webapp.conf"), "enabled: false\n");
+      Files.writeString(
+          config.resolve("webserver.conf"),
+          """
+          enabled: true
+          webroot: "bluemap/web"
+          ip: "127.0.0.1"
+          port: %d
+          sse-enabled: false
+          additional-headers: {}
+          """
+              .formatted(port));
+      Files.writeString(
+          config.resolve("webapp.conf"),
+          """
+          enabled: true
+          webroot: "bluemap/web"
+          update-settings-file: true
+          use-cookies: false
+          """);
       Files.writeString(config.resolve("plugin.conf"), "skin-download: false\n");
     } catch (IOException e) {
       throw new UncheckedIOException(e);

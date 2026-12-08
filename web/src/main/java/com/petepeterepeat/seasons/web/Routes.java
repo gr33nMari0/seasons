@@ -239,6 +239,15 @@ final class Routes {
     if (path.equals("/api/v1/auth/device")) {
       return method(r, "POST").orElseGet(() -> device(r));
     }
+    if (path.equals("/api/v1/auth/map/device")) {
+      return mapDevice(r);
+    }
+    if (path.equals("/api/v1/auth/map/poll")) {
+      return mapPoll(r);
+    }
+    if (path.equals("/api/v1/auth/map/logout")) {
+      return mapLogout(r);
+    }
     if (path.equals("/api/v1/auth/poll")) {
       return method(r, "GET").orElseGet(() -> poll(r));
     }
@@ -561,6 +570,97 @@ final class Routes {
             .withCookie(cookie(DEVICE_COOKIE, "", 0));
       }
     };
+  }
+
+  // Logging in from BlueMap (M13): the season picker's addon, on the map's own address, logs in
+  // with the same /web link code, and gets a token in the reply that may use the picker and votes
+  // and nothing else. Only the map's address may ask; its page keeps the token.
+
+  private boolean fromMap(Request r) {
+    return !r.origin().isEmpty()
+        && config.mapOrigin().map(o -> o.equalsIgnoreCase(r.origin())).orElse(false);
+  }
+
+  private Optional<JsonObject> json(Request r) {
+    try {
+      com.google.gson.JsonElement e = com.google.gson.JsonParser.parseString(r.body());
+      return e.isJsonObject() ? Optional.of(e.getAsJsonObject()) : Optional.empty();
+    } catch (RuntimeException e) {
+      return Optional.empty();
+    }
+  }
+
+  private Reply mapDevice(Request r) {
+    if (!r.method().equals("POST")) {
+      return Reply.error(405, "method-not-allowed").withHeader("Allow", "POST");
+    }
+    if (!fromMap(r)) {
+      return Reply.error(403, "forbidden").privately();
+    }
+    long wait =
+        limiter.take(
+            "device:" + r.ip(), config.settings().rateLimits().deviceCodesPerMinutePerIp());
+    if (wait > 0) {
+      return Reply.error(429, "rate-limited")
+          .withHeader("Retry-After", Long.toString(wait))
+          .privately();
+    }
+    DeviceCodes.Issued issued = codes.issue();
+    JsonObject o = new JsonObject();
+    o.addProperty("code", issued.shown());
+    o.addProperty("device", issued.deviceSecret());
+    o.addProperty("expiresIn", DeviceCodes.LIFETIME.toSeconds());
+    o.addProperty("interval", DeviceCodes.INTERVAL.toSeconds());
+    return Reply.ok(o).privately();
+  }
+
+  private Reply mapPoll(Request r) {
+    if (!r.method().equals("POST")) {
+      return Reply.error(405, "method-not-allowed").withHeader("Allow", "POST");
+    }
+    if (!fromMap(r)) {
+      return Reply.error(403, "forbidden").privately();
+    }
+    String secret =
+        json(r).filter(o -> o.has("device")).map(o -> o.get("device").getAsString()).orElse("");
+    if (secret.isEmpty() || secret.length() > 128) {
+      return Reply.error(400, "no-device-code").privately();
+    }
+    return switch (codes.poll(secret)) {
+      case DeviceCodes.Waiting w -> status(202, "pending").privately();
+      case DeviceCodes.TooSoon t ->
+          status(429, "slow-down")
+              .withHeader("Retry-After", Long.toString(DeviceCodes.INTERVAL.toSeconds()))
+              .privately();
+      case DeviceCodes.Expired e -> status(410, "expired").privately();
+      case DeviceCodes.Unknown u -> status(410, "expired").privately();
+      case DeviceCodes.Collected c -> {
+        SessionStore.Created created =
+            sessions.create(
+                c.linked().player(),
+                c.linked().name(),
+                messages.get().text("map-login.device"),
+                Grants.NONE,
+                config.sessionLifetime(),
+                true);
+        JsonObject o = new JsonObject();
+        o.addProperty("status", "linked");
+        o.addProperty("token", created.token());
+        o.add("player", player(new PlayerName(c.linked().player(), c.linked().name())));
+        yield Reply.ok(o).privately();
+      }
+    };
+  }
+
+  private Reply mapLogout(Request r) {
+    if (!r.method().equals("POST")) {
+      return Reply.error(405, "method-not-allowed").withHeader("Allow", "POST");
+    }
+    if (!(r.viewer() instanceof Viewer.Player p) || !p.pickerOnly()) {
+      return Reply.error(401, "unauthorized").privately();
+    }
+    var _ = sessions.revoke(p.id(), p.sessionId());
+    return status(200, "logged-out").privately();
   }
 
   private static Reply status(int code, String status) {

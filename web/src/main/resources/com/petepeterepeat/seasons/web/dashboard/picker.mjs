@@ -14,7 +14,7 @@ import { notifyButton } from './notify.mjs'
 import { pickMap } from './pickmap.mjs'
 import { qr } from './qr.mjs'
 import { words } from './biomes.mjs'
-import { fromAddon, toAddon } from './bridge.mjs'
+import { allowedRequest, fromAddon, toAddon } from './bridge.mjs'
 
 function originOf (url) {
   try {
@@ -62,27 +62,44 @@ function verdictNode (app, v) {
     v.warnings.length > 1 ? el('ul', { class: 'warnings' }, v.warnings.slice(1).map((w) => el('li', {}, '⚠ ', w))) : null)
 }
 
-/** BlueMap in a frame, with the addon's messages, when the dashboard has a map that frames. */
-function blueMap (app, { onClick }) {
+/**
+ * BlueMap in a frame, when the dashboard has a map that frames. Seasons' addon draws the picker
+ * inside it, and this page answers its requests with this viewer's login, for the picker's own
+ * paths only (bridge.mjs).
+ */
+function blueMap (app, { onClick = () => {}, mode = 'player' } = {}) {
   const m = app.config.map
   if (!m || m.framing === 'blocked' || m.framing === 'unreachable') return null
   const origin = originOf(m.url)
   const frame = el('iframe', { class: 'pickmap-frame', src: m.url, title: m.label || app.t('map.title'), referrerpolicy: 'no-referrer', allow: 'fullscreen' })
   let ready = false
-  const listener = (event) => {
+  const post = (type, data) => { if (frame.contentWindow) frame.contentWindow.postMessage(toAddon(type, data), origin) }
+  const listener = async (event) => {
     if (!fromAddon(event, frame, origin)) return
     const msg = event.data
-    if (msg.type === 'ready') ready = true
-    if (msg.type === 'click' && Number.isFinite(msg.x) && Number.isFinite(msg.z)) onClick(Math.floor(msg.x), Math.floor(msg.z))
+    if (msg.type === 'hello') {
+      ready = true
+      const v = app.viewer()
+      post('welcome', { mode, viewer: { kind: v.kind, name: v.name ?? null } })
+    } else if (msg.type === 'request' && Number.isInteger(msg.id)) {
+      if (!allowedRequest(msg.method, msg.path)) {
+        post('response', { id: msg.id, status: 403, json: { error: 'not-allowed' } })
+        return
+      }
+      const r = msg.method === 'GET' ? await get(msg.path) : await send(msg.path, msg.body ?? {}, app.viewer().csrf)
+      post('response', { id: msg.id, status: r.status, json: r.json })
+    } else if (msg.type === 'click' && Number.isFinite(msg.x) && Number.isFinite(msg.z)) {
+      onClick(Math.floor(msg.x), Math.floor(msg.z))
+    }
   }
   window.addEventListener('message', listener)
-  const post = (type, data) => { if (frame.contentWindow) frame.contentWindow.postMessage(toAddon(type, data), origin) }
   return {
     node: frame,
     ready: () => ready,
     fly: (x, z, distance) => post('fly', { x, z, distance }),
     view: (view) => post('view', { view }),
-    verdict: (v, lines) => post('verdict', { x: v.x, z: v.z, title: v.headline, lines }),
+    focus: (pin) => post('focus', { pin }),
+    changed: () => post('changed', {}),
     stop: () => window.removeEventListener('message', listener)
   }
 }
@@ -104,11 +121,11 @@ export function pickPage (app) {
   let chosen = null
   let ranking = []
   const map = pickMap(app, { onTap: (x, z) => ask(x, z), onLongPress: (x, z) => { ask(x, z).then(() => pinAt(x, z, '')) } })
-  const frame = blueMap(app, { onClick: (x, z) => ask(x, z) })
-  const mapBox = el('div', { class: 'picker-map' }, map.node)
+  const frame = blueMap(app, { onClick: (x, z) => map.mark(x, z) })
+  const mapBox = el('div', { class: 'picker-map' }, frame ? frame.node : map.node)
   if (frame) {
-    let flat = true
-    mapSwitch = el('button', { type: 'button', class: 'button small', 'aria-pressed': 'false', data: { action: 'bluemap' } }, app.t('picker.bluemap'))
+    let flat = false
+    mapSwitch = el('button', { type: 'button', class: 'button small', 'aria-pressed': 'true', data: { action: 'bluemap' } }, app.t('picker.bluemap'))
     mapSwitch.addEventListener('click', () => {
       flat = !flat
       mapSwitch.setAttribute('aria-pressed', String(!flat))
@@ -144,7 +161,6 @@ export function pickPage (app) {
     }
     const v = r.json
     chosen = v
-    if (frame) frame.verdict(v, verdictLines(app, v))
     const name = el('input', { name: 'name', maxlength: '32', placeholder: app.t('picker.name-placeholder'), 'aria-label': app.t('picker.name') })
     const you = s.view?.you
     const canPin = s.view?.open && s.view.pinning && you?.mayTakePart && you.pinsLeft > 0
@@ -228,7 +244,10 @@ export function pickPage (app) {
       if (s.view?.round && !s.view.round.closed && s.view.round.endsAt) draw()
     },
     event (type) {
-      if (['picker-open', 'pin', 'picker', 'vote', 'vote-closed'].includes(type)) refresh()
+      if (['picker-open', 'pin', 'picker', 'vote', 'vote-closed'].includes(type)) {
+        refresh()
+        if (frame) frame.changed()
+      }
     }
   }
 }
@@ -242,7 +261,7 @@ export function presenterPage (app) {
   const voters = el('p', { class: 'presenter-voters' })
   const heading = el('h2', { class: 'presenter-title' }, app.t('picker.title'))
   const map = pickMap(app, { large: true })
-  const frame = blueMap(app, { onClick: () => {} })
+  const frame = blueMap(app, { mode: 'presenter' })
   const mapBox = el('div', { class: 'presenter-map' }, map.node)
   const node = el('section', { class: ['widget', 'widget-presenter'], data: { widget: 'presenter' } },
     heading,
@@ -303,7 +322,7 @@ export function presenterPage (app) {
     if (!pin) return
     map.select(pin.id)
     map.show(pin.x, pin.z)
-    if (frame) frame.fly(pin.x, pin.z, 300)
+    if (frame) { frame.focus(pin.id); frame.fly(pin.x, pin.z, 300) }
   }, 12_000)
 
   return {
@@ -311,7 +330,10 @@ export function presenterPage (app) {
     refresh,
     tick,
     event (type) {
-      if (['picker-open', 'pin', 'picker', 'vote', 'vote-closed'].includes(type)) refresh()
+      if (['picker-open', 'pin', 'picker', 'vote', 'vote-closed'].includes(type)) {
+        refresh()
+        if (frame) frame.changed()
+      }
     }
   }
 }

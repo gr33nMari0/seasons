@@ -218,6 +218,9 @@ push:
 calendar:
   now: "<gold>📅 <title> is starting now.</gold>"
   soon: "<gray>📅 <title> starts in <left>.</gray>"
+# The device name the BlueMap addon's login shows in /web sessions (M13).
+map-login:
+  device: "Season picker on BlueMap"
 dashboard:
   picker:
     title: "Season picker"

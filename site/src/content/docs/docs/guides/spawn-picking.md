@@ -40,7 +40,16 @@ Players open **/pick** on the dashboard, logged in. The map shows:
 
 Tapping anywhere shows what's there: the biome, the nearest stronghold, the nearest past spawn, the distance from 0, 0, and a verdict, "Good start" or a warning such as "Too close to Season 2's land". A warning never stops anyone. A long press, or **Pin here**, pins the spot, with a name if they like. Each player has `picker.pinsPerPlayer` (3) pins, and can take one back.
 
-With BlueMap framed in the dashboard, **BlueMap 3D** switches the map to BlueMap itself: clicking it asks for the verdict in the same way.
+### Picking inside BlueMap
+
+With BlueMap, the whole picker is also inside BlueMap, in flat or 3D. On `/pick`, **BlueMap 3D** switches the dashboard's map to BlueMap; or open your map's own address, such as `https://map.example.com`, and choose **Season picker** in its corner.
+
+- The land, biomes, ring and strongholds are drawn in BlueMap's own scene, so they scale and tilt with the map. The **Layers** in the panel turn each on or off.
+- Click anywhere on the map to see what's there, even where BlueMap hasn't drawn the land yet, then **Pin here**.
+- Each pin stands in the world with its name and votes. Click one for its card: its verdict, its votes and who pinned it, with **Vote** (or **Rank it** in a ranked round) right there.
+- The panel lists the pins, the round and its countdown, and has **Flat**, **3D**, **Fly** and **Whole ring**.
+
+Framed in the dashboard, BlueMap uses the dashboard's login. Opened on its own, **Log in** in the panel shows a code to type in Minecraft, `/web link ABCD-1234`, the same as the dashboard's. That login only reaches the picker and votes, appears in the dashboard's list of your sessions as *Season picker on BlueMap*, and **Log out** in the panel ends it. Moderating stays on the dashboard.
 
 Players who'd rather stay in Minecraft:
 

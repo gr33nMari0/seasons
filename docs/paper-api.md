@@ -156,7 +156,16 @@ Not Paper API, but checked the same way against each BlueMap release: `bluemap-a
 | --- | --- | --- |
 | `BlueMapAPI.onEnable`, `.onDisable`, `.unregisterListener`, `#getWorld(Object)` with Paper's `World`, `#getMaps`, `BlueMapWorld#getMaps`, `BlueMapMap#getMarkerSets` | `BlueMapPublisher` | Publishing to every map of each world, again after each reload |
 | `MarkerSet.builder()` (`#label`, `#toggleable`), `MarkerSet#put`, `#getMarkers`, `POIMarker.builder()` (`#label`, `#detail`, `#position(double, double, double)`, `#defaultIcon`), `ExtrudeMarker.builder()` (`#label`, `#detail`, `#shape`, `#holes`, `#centerPosition`, `#lineWidth`, `#lineColor`, `#fillColor`), `Shape.createRect`, `Shape.createCircle`, `Color(int, int, int, float)` | `BlueMapPublisher` | The Seasons marker set and the waypoint sets |
-| `BlueMapAPI#getWebApp`, `WebApp#getWebRoot`, `#registerScript`, `#registerStyle`; `ShapeMarker.builder()` (`#shape(Shape, float)`, `#lineWidth`, `#lineColor`, `#fillColor`, `#depthTestEnabled`, `#centerPosition`), `Shape.createRect`, `MarkerSet.Builder#defaultHidden` | `BlueMapPublisher`, `Addon` | The season picker's marker set and its web addon, which tells the dashboard where the map was clicked (M13) |
+| `BlueMapAPI#getWebApp`, `WebApp#getWebRoot`, `#registerScript`, `#registerStyle`; `ShapeMarker.builder()` (`#shape(Shape, float)`, `#lineWidth`, `#lineColor`, `#fillColor`, `#depthTestEnabled`, `#centerPosition`), `Shape.createRect`, `MarkerSet.Builder#defaultHidden` | `BlueMapPublisher`, `Addon` | The season picker's marker set and its web addon (M13) |
+
+BlueMap's web app has no published API for addons, so the addon (`seasons-picker.js`) uses what the app itself exposes, checked against each BlueMap release by A119 in a real browser:
+
+| Web app | For |
+| --- | --- |
+| `window.bluemap`: `mapViewer` (`markers`, `controlsManager` `position`, `distance`, `angle`, `redraw()`), `events`, `popupMarker`, `appState.controls.state`, `setFlatView`, `setPerspectiveView`, `setFreeFlight` | The scene the picker is drawn in, where the camera is, and the flat, 3D and free-flight buttons |
+| `window.BlueMap`: `Three` (groups, meshes, line loops, materials), `CSS2DObject`, `animate` | Land, biomes, the ring and strongholds as objects in block coordinates, pins and cards as HTML anchored in the world, and the 3D tilt |
+| The `bluemapMapInteraction` event (`hiresHit`, `lowresHits`, `ray`) | Where the map was clicked, even where no land is drawn yet |
+| The theme's `--theme-bg`, `--theme-fg`, `--theme-bg-light`, `--theme-fg-light`, `--theme-bg-hover` | The panel and cards in BlueMap's light or dark theme |
 
 ## Seasons Web (`web`)
 

@@ -78,9 +78,22 @@ final class PickerRoutes {
     this.serverName = serverName;
   }
 
+  /**
+   * Whether the BlueMap addon may ask for a path from the map's own address (M13): the picker,
+   * votes, and its own login.
+   */
+  static boolean crossOrigin(String path) {
+    return path.equals("/api/v1/picker")
+        || path.startsWith("/api/v1/picker/")
+        || path.equals("/api/v1/votes")
+        || path.startsWith("/api/v1/votes/")
+        || path.startsWith("/api/v1/auth/map/");
+  }
+
   /** Whether a path takes a body: the writes. */
   static boolean takesBody(String path) {
-    return path.startsWith("/api/v1/picker/")
+    return path.startsWith("/api/v1/auth/map/")
+        || path.startsWith("/api/v1/picker/")
         || path.startsWith("/api/v1/votes/")
         || path.equals("/api/v1/admin/picker")
         || path.startsWith("/api/v1/push/");
@@ -91,6 +104,9 @@ final class PickerRoutes {
     switch (path) {
       case "/api/v1/picker" -> {
         return Optional.of(get(r).orElseGet(() -> picker(r.viewer())));
+      }
+      case "/api/v1/picker/status" -> {
+        return Optional.of(get(r).orElseGet(this::status));
       }
       case "/api/v1/picker/verdict" -> {
         return Optional.of(get(r).orElseGet(() -> verdict(r)));
@@ -163,7 +179,9 @@ final class PickerRoutes {
     if (denied.isPresent()) {
       return denied;
     }
-    if (!sameSite(r) || !constantEquals(r.csrf(), Routes.csrf(p.sessionId()))) {
+    // The BlueMap addon's token comes in a header, never by itself, so it needs no CSRF token.
+    if (!p.pickerOnly()
+        && (!sameSite(r) || !constantEquals(r.csrf(), Routes.csrf(p.sessionId())))) {
       return Optional.of(Reply.error(403, "csrf"));
     }
     long wait = limiter.take("write:" + p.id(), WRITES_PER_MINUTE);
@@ -312,7 +330,30 @@ final class PickerRoutes {
     }
     Optional<UUID> who = viewer instanceof Viewer.Player p ? Optional.of(p.id()) : Optional.empty();
     Optional<PickerView> view = Routes.await(seasons.get().picker(who)).flatMap(v -> v);
-    return Reply.ok(view.map(PickerRoutes::json).orElseGet(PickerRoutes::closed)).privately();
+    JsonObject o = view.map(PickerRoutes::json).orElseGet(PickerRoutes::closed);
+    if (viewer instanceof Viewer.Player p && o.has("you")) {
+      o.getAsJsonObject("you").addProperty("name", p.name());
+    }
+    return Reply.ok(o).privately();
+  }
+
+  /**
+   * Whether a picker is open, and for which season (M13): public, as the picker's opening is
+   * announced anyway, so the BlueMap addon knows whether to offer itself. Nothing of the map.
+   */
+  private Reply status() {
+    Optional<SeasonsApi> seasons = api.get();
+    JsonObject o = new JsonObject();
+    o.addProperty("open", false);
+    if (seasons.isPresent() && ApiVersions.atLeast(seasons.get(), "1.10")) {
+      Routes.await(seasons.get().picker(Optional.empty()))
+          .flatMap(v -> v)
+          .ifPresent(v -> {
+            o.addProperty("open", true);
+            o.addProperty("season", v.season());
+          });
+    }
+    return Reply.ok(o).withHeader("Cache-Control", "no-store");
   }
 
   private static JsonObject closed() {

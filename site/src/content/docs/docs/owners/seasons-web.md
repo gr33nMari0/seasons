@@ -142,6 +142,8 @@ links:
 
 The first link with `embed: frame` is the map widget. If your map refuses to be framed, the widget links to it instead.
 
+Its address is also the one place outside your dashboard that may use the [season picker](/docs/guides/spawn-picking/#picking-inside-bluemap): BlueMap's own page, where players log in with a `/web link` code and pick and vote inside BlueMap. That login reaches the picker and votes only, and only from the map's address.
+
 ## Help for your players
 
 The dashboard has a **Help** page and widget with the player guides from these docs, bundled in the plugin so they match your version. Add your own server's rules and links there:

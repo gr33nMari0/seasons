@@ -141,12 +141,34 @@ final class WebServer implements AutoCloseable {
     }
     Map<String, String> cookies = cookies(in);
     Viewer viewer = Viewer.ANONYMOUS;
+    String rawPath = exchange.getRequestURI().getRawPath();
+    // The BlueMap addon (M13): cross-origin, from the map's own address only, on the picker's
+    // paths only, with a picker-only token in a header rather than a cookie.
+    String requestOrigin = Optional.ofNullable(in.getFirst("Origin")).orElse("");
+    boolean fromMap =
+        !requestOrigin.isEmpty()
+            && config.mapOrigin().map(requestOrigin::equalsIgnoreCase).orElse(false)
+            && PickerRoutes.crossOrigin(rawPath);
+    if (fromMap && exchange.getRequestMethod().equals("OPTIONS")) {
+      send(
+          exchange, cors(new Reply(204, Reply.JSON, "", Map.of(), List.of(), true), requestOrigin));
+      return;
+    }
     String token = cookies.getOrDefault(Routes.SESSION_COOKIE, "");
+    String bearer = Optional.ofNullable(in.getFirst("Authorization")).orElse("");
+    boolean byHeader = false;
+    if (fromMap && bearer.startsWith("Bearer ")) {
+      token = bearer.substring("Bearer ".length()).strip();
+      byHeader = true;
+    }
     if (!token.isEmpty()) {
       Optional<SessionStore.Session> session = sessions.find(token);
+      if (byHeader) {
+        session = session.filter(SessionStore.Session::pickerOnly);
+      }
       if (session.isPresent()) {
         SessionStore.Session s = session.get();
-        viewer = new Viewer.Player(s.player(), s.name(), s.grants(), s.id());
+        viewer = new Viewer.Player(s.player(), s.name(), s.grants(), s.id(), s.pickerOnly());
         wait = limiter.take("account:" + s.player(), limits.requestsPerMinutePerAccount());
         if (wait > 0) {
           send(exchange, limited(wait));
@@ -199,7 +221,21 @@ final class WebServer implements AutoCloseable {
                 body,
                 Optional.ofNullable(in.getFirst("Origin")).orElse(""),
                 Optional.ofNullable(in.getFirst(Routes.CSRF_HEADER)).orElse("")));
-    send(exchange, reply);
+    if (viewer instanceof Viewer.Player p && p.pickerOnly() && !PickerRoutes.crossOrigin(path)) {
+      reply = Reply.error(403, "picker-only").privately();
+    }
+    send(exchange, fromMap ? cors(reply, requestOrigin) : reply);
+  }
+
+  /** A reply the map's page may read: its address only, never with cookies. */
+  private static Reply cors(Reply reply, String origin) {
+    return reply
+        .withHeader("Access-Control-Allow-Origin", origin)
+        .withHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        .withHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        .withHeader("Access-Control-Max-Age", "600")
+        .withHeader("Vary", "Origin")
+        .privately();
   }
 
   private static Reply limited(long wait) {
