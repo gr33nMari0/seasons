@@ -19,6 +19,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 
 /** Web Push with the JDK only (M13): a message a browser can decrypt, and a token it can check. */
 class PushTest {
@@ -125,6 +126,66 @@ class PushTest {
     assertThat(Push.validEndpoint("https://localhost/x")).isFalse();
     assertThat(Push.validEndpoint("https://127.0.0.1/x")).isFalse();
     assertThat(Push.validEndpoint("https://[::1]/x")).isFalse();
+    // Each browser's push service.
+    assertThat(Push.validEndpoint("https://updates.push.services.mozilla.com/wpush/v2/abc"))
+        .isTrue();
+    assertThat(Push.validEndpoint("https://web.push.apple.com/QGx")).isTrue();
+    assertThat(Push.validEndpoint("https://wns2-par02p.notify.windows.com/w/?token=x")).isTrue();
+    // Anything else, even public and https, could aim Seasons Web at the server's own network.
+    assertThat(Push.validEndpoint("https://127.0.0.1.nip.io/x")).isFalse();
+    assertThat(Push.validEndpoint("https://internal.example.com/x")).isFalse();
+    assertThat(Push.validEndpoint("https://fcm.googleapis.com.example.com/x")).isFalse();
+    assertThat(Push.validEndpoint("https://evilfcm.googleapis.com.attacker.net/x")).isFalse();
+    assertThat(Push.validEndpoint("https://fcm.googleapis.com:8443/x")).isFalse();
+    assertThat(Push.validEndpoint("https://user@fcm.googleapis.com/x")).isFalse();
+    assertThat(Push.validEndpoint("https://notfcm.googleapis.com/x")).isFalse();
+  }
+
+  @Test
+  void aSavedSubscriptionToAnythingButAPushServiceIsForgotten(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+    java.nio.file.Path file = dir.resolve("push.json");
+    java.nio.file.Files.writeString(
+        file,
+        """
+        {"version":1,"subscriptions":[
+          {"player":"00000000-0000-0000-0000-000000000001","endpoint":"https://fcm.googleapis.com/fcm/send/a",
+           "p256dh":"x","auth":"y","since":"2026-12-08T00:00:00Z"},
+          {"player":"00000000-0000-0000-0000-000000000001","endpoint":"https://metadata.internal.example.com/x",
+           "p256dh":"x","auth":"y","since":"2026-12-08T00:00:00Z"}]}
+        """);
+    Logger log = org.slf4j.helpers.NOPLogger.NOP_LOGGER;
+    try (FileWriter writer = new FileWriter(log)) {
+      Push push =
+          new Push(dir.resolve("secrets.yml"), file, writer, java.time.Clock.systemUTC(), log);
+      push.load();
+      assertThat(push.subscriptions())
+          .extracting(Push.Subscription::endpoint)
+          .containsExactly("https://fcm.googleapis.com/fcm/send/a");
+    }
+  }
+
+  @Test
+  void theNotificationKeysAreReadableByTheirOwnerOnly(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+    org.junit.jupiter.api.Assumptions.assumeTrue(
+        dir.getFileSystem().supportedFileAttributeViews().contains("posix"));
+    Logger log = org.slf4j.helpers.NOPLogger.NOP_LOGGER;
+    try (FileWriter writer = new FileWriter(log)) {
+      Push push =
+          new Push(
+              dir.resolve("secrets.yml"),
+              dir.resolve("push.json"),
+              writer,
+              java.time.Clock.systemUTC(),
+              log);
+      push.configure(
+          true, java.util.Optional.of(java.net.URI.create("https://play.example.com")), "");
+      assertThat(java.nio.file.Files.getPosixFilePermissions(dir.resolve("secrets.yml")))
+          .containsExactlyInAnyOrder(
+              java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+              java.nio.file.attribute.PosixFilePermission.OWNER_WRITE);
+    }
   }
 
   @Test

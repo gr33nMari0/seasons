@@ -483,8 +483,9 @@ class WebTest {
         .isIn(409, 503);
     // Nothing else: other paths, or the token as a cookie, aren't the picker's.
     assertThat(fromMap("GET", "/api/v1/leaderboards", token, "").statusCode()).isEqualTo(401);
+    // As a cookie it's no session at all (1.10.1), so no write can skip the CSRF check with it.
     assertThat(get("/api/v1/leaderboards", Routes.SESSION_COOKIE + "=" + token).statusCode())
-        .isEqualTo(403);
+        .isEqualTo(401);
     // An admin's picker token is no admin's: the moderator panel refuses it.
     assertThat(fromMap("POST", "/api/v1/admin/picker", token, "{\"action\":\"end\"}").statusCode())
         .isNotEqualTo(200);
