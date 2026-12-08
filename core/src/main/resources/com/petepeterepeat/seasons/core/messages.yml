@@ -1063,6 +1063,10 @@ hof:
     place: "<gold><rank>.</gold> <name><newline><gray><value></gray>"
     race: "<name> <green><bar></green> <gray><value> / <goal></gray>"
     nobody: "<gray>Nobody yet</gray>"
+    # A viewer's own line under a leaderboard, seen by them alone (M15).
+    you-top: "<aqua>▶ You're number <rank></aqua> <gray>· <value></gray>"
+    you: "<aqua><rank>. You</aqua> <gray>· <value></gray>"
+    you-hidden: "<aqua>You</aqua> <gray>· <value> (hidden from others)</gray>"
     firsts: "<gold>Season <season>'s firsts</gold> <gray>· <count> claimed</gray>"
     first: "<gray><first></gray> · <name>"
     no-firsts: "<gray>Still all up for grabs</gray>"

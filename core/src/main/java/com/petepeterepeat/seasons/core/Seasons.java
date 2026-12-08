@@ -1151,6 +1151,7 @@ public final class Seasons implements SeasonsApi {
     versioning.started();
     afterLaunch.add(() -> seasons.state().ifPresent(st -> versioning.launched(st.season())));
     afterLaunch.add(picking::launched);
+    afterLaunch.add(() -> seasons.state().ifPresent(st -> measuring.launched(st.season())));
     picking.bindAccepting(
         new com.petepeterepeat.seasons.core.picker.PickerService.Accepting() {
           @Override

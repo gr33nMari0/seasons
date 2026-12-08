@@ -16,6 +16,13 @@ public interface Displays {
    */
   UUID spawnText(Position position, Message text, String tag);
 
+  /**
+   * A text display seen by one player alone, never saved with the world (M15: a viewer's own line
+   * on a Hall leaderboard). Removed with {@link #remove}. Empty if the viewer isn't online.
+   */
+  java.util.Optional<UUID> spawnTextFor(
+      PlayerId viewer, Position position, Message text, String tag);
+
   /** Spawns a text display at a size, such as a plaque's (questions 278). */
   default UUID spawnText(Position position, Message text, String tag, double scale) {
     return spawnText(position, text, tag);

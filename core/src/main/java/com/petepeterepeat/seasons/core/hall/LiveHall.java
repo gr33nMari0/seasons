@@ -288,7 +288,8 @@ public final class LiveHall {
 
   /** What an online player wears and holds: head, chest, legs, feet, main hand, off hand. */
   private List<Optional<NeutralItem>> gear(PlayerId player) {
-    return gear(platform.inventories().snapshot(player), platform.players().heldSlot(player));
+    // Six slots, not the whole inventory: this is read every few seconds while watched (N5).
+    return platform.inventories().equipment(player);
   }
 
   private static List<Optional<NeutralItem>> gear(InventorySnapshot inventory, int held) {

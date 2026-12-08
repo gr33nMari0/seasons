@@ -93,6 +93,12 @@ public final class Measures {
 
   private final Map<String, Cached> cache = new ConcurrentHashMap<>();
 
+  /**
+   * The season the standings were last worked out in, part of the cache's key, so a board cached
+   * for one season is never handed out in the next (M14's review, N3).
+   */
+  private volatile int seasonSeen;
+
   /** How long standings are reused. */
   private Duration keep = Duration.ofSeconds(30);
 
@@ -155,12 +161,18 @@ public final class Measures {
     cache.clear();
   }
 
+  /** A season was launched: no board of the season before is handed out again. */
+  public void launched(int season) {
+    seasonSeen = season;
+    cache.clear();
+  }
+
   /**
    * A measure's standings for a season (the one being played, for {@link Measure.Span.This}), best
    * first, ties to whoever played the season first. Completes off the server thread.
    */
   public CompletableFuture<Board> board(Measure measure, Measure.Span span) {
-    String key = measure.id() + "@" + span.id();
+    String key = measure.id() + "@" + span.id() + "@" + seasonSeen;
     Instant now = clock.instant();
     Cached cached = cache.get(key);
     if (cached != null && now.isBefore(cached.at().plus(keep))) {
@@ -168,7 +180,14 @@ public final class Measures {
     }
     CompletableFuture<Board> worked =
         onServer(() -> stateOnServer.get().map(SeasonState::season).orElse(0))
-            .thenCompose(current -> work(measure, span, current));
+            .thenCompose(current -> {
+              if (current != seasonSeen) {
+                // A launch this cache hasn't heard of yet: nothing cached is this season's.
+                seasonSeen = current;
+                cache.keySet().removeIf(k -> !k.endsWith("@" + current));
+              }
+              return work(measure, span, current);
+            });
     cache.put(key, new Cached(now, worked));
     return worked;
   }

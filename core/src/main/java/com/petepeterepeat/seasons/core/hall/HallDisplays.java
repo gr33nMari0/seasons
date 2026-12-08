@@ -130,6 +130,7 @@ public final class HallDisplays {
   private final Map<String, List<PlayerId>> shown = new HashMap<>();
   private final Map<String, Map<String, Display>> undos = new HashMap<>();
   private Optional<ScheduledTask> timer = Optional.empty();
+  private final ViewerLines viewers;
 
   public HallDisplays(
       Platform platform,
@@ -151,6 +152,7 @@ public final class HallDisplays {
     this.file = file;
     this.clock = clock;
     this.serverThread = platform.scheduler()::runGlobal;
+    this.viewers = new ViewerLines(platform);
     load();
   }
 
@@ -161,6 +163,7 @@ public final class HallDisplays {
   public void stop() {
     timer.ifPresent(ScheduledTask::cancel);
     timer = Optional.empty();
+    viewers.clear();
   }
 
   /** The displays, by id. */
@@ -208,6 +211,7 @@ public final class HallDisplays {
             }
           }
         });
+    viewers.tick(config.get().messages(), config.get().config().hof().live().radius());
   }
 
   private boolean near(Position at, List<Position> watchers) {
@@ -288,6 +292,10 @@ public final class HallDisplays {
         key.append(total);
       }
       case LEADERBOARD -> {
+        if (display.equals(displays.get(display.id()))) {
+          viewers.standings(
+              display.id(), display.at(), display.top(), board, (v, m) -> number(measure, v, m));
+        }
         List<Message> lines = new ArrayList<>(header);
         int n = Math.min(display.top(), named.size());
         for (int i = 0; i < n; i++) {
@@ -501,6 +509,7 @@ public final class HallDisplays {
             Position.of(at.dimension(), at.blockX() + 4, at.blockY() + 6, at.blockZ() + 4),
             TAG + display.id());
     drawn.remove("display:" + display.id());
+    viewers.forget(display.id());
   }
 
   // Showcases
