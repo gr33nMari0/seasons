@@ -140,7 +140,7 @@ Visiting the Hall of Fame with /hof.
 | `hof.interactions.doors` | `[hub, hallways, own-cell, others-cells, locked-cells, museum]` | Open doors, trapdoors and fence gates. |
 | `hof.interactions.sit` | `[hub, hallways, own-cell, others-cells, locked-cells, museum]` | Sit on cushions. |
 | `hof.interactions.craft` | `[]` | Use a crafting table, stonecutter or loom with one's own items. |
-| `hof.live` | | Live cells (cells.inProgressFigure: live): who sees what, and how often they redraw. Each player can turn their own down with /hof privacy, never up. |
+| `hof.live` | | Live cells: who sees what in them, and how often they redraw. Each player can turn their own down with /hof privacy, never up. |
 | `hof.live.figure` | `everyone` | Who sees the gear a live figure wears: everyone, or nobody (the figure wears their skin only). A figure is seen by everyone who walks by, so players is read as nobody for the figure; the live view still follows inventory. One of `everyone`, `players`, `owner`, `nobody`. |
 | `hof.live.inventory` | `players` | Who may open a live cell's view of its owner's inventory and armour (never the ender chest or vault): everyone, players (who played the season), owner (and admins) or nobody. One of `everyone`, `players`, `owner`, `nobody`. |
 | `hof.live.online` | `everyone` | Who sees whether a live cell's owner is online or when they were last seen: everyone or nobody. One of `everyone`, `players`, `owner`, `nobody`. |

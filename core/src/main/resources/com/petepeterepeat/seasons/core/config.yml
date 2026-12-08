@@ -235,8 +235,8 @@ hof:
     sit: [hub, hallways, own-cell, others-cells, locked-cells, museum]
     # Use a crafting table, stonecutter or loom with one's own items.
     craft: []
-  # Live cells (cells.inProgressFigure: live): who sees what, and how often they redraw. Each player
-  # can turn their own down with /hof privacy, never up.
+  # Live cells: who sees what in them, and how often they redraw. Each player can turn their own
+  # down with /hof privacy, never up.
   live:
     # Who sees the gear a live figure wears: everyone, or nobody (the figure wears their skin only).
     # A figure is seen by everyone who walks by, so players is read as nobody for the figure; the

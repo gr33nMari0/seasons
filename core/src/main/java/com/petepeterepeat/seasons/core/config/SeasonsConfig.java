@@ -261,7 +261,7 @@ public record SeasonsConfig(
               "Harmless interactions in the Hall: where players may do each kind, any of hub, hallways (a wing outside its cells), own-cell (their own, locked or not), others-cells (someone else's that can be decorated now), locked-cells (someone else's, locked or with no owner) and museum. Builders, and an owner decorating their own cell, do as they like. Whatever would move an item (jukeboxes, bookshelves, pots, stands and frames) and whatever sets a respawn point is never allowed.")
           Interactions interactions,
       @Comment(
-              "Live cells (cells.inProgressFigure: live): who sees what, and how often they redraw. Each player can turn their own down with /hof privacy, never up.")
+              "Live cells: who sees what in them, and how often they redraw. Each player can turn their own down with /hof privacy, never up.")
           Live live,
       @Comment("Live displays in the Hall (/hof display): how often they may redraw.")
           Displays displays) {
