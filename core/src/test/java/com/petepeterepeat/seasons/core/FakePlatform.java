@@ -1136,6 +1136,15 @@ public final class FakePlatform {
           }
 
           @Override
+          public void emptyForMove(Position min, Position max) {
+            keptEntities.keySet().removeIf(at -> within(at, min, max));
+            containers.replaceAll((at, slots) ->
+                within(at, min, max)
+                    ? java.util.Collections.nCopies(slots.size(), Optional.<NeutralItem>empty())
+                    : slots);
+          }
+
+          @Override
           public List<String> decorationIn(Position min, Position max) {
             List<String> found = new ArrayList<>();
             for (Map.Entry<List<Integer>, String> each : keptEntities.entrySet()) {

@@ -323,6 +323,10 @@ public final class CellMoves {
                   || !nowB.cell().bounds().equals(b.cell().bounds())) {
                 throw new IllegalStateException("a cell's bounds changed during its move");
               }
+              // Both emptied first: nothing drops as blocks are written over containers, and
+              // neither cell's entities are still standing when their copies are placed.
+              platform.world().emptyForMove(ab.min(), ab.max());
+              platform.world().emptyForMove(bb.min(), bb.max());
               platform.world().placeWhole(snapA, bb.min(), bb.max(), turn);
               platform.world().placeWhole(snapB, ab.min(), ab.max(), (4 - turn) % 4);
               Census afterA = census(ab);
@@ -340,8 +344,7 @@ public final class CellMoves {
                     a.key(),
                     afterA,
                     beforeB);
-                platform.world().placeWhole(snapA, ab.min(), ab.max(), 0);
-                platform.world().placeWhole(snapB, bb.min(), bb.max(), 0);
+                putBack(snapA, ab, snapB, bb);
                 platform.imports().saveWorld(ab.dimension());
                 throw new IllegalStateException("cell move " + id + " didn't check out");
               }
@@ -408,6 +411,14 @@ public final class CellMoves {
               return (Result) new Result.Done(nowA, nowB, turn, false);
             },
             serverThread);
+  }
+
+  /** Writes both cells wholly from their snapshots, as they were before a move. */
+  private void putBack(byte[] snapA, Bounds ab, byte[] snapB, Bounds bb) {
+    platform.world().emptyForMove(ab.min(), ab.max());
+    platform.world().emptyForMove(bb.min(), bb.max());
+    platform.world().placeWhole(snapA, ab.min(), ab.max(), 0);
+    platform.world().placeWhole(snapB, bb.min(), bb.max(), 0);
   }
 
   /** Saves both cells' new data, in one save if they share a gallery. */
@@ -582,11 +593,27 @@ public final class CellMoves {
    * them. Server thread.
    */
   record Census(
-      Map<String, Integer> blocks, Map<NeutralItem, Integer> items, Map<String, Integer> entities) {
+      Map<String, Integer> blocks,
+      Map<NeutralItem, Integer> items,
+      Map<String, Integer> entities,
+      List<String> where) {
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof Census other
+          && blocks.equals(other.blocks)
+          && items.equals(other.items)
+          && entities.equals(other.entities);
+    }
+
+    @Override
+    public int hashCode() {
+      return java.util.Objects.hash(blocks, items, entities);
+    }
+
     @Override
     public String toString() {
       int count = items.values().stream().mapToInt(Integer::intValue).sum();
-      return blocks.size() + " kinds of block, " + count + " stacks, " + entities;
+      return blocks + ", " + count + " stacks, " + where;
     }
   }
 
@@ -602,10 +629,11 @@ public final class CellMoves {
               slots.forEach(slot -> slot.ifPresent(item -> items.merge(item, 1, Integer::sum))));
     }
     Map<String, Integer> entities = new TreeMap<>();
-    for (String found : platform.world().decorationIn(b.min(), b.max())) {
+    List<String> where = platform.world().decorationIn(b.min(), b.max());
+    for (String found : where) {
       entities.merge(found.split(" ", 2)[0], 1, Integer::sum);
     }
-    return new Census(blocks, items, entities);
+    return new Census(blocks, items, entities, where);
   }
 
   /** A move that can be undone: its id, its cells, and what they held after it. */
@@ -714,8 +742,7 @@ public final class CellMoves {
               Bounds ab = nowA.cell().bounds().orElseThrow();
               Bounds bb = nowB.cell().bounds().orElseThrow();
               // Both written wholly from their snapshots: as they were before the move began.
-              platform.world().placeWhole(snapA, ab.min(), ab.max(), 0);
-              platform.world().placeWhole(snapB, bb.min(), bb.max(), 0);
+              putBack(snapA, ab, snapB, bb);
               Cell backA = cellIn(id + "-a.yml", nowA).orElse(nowA.cell());
               Cell backB = cellIn(id + "-b.yml", nowB).orElse(nowB.cell());
               return saveBoth(nowA, backA.withBounds(ab), nowB, backB.withBounds(bb))

@@ -126,6 +126,14 @@ public final class SeasonEntry {
             .withEntered(season, baseline)
             .withPlay(season, clock.instant(), Duration.ZERO);
     store.put(record);
+    baselined.accept(player, season);
+  }
+
+  /** Told as a player's baseline is taken, so typed measures in use take theirs too (M14). */
+  private java.util.function.BiConsumer<PlayerId, Integer> baselined = (player, season) -> {};
+
+  public void bindBaselined(java.util.function.BiConsumer<PlayerId, Integer> next) {
+    baselined = next;
   }
 
   static Position centre(Position block) {

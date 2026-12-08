@@ -412,6 +412,10 @@ final class PaperHallGuard implements Listener {
     if (reason == CreatureSpawnEvent.SpawnReason.MOUNT && events.remountingAnyone()) {
       return;
     }
+    if (PaperWorld.placingWhole()) {
+      // A cell move putting back what stood in a cell (M14).
+      return;
+    }
     if (reason != CreatureSpawnEvent.SpawnReason.CUSTOM
         && reason != CreatureSpawnEvent.SpawnReason.COMMAND
         && protects(event.getLocation())) {

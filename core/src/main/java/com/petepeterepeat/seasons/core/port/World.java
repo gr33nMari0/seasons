@@ -136,6 +136,17 @@ public interface World {
   }
 
   /**
+   * Empties a box for a move whose snapshot already holds what is in it (M14): every container and
+   * other block holding items (a lectern's book, a jukebox's disc, a campfire's food) is emptied
+   * and the decoration entities removed, so writing other blocks over them drops nothing and the
+   * snapshot's entities, which keep their ids, can be placed. The chunks must be loaded; server
+   * thread. Only where {@link Capability#CELL_MOVES} is declared.
+   */
+  default void emptyForMove(Position min, Position max) {
+    throw new UnsupportedOperationException("emptyForMove");
+  }
+
+  /**
    * The decoration entities in a box, each as {@code type at x y z}, such as {@code
    * minecraft:item_frame at 4 65 7}, sorted: what {@link #captureWhole} takes besides blocks. The
    * chunks must be loaded; server thread.
