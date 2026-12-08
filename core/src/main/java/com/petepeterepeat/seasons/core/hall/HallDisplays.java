@@ -516,11 +516,14 @@ public final class HallDisplays {
         cells.add(new HallService.CellRef(gallery, cell));
       }
     }
-    if (cells.isEmpty()
-        || watchers.stream()
-            .noneMatch(w -> cells.stream().anyMatch(c -> near(middle(c), List.of(w))))) {
+    if (cells.isEmpty()) {
       return;
     }
+    // The standings are kept fresh whether or not anyone watches, so the season's end deals the
+    // cells by them even if nobody came by since a restart (review R3); drawing waits for a
+    // watcher.
+    boolean watched =
+        watchers.stream().anyMatch(w -> cells.stream().anyMatch(c -> near(middle(c), List.of(w))));
     next.put(key, now.plus(every));
     Optional<Measure> measure = gallery.showcase().flatMap(Measure::parse);
     if (measure.isEmpty()) {
@@ -539,6 +542,9 @@ public final class HallDisplays {
                     }
                   }
                   shown.put(gallery.id(), leaders);
+                  if (!watched) {
+                    return;
+                  }
                   for (int i = 0; i < places.size(); i++) {
                     HallService.CellRef place = places.get(i);
                     Optional<PlayerId> who =

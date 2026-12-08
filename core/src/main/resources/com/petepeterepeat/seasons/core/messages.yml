@@ -1142,6 +1142,8 @@ hof:
     no-bounds: "<red>Cell <cell> has no bounds, so it has no contents to move.</red>"
     dimension: "<red><cell> and <other> are in different dimensions.</red>"
     busy: "<red>Cell <cell> is being changed; try again in a moment.</red>"
+    busy-here: "<gray>This cell is being moved; give it a moment.</gray>"
+    changed-during: "<red><cell> or <other> changed while the move was being saved, so nothing moved; try again.</red>"
     size: "<red><cell> (<size>) and <other> (<other-size>) aren't the same size, turned or not.</red>"
     occupied: "<red><name> is in <cell>; nothing moves while anyone is in a cell.</red>"
     entities: "<red><cell> holds <what>, and cells.moveEntities is off.</red>"

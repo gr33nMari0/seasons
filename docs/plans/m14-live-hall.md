@@ -274,6 +274,31 @@ Built in one pull request, as the owner asked, with every acceptance scenario (A
 - **Moving cells empties both cells before writing either** (`World#emptyForMove`), and a moved cell's creatures are let past the Hall's spawn guard: on Paper, writing air over a filled chest dropped its items, and the Hall guard cancelled a moved armour stand. The move's own check caught both in testing and put the cells back.
 - **Hall displays draw on the renderer's budgeted queue,** one entity a step, after the widened A43 found ten displays drawn at once took 6.5 ms in a tick.
 
+## Review (2026-12-08)
+
+A review of the branch before release: feature completeness against this plan and the spec's amended sections, integrity (the trust pillar), security, and code quality. Every acceptance scenario, A135 to A142 and A43 widened, passed on Paper first.
+
+### Must fix (all fixed before release)
+
+| Id | Area | Finding | Fix | Test |
+| --- | --- | --- | --- | --- |
+| R1 | Integrity (high) | A move that failed part way, after `CELL_MOVE_STARTED`, left both cells half-written and the journal open until the next start: one cell's contents could sit in neither cell meanwhile | Anything that fails after the start (but a crash point) puts both cells back from their snapshots at once, their data from its copies, saves the world and journals `CELL_MOVE_DONE` | `CellMovesTest#aMoveThatFailsPartWayIsPutBackAtOnce` |
+| R2 | Integrity (high) | Between taking the snapshots and writing them (the ticks the snapshots and journal take to reach disk), a player could walk into a cell or take something from it; writing the older snapshot would then double what they took | Cells being moved are held: anything a player does to a block or entity in them, or walking in, is refused. Just before writing, the cells are checked again (nobody in them, the same blocks, items and entities); if anything changed, nothing is written and only the journal is closed | `CellMovesTest#aCellBeingMovedCantBeUsedAndAChangeMeanwhileStopsTheMove` |
+| R3 | Correctness (medium) | A showcase's standings were worked out only while someone stood near it, so after a restart a showcase nobody visited before the end had none, and its cells went to nobody | The standings are kept fresh every `hof.displays.every` whoever is near; only drawing waits for a watcher | `HallDisplaysTest#aShowcaseNobodyVisitedStillDealsItsCellsByTheRankingAtTheEnd` |
+| R4 | Maintenance | The security review wasn't refreshed for the minor release, as the roadmap's maintenance track asks | `docs/security-review.md` has a 1.11.0 entry | |
+
+### Nice to fix (not in 1.11.0)
+
+| Id | Area | Finding | Suggested |
+| --- | --- | --- | --- |
+| N1 | Completeness | The plan's dashboard part (live status on the Hall page, display areas on the Hall map, links from leaderboards, live privacy on My season) isn't built | The next release, with API views for live cells and displays |
+| N2 | Completeness | A leaderboard doesn't mark a viewer's own line for them | Per-viewer text displays, as outlines are shown to one admin |
+| N3 | Correctness (low) | Measures cache this season's standings by measure, not by season number: for up to `hof.displays.every` after a launch a display can show the last season's | Key the cache by the season too |
+| N4 | Integrity (defence in depth) | A move's check counts entities by type, not what they hold; R2's hold is what stops a stand's gear changing mid-move | Compare entity data where it is stable |
+| N5 | Performance | A live cell reads its owner's whole inventory every `hof.live.every` while watched, to hash six slots | Read only the worn and held slots |
+| N6 | Tests | The fake runs "server thread" work on whichever thread finishes it, so tests reading its displays can race a worker; `tagged` and `removeTagged` are now synchronised | A fake scheduler that queues work for the test thread |
+| N7 | Maintainability (D7) | `HallDisplays` is over a thousand lines: drawing, showcases, commands and the file | Split commands and the file out when next touched |
+
 ## Decisions (owner, 2026-12-08)
 
 The owner approved the plan and asked for sensible defaults, with a setting wherever an admin might want it otherwise:

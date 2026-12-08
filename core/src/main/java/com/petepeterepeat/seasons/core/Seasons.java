@@ -1048,6 +1048,7 @@ public final class Seasons implements SeasonsApi {
           ? zoned
           : ruled.or(() -> zoned);
     });
+    Optional<CellMoves> movingCells = cellMoves;
     platform
         .events()
         .handle(
@@ -1056,7 +1057,9 @@ public final class Seasons implements SeasonsApi {
                 immunity,
                 furthest,
                 intent ->
-                    (kit == null ? Optional.<Decision>empty() : kit.decide(intent))
+                    movingCells
+                        .flatMap(m -> m.decide(intent))
+                        .or(() -> kit == null ? Optional.<Decision>empty() : kit.decide(intent))
                         .or(() -> wanding.decide(intent))
                         .or(() ->
                             plaqueScale == null ? Optional.empty() : plaqueScale.decide(intent))

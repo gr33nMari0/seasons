@@ -78,7 +78,7 @@ public final class CellMoves {
   private CrashPoints crash = CrashPoints.NONE;
 
   /** Cells a move is under way in, by key; server thread only. */
-  private final java.util.Set<String> busy = new java.util.HashSet<>();
+  private final Map<String, Bounds> busy = new java.util.concurrent.ConcurrentHashMap<>();
 
   public CellMoves(
       Platform platform,
@@ -211,8 +211,8 @@ public final class CellMoves {
     if (!ab.dimension().equals(bb.dimension())) {
       return Optional.of(refused("dimension", "cell", a.key(), "other", b.key()));
     }
-    if (busy.contains(a.key()) || busy.contains(b.key())) {
-      return Optional.of(refused("busy", "cell", busy.contains(a.key()) ? a.key() : b.key()));
+    if (busy.containsKey(a.key()) || busy.containsKey(b.key())) {
+      return Optional.of(refused("busy", "cell", busy.containsKey(a.key()) ? a.key() : b.key()));
     }
     if (hall.heldForStamp(a.gallery().id()) || hall.heldForStamp(b.gallery().id())) {
       return Optional.of(refused("busy", "cell", a.key()));
@@ -299,8 +299,14 @@ public final class CellMoves {
     meta.setProperty("at", clock.instant().toString());
     meta.setProperty("state", "started");
     int season = hall.seasonState().map(s -> s.season()).orElse(0);
-    busy.add(a.key());
-    busy.add(b.key());
+    busy.put(a.key(), ab);
+    busy.put(b.key(), bb);
+    java.util.concurrent.atomic.AtomicBoolean started =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    java.util.concurrent.atomic.AtomicBoolean closed =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    java.util.concurrent.atomic.AtomicBoolean written =
+        new java.util.concurrent.atomic.AtomicBoolean();
     Gallery copyA = onlyCell(a);
     Gallery copyB = onlyCell(b);
     return writer
@@ -316,13 +322,29 @@ public final class CellMoves {
         .thenCompose(
             saved -> journal.append(JournalKind.CELL_MOVE_STARTED, player.orElse(null), season, id))
         .thenComposeAsync(
-            started -> {
+            startedEntry -> {
+              started.set(true);
               HallService.CellRef nowA = current(a);
               HallService.CellRef nowB = current(b);
               if (!nowA.cell().bounds().equals(a.cell().bounds())
                   || !nowB.cell().bounds().equals(b.cell().bounds())) {
                 throw new IllegalStateException("a cell's bounds changed during its move");
               }
+              // Checked again as it is written (review R2): someone may have walked in, or
+              // something
+              // changed, while the snapshots were saved; writing the older snapshot over it would
+              // double what they took.
+              for (PlayerRef online : platform.players().online()) {
+                Position here = platform.players().position(online.id());
+                if (ab.contains(here) || bb.contains(here)) {
+                  throw new Changed(
+                      "occupied", ab.contains(here) ? a.key() : b.key(), online.name());
+                }
+              }
+              if (!census(ab).equals(beforeA) || !census(bb).equals(beforeB)) {
+                throw new Changed("changed-during", a.key(), b.key());
+              }
+              written.set(true);
               // Both emptied first: nothing drops as blocks are written over containers, and
               // neither cell's entities are still standing when their copies are placed.
               platform.world().emptyForMove(ab.min(), ab.max());
@@ -376,11 +398,15 @@ public final class CellMoves {
               }
               return Boolean.TRUE;
             }))
-        .thenCompose(
-            written -> journal.append(JournalKind.CELL_MOVE_DONE, player.orElse(null), season, id))
+        .thenCompose(metaSaved ->
+            journal.append(JournalKind.CELL_MOVE_DONE, player.orElse(null), season, id))
+        .thenApply(entry -> {
+          closed.set(true);
+          return entry;
+        })
         // Only once the move is journalled as done are its snapshots let go: until then a
         // crash rolls back from them.
-        .thenCompose(closed ->
+        .thenCompose(doneEntry ->
             writer.submit(() -> {
               if (undoing.isPresent()) {
                 forget(undoing.get());
@@ -391,26 +417,133 @@ public final class CellMoves {
               }
               return Boolean.TRUE;
             }))
-        .handleAsync(
-            (closed, failure) -> {
-              busy.remove(a.key());
-              busy.remove(b.key());
-              if (failure != null) {
-                throw new java.util.concurrent.CompletionException(failure);
+        .handle((entry, failure) -> Optional.ofNullable(failure))
+        .thenComposeAsync(
+            failure -> {
+              if (failure.isEmpty()) {
+                busy.remove(a.key());
+                busy.remove(b.key());
+                HallService.CellRef nowA = current(a);
+                HallService.CellRef nowB = current(b);
+                audit.record(
+                    actor,
+                    undoing.isPresent() ? "cell-move-undo" : intoEmpty ? "cell-move" : "cell-swap",
+                    a.key() + " " + b.key(),
+                    "ok",
+                    "turn " + turn * 90);
+                redraw.accept(nowA);
+                redraw.accept(nowB);
+                return CompletableFuture.completedFuture(
+                    (Result) new Result.Done(nowA, nowB, turn, false));
               }
-              HallService.CellRef nowA = current(a);
-              HallService.CellRef nowB = current(b);
-              audit.record(
-                  actor,
-                  undoing.isPresent() ? "cell-move-undo" : intoEmpty ? "cell-move" : "cell-swap",
-                  a.key() + " " + b.key(),
-                  "ok",
-                  "turn " + turn * 90);
-              redraw.accept(nowA);
-              redraw.accept(nowB);
-              return (Result) new Result.Done(nowA, nowB, turn, false);
+              Throwable cause = unwrap(failure.get());
+              if (crash.halted() || !started.get() || closed.get()) {
+                // A crash point (the next start recovers), nothing started, or already done.
+                busy.remove(a.key());
+                busy.remove(b.key());
+                return CompletableFuture.<Result>failedFuture(cause);
+              }
+              if (!(cause instanceof Changed)) {
+                LOG.error("Cell move {} failed part way; putting both cells back", id, cause);
+              }
+              // Started and not done: if anything was written, put back at once from both
+              // snapshots (review R1); if nothing was, the world is as it is, and only the journal
+              // is closed (review R2: writing the snapshots then would undo what changed).
+              CompletableFuture<?> undone =
+                  written.get()
+                      ? rollBack(id, player, season)
+                      : journal
+                          .append(JournalKind.CELL_MOVE_DONE, player.orElse(null), season, id)
+                          .thenCompose(entry ->
+                              writer.submit(() -> {
+                                forget(id);
+                                return Boolean.TRUE;
+                              }));
+              return undone.handle((outcome, again) -> {
+                busy.remove(a.key());
+                busy.remove(b.key());
+                if (again != null) {
+                  LOG.error("Cell move {} couldn't be put back; the next start will", id, again);
+                }
+                return cause instanceof Changed changed
+                    ? refused(
+                        changed.key,
+                        "cell",
+                        changed.cell,
+                        "other",
+                        changed.other,
+                        "name",
+                        changed.other)
+                    : refused("failed", "cell", a.key(), "other", b.key());
+              });
             },
             serverThread);
+  }
+
+  /** A cell changed or was walked into while its move's snapshots were saved (review R2). */
+  private static final class Changed extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+    final String key;
+    final String cell;
+    final String other;
+
+    Changed(String key, String cell, String other) {
+      super(key + " " + cell, null, false, false);
+      this.key = key;
+      this.cell = cell;
+      this.other = other;
+    }
+  }
+
+  private static Throwable unwrap(Throwable failure) {
+    Throwable t = failure;
+    while ((t instanceof java.util.concurrent.CompletionException
+            || t instanceof java.util.concurrent.ExecutionException)
+        && t.getCause() != null) {
+      t = t.getCause();
+    }
+    return t;
+  }
+
+  /**
+   * Refuses what a player does to a block or entity in a cell being moved, and their walking into
+   * one, so nothing changes between its snapshots and their writing (review R2).
+   */
+  public Optional<com.petepeterepeat.seasons.core.event.Decision> decide(
+      com.petepeterepeat.seasons.core.event.Intent intent) {
+    if (busy.isEmpty()) {
+      return Optional.empty();
+    }
+    List<Position> at =
+        switch (intent) {
+          case com.petepeterepeat.seasons.core.event.Intent.BreakBlock i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.PlaceBlock i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.UseBlock i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.OpenContainer i -> i.blocks();
+          case com.petepeterepeat.seasons.core.event.Intent.JoinContainers i -> i.blocks();
+          case com.petepeterepeat.seasons.core.event.Intent.ChangeBlock i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.Bucket i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.UseEntity i -> List.of(i.at());
+          case com.petepeterepeat.seasons.core.event.Intent.PlaceEntity i -> List.of(i.at());
+          case com.petepeterepeat.seasons.core.event.Intent.HurtEntity i -> List.of(i.at());
+          case com.petepeterepeat.seasons.core.event.Intent.TakeBook i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.EditSign i -> List.of(i.block());
+          case com.petepeterepeat.seasons.core.event.Intent.Move i ->
+              busyAt(i.from()) ? List.of() : List.of(i.to());
+          default -> List.of();
+        };
+    for (Position p : at) {
+      if (busyAt(p)) {
+        return Optional.of(
+            new com.petepeterepeat.seasons.core.event.Decision.Deny(
+                Optional.of(config.get().messages().get("hof.move.busy-here"))));
+      }
+    }
+    return Optional.empty();
+  }
+
+  private boolean busyAt(Position p) {
+    return busy.values().stream().anyMatch(b -> b.contains(p));
   }
 
   /** Writes both cells wholly from their snapshots, as they were before a move. */
@@ -710,7 +843,17 @@ public final class CellMoves {
   }
 
   private CompletableFuture<RecoveryOutcome> recover(OpenOperation operation) {
-    String id = operation.steps().getFirst().payloadHash();
+    return rollBack(
+        operation.steps().getFirst().payloadHash(), operation.player(), operation.season());
+  }
+
+  /**
+   * Puts a started move's cells back wholly from their snapshots, their data from its copies, saves
+   * the world and journals {@code CELL_MOVE_DONE}: at the next start after a crash, or at once when
+   * the move failed part way (review R1).
+   */
+  private CompletableFuture<RecoveryOutcome> rollBack(
+      String id, Optional<PlayerId> player, int season) {
     Optional<Properties> meta = meta(dir.resolve(id + ".properties"));
     if (meta.isEmpty()) {
       return CompletableFuture.completedFuture(
@@ -762,11 +905,7 @@ public final class CellMoves {
               return Boolean.TRUE;
             }))
         .thenCompose(forgotten ->
-            journal.append(
-                JournalKind.CELL_MOVE_DONE,
-                operation.player().orElse(null),
-                operation.season(),
-                id))
+            journal.append(JournalKind.CELL_MOVE_DONE, player.orElse(null), season, id))
         .thenApply(closed -> {
           LOG.warn(
               "Cell move {} of {} and {} didn't finish, and both were put back", id, keyA, keyB);

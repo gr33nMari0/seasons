@@ -209,6 +209,37 @@ class HallDisplaysTest {
     });
   }
 
+  @Test
+  void aShowcaseNobodyVisitedStillDealsItsCellsByTheRankingAtTheEnd() {
+    played("Alex", 10);
+    played("Sam", 90);
+    hof("/hof gallery showcase season-3 play-time");
+    // Everyone far from the Hall: nothing is drawn, but the standings are kept.
+    fake.player(admin).position = new Position(WORLD, 3000, 64, 0, 0, 0);
+    for (PlayerRef p : players.values()) {
+      fake.player(p).position = new Position(WORLD, 3000, 64, 0, 0, 0);
+    }
+    runFor(Duration.ofSeconds(2));
+    try {
+      Thread.sleep(200);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+
+    List<String> ended = run("/season end --now");
+    eventually(() -> {
+      Gallery after;
+      try {
+        after = gallery();
+      } catch (IOException e) {
+        throw new AssertionError(e);
+      }
+      assertThat(after.cell("c2").orElseThrow().owner(3))
+          .as("ended: %s", ended)
+          .contains(players.get("Sam").id());
+    });
+  }
+
   // Helpers
 
   private void played(String name, long minutes) {

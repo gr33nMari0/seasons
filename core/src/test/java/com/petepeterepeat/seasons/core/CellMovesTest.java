@@ -17,6 +17,7 @@ import com.petepeterepeat.seasons.core.port.NeutralItem;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import com.petepeterepeat.seasons.core.port.PlayerRef;
 import com.petepeterepeat.seasons.core.port.Position;
+import com.petepeterepeat.seasons.core.scenario.CrashPoint;
 import com.petepeterepeat.seasons.core.season.SeasonState;
 import com.petepeterepeat.seasons.core.season.SeasonStore;
 import com.petepeterepeat.seasons.core.season.Stage;
@@ -124,6 +125,14 @@ class CellMovesTest {
     start();
   }
 
+  private com.petepeterepeat.seasons.core.scenario.@org.jspecify.annotations.Nullable ScenarioHooks
+      hooks;
+
+  /** While true, the writer's work waits in {@link #heldWrites}, as a slow disk would. */
+  private boolean holdWrites;
+
+  private final List<Runnable> heldWrites = new java.util.ArrayList<>();
+
   private void start() {
     fake.imports = imports;
     seasons =
@@ -134,8 +143,14 @@ class CellMovesTest {
             webhooks,
             MapPublisher.NONE,
             Map.of(),
-            new SerialWriter(Runnable::run),
-            Optional.empty());
+            new SerialWriter(task -> {
+              if (holdWrites) {
+                heldWrites.add(task);
+              } else {
+                task.run();
+              }
+            }),
+            Optional.ofNullable(hooks));
     seasons.start();
   }
 
@@ -199,12 +214,43 @@ class CellMovesTest {
   }
 
   @Test
-  void aMoveACrashCutShortIsRolledBackFromBothSnapshots() throws IOException {
+  void aMoveThatFailsPartWayIsPutBackAtOnce() throws IOException {
     decorate();
-    // The first cell is written, then the server dies writing the second.
+    // The first cell is written, then writing the second fails.
     fake.placesBeforeCrash = 1;
-    hof("/hof cell contents swap c1 c2");
-    assertThat(lastJournalLine()).contains("CELL_MOVE_STARTED");
+
+    assertThat(hof("/hof cell contents swap c1 c2").getFirst())
+        .contains("failed and nothing changed");
+
+    // Put back at once, not left for the next start: every item once, in its own cell.
+    assertThat(lastJournalLine()).contains("CELL_MOVE_DONE");
+    assertThat(fake.containers.get(List.of(5, 64, 5)))
+        .containsExactly(Optional.of(DIAMONDS), Optional.of(BREAD));
+    assertThat(fake.keptEntities).containsOnlyKeys(List.of(13, 65, 7));
+    assertThat(fake.blockAt(Position.of(WORLD, 12, 66, 6)).type()).isEqualTo("minecraft:stone");
+    assertThat(owner("c1")).contains("Alex");
+    assertThat(hof("/hof cell contents swap c1 c2").getFirst()).contains("Swapped the contents");
+  }
+
+  @Test
+  void aMoveACrashCutShortIsRolledBackFromBothSnapshots() throws IOException {
+    seasons.stop();
+    hooks =
+        TestHooks.of(() -> {
+          throw new IllegalStateException("halted");
+        });
+    // A fresh platform, so only the new Seasons' commands are registered.
+    fake = new FakePlatform();
+    players.clear();
+    start();
+    decorate();
+    hooks.arm(CrashPoint.CELL_MOVE_WRITTEN, players.get("Alex").id());
+    List<String> said = asPlayer("Alex", "/hof cell contents swap c1 c2");
+    assertThat(lastJournalLine())
+        .as(
+            "said %s, journal %s",
+            said, Files.readAllLines(dir.resolve("world/seasons/data/journal.log")))
+        .contains("CELL_MOVE_STARTED");
     seasons.stop();
 
     FakePlatform before = fake;
@@ -212,16 +258,48 @@ class CellMovesTest {
     fake.blocks.putAll(before.blocks);
     fake.containers.putAll(before.containers);
     fake.keptEntities.putAll(before.keptEntities);
+    hooks = null;
     start();
     settle();
 
     // Exactly as before the move: every item once, in its own cell.
     assertThat(fake.containers.get(List.of(5, 64, 5)))
         .containsExactly(Optional.of(DIAMONDS), Optional.of(BREAD));
-    assertThat(fake.containers).hasSize(1);
+    assertThat(
+            fake.containers.values().stream().filter(c -> c.stream().anyMatch(Optional::isPresent)))
+        .hasSize(1);
     assertThat(fake.keptEntities).containsOnlyKeys(List.of(13, 65, 7));
     assertThat(fake.blockAt(Position.of(WORLD, 12, 66, 6)).type()).isEqualTo("minecraft:stone");
     assertThat(cell("c1").owner(3)).isPresent();
+    assertThat(lastJournalLine()).contains("CELL_MOVE_DONE");
+  }
+
+  @Test
+  void aCellBeingMovedCantBeUsedAndAChangeMeanwhileStopsTheMove() throws IOException {
+    decorate();
+    // The move's snapshots are being saved: its writes wait.
+    holdWrites = true;
+    TestSource source = hofAsync("/hof cell contents swap c1 c2");
+
+    // Meanwhile nothing in either cell can be used.
+    var decision =
+        fake.handler.decide(
+            new com.petepeterepeat.seasons.core.event.Intent.UseBlock(
+                players.get("Sam").id(), Position.of(WORLD, 5, 64, 5), true));
+    assertThat(decision).isInstanceOf(com.petepeterepeat.seasons.core.event.Decision.Deny.class);
+
+    // Something changes all the same (a hopper, another plugin): the move stops and writes nothing.
+    fake.containers.put(List.of(5, 64, 5), List.of(Optional.of(DIAMONDS)));
+    holdWrites = false;
+    while (!heldWrites.isEmpty()) {
+      heldWrites.removeFirst().run();
+    }
+    settle();
+
+    assertThat(source.text().getFirst()).contains("changed while the move was being saved");
+    assertThat(fake.containers.get(List.of(5, 64, 5))).containsExactly(Optional.of(DIAMONDS));
+    assertThat(fake.keptEntities).containsOnlyKeys(List.of(13, 65, 7));
+    assertThat(owner("c1")).contains("Alex");
     assertThat(lastJournalLine()).contains("CELL_MOVE_DONE");
   }
 
@@ -399,6 +477,19 @@ class CellMovesTest {
 
   private List<String> hof(String command) {
     return answered(1, command);
+  }
+
+  private List<String> asPlayer(String name, String command) {
+    TestSource source = new TestSource(Optional.of(players.get(name).id()));
+    TestCommands.run(fake.commands.get(1), source, command);
+    settle();
+    return source.text();
+  }
+
+  private TestSource hofAsync(String command) {
+    TestSource source = TestSource.console();
+    TestCommands.run(fake.commands.get(1), source, command);
+    return source;
   }
 
   private List<String> answered(int root, String command) {
