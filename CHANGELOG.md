@@ -18,7 +18,7 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 - Hall displays: `/hof display add` puts a podium of the top three as figures, a leaderboard, a counter, a race, a firsts board or a season clock in the hub, a gallery, a museum or a display area (`/hof area add`, which counts as Hall). They measure play time, deaths, distance, mob kills, any General-tab statistic, diamonds and debris, typed statistics such as `mined:diamond_ore` or `killed:zombie`, firsts, awards and advancements, for this season, all seasons or a finished one, and leave players hidden from the leaderboards off.
 - Showcase galleries: `/hof gallery showcase <gallery> <measure>` makes a gallery's cells show the season's leaders as live figures, nearest the hub first; at the season's end each cell is dealt to the player it shows.
 - `cells.rankBy` takes every measure the displays do.
-- A gallery with `order: rank` is kept in rank order by itself, once a day at `cells.orderAt`, and when the decorating window opens and closes; never while it is open unless `cells.orderWhileDecorating` is on. `cells.moveEntities: false` refuses cells holding decoration entities.
+- A gallery with `order: rank` is kept in rank order by itself, once a day at `cells.orderAt`, and when the decorating window opens and closes; never while it is open unless `cells.orderWhileOpen` is on. `cells.moveEntities: false` refuses cells holding decoration entities.
 
 ## [1.10.1] - 2026-12-08
 

@@ -350,7 +350,7 @@ A cell's contents can be lifted and set down in another cell, so a Hall can be r
 
 - **Commands** (`seasons.admin.hof`, each with `--dry-run`): `/hof cell contents swap <a> <b>` swaps two cells' contents and owners; `/hof cell contents move <cell> <to>` moves one into an empty cell (no owner and nothing but air inside); `/hof gallery shift <gallery> <from> <to>` moves the run of cells from `from` to `to` along by one in the gallery's cell order, `to` being empty; `/hof gallery order <gallery> by rank|name|first-join` reorders a gallery's owned cells, `rank` by `cells.rankBy` with the best nearest the hub, as `ranked` deals. An ordering is a list of swaps, each its own transaction. `/hof cell contents undo [cell] [--force]` and `/hof undo` put back the last move if neither cell changed since.
 - **Which cells.** The same size and dimension; a turn of 90°, 180° or 270° is made when the doorways face differently (the gate's side, else the doorway the default layout finds), and blocks, entities and anchors turn with it. Refused, with what and where: different sizes, a player inside, a cell being decorated by its owner, a block entity or entity of another plugin's. Any kind of cell moves: legacy, imported, archived, live, empty.
-- **Ordering by itself.** A gallery file's `order: rank` keeps the gallery in rank order: during a season, at most once a day at `cells.orderAt` (05:00, server time), and never while the decorating window is open unless `cells.orderWhileDecorating: true` (then a cell its owner is in is skipped); also once when the window opens and once when it closes, before the cells lock. A cell someone is in is skipped until next time.
+- **Ordering by itself.** A gallery file's `order: rank` keeps the gallery in rank order: during a season, at most once a day at `cells.orderAt` (05:00, server time), and never while the decorating window is open unless `cells.orderWhileOpen: true` (then a cell its owner is in is skipped); also once when the window opens and once when it closes, before the cells lock. A cell someone is in is skipped until next time.
 - **Nothing lost or doubled.** Each swap or move is journalled: both cells are snapshotted (blocks, block entities, entities, anchors and owners) and saved under `data/cells/`, then `CELL_MOVE_STARTED`; the cells are written from the snapshots, the destination checked against its snapshot, the anchors and owners saved, the world saved to disk, then `CELL_MOVE_DONE`. A move a crash cut short is rolled back at the next start: both cells are written wholly from their snapshots, so it never matters which chunks the game had saved. Every move is audited.
 
 ### Displays in the Hall (M14)
@@ -1130,7 +1130,7 @@ cells:
   dealAt: window                 # window or first-join: when cells are dealt (M14)
   moveEntities: true             # decoration entities move with a cell's contents; false refuses a cell holding one (M14)
   orderAt: "05:00"               # when galleries with order: rank are put in order, once a day (M14)
-  orderWhileDecorating: false    # true orders them while the window is open too, skipping cells their owners are in (M14)
+  orderWhileOpen: false    # true orders them while the window is open too, skipping cells their owners are in (M14)
   defaultLayout: auto            # auto, a template name or none: what a cell is brought up to before it is dealt (1.8.2)
 decorating:
   opens: before-end              # before-end, homecoming or manual (TheRanch: homecoming)
@@ -2193,7 +2193,7 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | Ballots and pins are the dashboard's first writes, a player's own choices; a passed vote offers its command and never runs it (M13) | Peter |
 | The live Hall (M14, 2026-12-08): live figures are the default in-progress figure; by default everyone sees a live figure's gear and online status and players who played the season see its inventory, each player turning theirs down; live views and displays honour `/web privacy` and leave alts out | Peter |
 | Cells are still dealt when the window opens by default; dealing at first join is a setting (`cells.dealAt`) (M14) | Peter |
-| Cells' contents move whole, decoration entities included (`cells.moveEntities`), in journalled transactions that roll back from snapshots; automatic ordering never runs while decorating is open unless `cells.orderWhileDecorating` is on (M14) | Peter |
+| Cells' contents move whole, decoration entities included (`cells.moveEntities`), in journalled transactions that roll back from snapshots; automatic ordering never runs while decorating is open unless `cells.orderWhileOpen` is on (M14) | Peter |
 
 ## Sources
 

@@ -309,7 +309,7 @@ The owner approved the plan and asked for sensible defaults, with a setting wher
 | --- | --- | --- |
 | Who sees what on a live cell | Gear and online status: everyone; inventory: players who played the season | `hof.live.figure`, `hof.live.inventory`, `hof.live.online`; each player's `/hof privacy` |
 | When cells are dealt | When the window opens, as before | `cells.dealAt: first-join`, in `config.yml` or a gallery file |
-| Automatic ordering and decorating | Never while the window is open | `cells.orderWhileDecorating: true` (cells their owners are in are still skipped) |
+| Automatic ordering and decorating | Never while the window is open | `cells.orderWhileOpen: true` (cells their owners are in are still skipped) |
 | Decoration entities | Move with the cell, inside the transaction | `cells.moveEntities: false` refuses a cell holding one |
 
 ## Slices and pull requests

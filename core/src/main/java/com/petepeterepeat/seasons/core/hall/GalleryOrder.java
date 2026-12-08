@@ -32,7 +32,7 @@ import org.slf4j.Logger;
  * contents, each its own {@link CellMoves} transaction run one after another, so a crash in the
  * middle leaves the swaps before it done and the one under way rolled back. Ordering by itself runs
  * once a day at {@code cells.orderAt}, never while the decorating window is open unless {@code
- * cells.orderWhileDecorating} says so, and once when the window opens and once when it closes.
+ * cells.orderWhileOpen} says so, and once when the window opens and once when it closes.
  */
 public final class GalleryOrder {
   private static final Logger LOG = SeasonsLog.get();
@@ -307,7 +307,7 @@ public final class GalleryOrder {
       return;
     }
     orderedOn = Optional.of(now.toLocalDate());
-    if (state.get().decorating().open() && !config.get().config().cells().orderWhileDecorating()) {
+    if (state.get().decorating().open() && !config.get().config().cells().orderWhileOpen()) {
       return;
     }
     orderAll(state.get(), "daily", false);

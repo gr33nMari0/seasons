@@ -425,8 +425,8 @@ class CellMovesTest {
     settle();
     assertThat(owner("c3")).contains("Amy");
 
-    // With cells.orderWhileDecorating, they're ordered the next day all the same.
-    run("/season config set cells.orderWhileDecorating true");
+    // With cells.orderWhileOpen, they're ordered the next day all the same.
+    run("/season config set cells.orderWhileOpen true");
     fake.clock.advance(java.time.Duration.ofDays(1));
     fake.tick();
     settleUntil(() -> "Amy".equals(owner("c1").orElse("")));

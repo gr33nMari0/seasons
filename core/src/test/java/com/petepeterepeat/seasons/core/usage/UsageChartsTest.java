@@ -71,7 +71,7 @@ class UsageChartsTest {
             cells.dealAt(),
             cells.moveEntities(),
             cells.orderAt(),
-            cells.orderWhileDecorating());
+            cells.orderWhileOpen());
     return new SeasonsConfig(
         config.schedule(),
         config.launch(),

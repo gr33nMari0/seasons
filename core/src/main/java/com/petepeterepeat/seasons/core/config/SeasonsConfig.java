@@ -183,7 +183,7 @@ public record SeasonsConfig(
           String orderAt,
       @Comment(
               "false: galleries are never ordered by themselves while the decorating window is open, so nobody's work moves under them (only when it opens and when it closes). true: they are, skipping any cell its owner is in.")
-          boolean orderWhileDecorating) {
+          boolean orderWhileOpen) {
     public Cells {
       containers = List.copyOf(containers);
       requiredAnchors = List.copyOf(requiredAnchors);

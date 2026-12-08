@@ -63,7 +63,7 @@ Seasons then puts that gallery in rank order once a day at `cells.orderAt` (05:0
 ```yaml
 cells:
   orderAt: "05:00"
-  orderWhileDecorating: false   # true orders while the window is open too, skipping cells owners are in
+  orderWhileOpen: false   # true orders while the window is open too, skipping cells owners are in
 ```
 
 A cell someone is standing in is skipped until next time, and admins hear what was done.

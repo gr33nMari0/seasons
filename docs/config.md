@@ -71,7 +71,7 @@ Hall of Fame cells: who gets one, and how visitors get in.
 | `cells.dealAt` | `window` | When cells are dealt: window (when the decorating window opens, by the assignment) or first-join (each player gets a cell when they first play the season, so a live gallery fills as the season goes; with ranked, cells go out as players arrive and the gallery is ordered by rank when the window opens). A gallery file may set its own. One of `window`, `first-join`. |
 | `cells.moveEntities` | `true` | true: moving a cell's contents (/hof cell contents, /hof gallery shift and order) takes the decoration entities inside with it: item frames and their items, armour stands and their gear, paintings, cushions, items lying there. false: a cell holding any is refused. |
 | `cells.orderAt` | `05:00` | When a gallery with order: rank is put in rank order by itself, once a day, as HH:MM in the server's time zone. |
-| `cells.orderWhileDecorating` | `false` | false: galleries are never ordered by themselves while the decorating window is open, so nobody's work moves under them (only when it opens and when it closes). true: they are, skipping any cell its owner is in. |
+| `cells.orderWhileOpen` | `false` | false: galleries are never ordered by themselves while the decorating window is open, so nobody's work moves under them (only when it opens and when it closes). true: they are, skipping any cell its owner is in. |
 
 ### `decorating`
 
