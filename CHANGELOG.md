@@ -4,6 +4,8 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-08
+
 ### Changed
 
 - The world is saved to disk, and the save waited for, before an import, a stamp or a cell move is journalled as done.

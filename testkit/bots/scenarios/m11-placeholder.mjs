@@ -25,8 +25,11 @@ export default {
     await ctx.eventually(async () => assert(await ctx.holds(admin, `entity ${at('minecraft:mannequin', cell.figure)}`), 'a placeholder stands in the cell'))
     await ctx.command(admin, '/hof why season-2:c2', /^✗ No archive yet: Away hasn't logged in since Season 2 ended\. A placeholder stands in/)
     await ctx.command(admin, '/hof player Away', /^Season 2: season-2:c2 · not archived · placeholder drawn$/)
-    const bare = await ctx.command(admin, `/data get entity ${at('minecraft:mannequin', cell.figure)} equipment`, /(has the following entity data|Found no elements)/)
-    assert(!/iron|diamond/.test(bare), `the placeholder wears nothing: ${bare}`)
+    // Since M14 the cell showed Away live, in what they left in; the end draws the bare placeholder.
+    await ctx.eventually(async () => {
+      const bare = await ctx.command(admin, `/data get entity ${at('minecraft:mannequin', cell.figure)} equipment`, /(has the following entity data|Found no elements)/)
+      assert(!/iron|diamond/.test(bare), `the placeholder wears nothing: ${bare}`)
+    })
 
     // Its card, by hand.
     await ctx.command(admin, '/hof cell card season-2:c2 edit Built the farm|Gone fishing', /^Wrote season-2:c2's card\.$/)

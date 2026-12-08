@@ -792,6 +792,8 @@ public final class Seasons implements SeasonsApi {
           living.archived(player);
         }));
     seasons.onIntermission(awarding::intermission);
+    // M14: an absent owner's live figure becomes the bare placeholder as the season ends.
+    seasons.onIntermission(living::ended);
     // The season picker, votes, versions, pruning and scheduled announcements (M13).
     com.petepeterepeat.seasons.core.picker.PickerService picking =
         new com.petepeterepeat.seasons.core.picker.PickerService(

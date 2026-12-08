@@ -360,6 +360,23 @@ public final class LiveHall {
     return false;
   }
 
+  /**
+   * The season has ended: every owned cell of its galleries not yet archived into is drawn again,
+   * so an absent owner's live figure, in the gear they left in, becomes the bare placeholder.
+   */
+  public void ended(int season) {
+    drawn.clear();
+    for (Gallery gallery : hall.seasonGalleries(season)) {
+      for (Cell cell : gallery.cells()) {
+        Optional<PlayerId> owner = cell.owner(season);
+        if (owner.isPresent()
+            && players.find(owner.get()).map(r -> r.archivedThrough() < season).orElse(true)) {
+          var _ = renderer.render(owner.get(), season);
+        }
+      }
+    }
+  }
+
   /** Forgets what a cell drew, so the next tick draws it again. */
   public void forget(HallService.CellRef ref) {
     drawn.remove(ref.key());
