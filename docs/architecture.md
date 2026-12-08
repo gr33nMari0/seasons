@@ -33,7 +33,7 @@ Everything the core needs from outside comes through one of these. Each is an in
 | `Players` | Online players, profiles and skins, game mode, health, XP, effects, messages, titles | `PaperPlayers` | Text arrives as MiniMessage strings from `messages.yml` |
 | `Inventories` | Read, clear and restore what a player carries; read containers; as neutral item records | `PaperInventories`, `PaperItemCodec` | Items are vanilla item NBT with a `DataVersion` (rule 1, below) |
 | `Advancements` | Advancements and progress; revoke and restore | `PaperAdvancements` | Recipe unlocks are never visible |
-| `World` | Blocks, chunks, dimensions, spawn; since M13 seeds, biomes, strongholds, generation | `PaperWorld` | Several M13 methods have silent defaults: see D3 |
+| `World` | Blocks, chunks, dimensions, spawn; since M13 seeds, biomes, strongholds, generation; since M14 a box taken and placed whole, entities included and turned (`captureWhole`, `placeWhole`, `emptyForMove`, `decorationIn`) | `PaperWorld` | Several M13 methods have silent defaults: see D3. The M14 methods throw unless `CELL_MOVES` is declared |
 | `Entities` | Entities by id: where, moving them, owners | `PaperEntities` | |
 | `Displays` | Figures, text and item displays, books, each tagged | `PaperDisplays`, `PaperOutlines` | Without `MANNEQUINS`, figures fall back to armour stands |
 | `Menus` | View-only and withdraw-only menus, every click refused | `PaperMenus` | Every shown item is a tagged throwaway copy (A8) |
@@ -42,7 +42,7 @@ Everything the core needs from outside comes through one of these. Each is an in
 | `Events` | Platform events in, the core's decisions out | `PaperEvents`, `PaperHallGuard`, `PaperZoneGuard`, `PaperDragonEvents` | Rule 3: no rule lives here |
 | `Scheduler` | Run for a player, an entity, a place, globally, later, off-thread | `PaperScheduler` | Rule 2: the core never assumes a thread |
 | `DragonFight` | Previously-killed flag, exit portal | `PaperDragonFight` | |
-| `Statistics` | A player's statistics, online or from disk | `PaperStatistics` | |
+| `Statistics` | A player's statistics, online or from disk; since M14 typed statistics (`typed`, `storedTyped`) | `PaperStatistics` | The typed ones throw unless `TYPED_STATISTICS` is declared |
 | `Storage` | Where config and world data live | `PaperStorage` | |
 | `Imports` | `/hof import`: a hand-built cell's contents, out and back | `PaperImports` | |
 | `Templates` | Cell templates as vanilla structure files | `PaperTemplates` | |
@@ -141,6 +141,7 @@ The behaviours an adapter must keep, by the spec's groups of acceptance scenario
 | Setting up the Hall | A60 to A76 | `WandTest`, `DefaultTemplatesTest`, `ZoneToolsTest` | `World`, `Displays`, `Templates` |
 | Recaps and history (M12) | A132 to A134 | `RecapsTest` | `Statistics`, `Storage` |
 | Season picker, votes, pruning (M13) | A115 to A123 | `PickerTest`, `TallyTest`, `PruneTest`, `PushTest` | `World` (M13 methods, D3), `MapPublisher` |
+| Live Hall, cell moves, displays (M14) | A135 to A142, A43 widened | `CellMovesTest`, `LiveHallTest`, `HallDisplaysTest` | `World` (whole boxes), `Statistics` (typed), `Displays`, `Menus` |
 | Performance | A43 | | `Scheduler` |
 
 ## Keeping this page honest

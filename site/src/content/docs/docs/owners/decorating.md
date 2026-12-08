@@ -126,11 +126,11 @@ Name one cell (`season-3:c4`) or a gallery for all its free cells. The cells and
 
 ## The figure while the season is played
 
-From the moment a cell is dealt, everyone sees its owner's figure in their skin, with a plaque saying the season is in progress and that the cell is finished when the season ends and their things are archived. It moves with the figure's anchor as the owner arranges it with `/hof kit`. At the end the archive takes its place in the same cell.
+From the moment a cell is dealt, it shows its owner while the season is played: by default as they are now, in their current gear, with a plaque saying whether they're online and a view of what they carry (see [The live Hall](/docs/owners/live-hall/)). The figure moves with its anchor as the owner arranges it with `/hof kit`. At the end the archive takes its place in the same cell.
 
 ```yaml
 cells:
-  inProgressFigure: skin   # or none, to show nothing until owners are archived
+  inProgressFigure: live   # skin for their skin only, with an "in progress" plaque; none to show nothing until they are archived
 ```
 
 ## Checking and fixing a deal

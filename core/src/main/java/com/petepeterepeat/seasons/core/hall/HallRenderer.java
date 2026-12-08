@@ -105,6 +105,14 @@ public final class HallRenderer implements DisplayRenderer {
   }
 
   /**
+   * Queues other displays' drawing (M14's Hall displays) on the same budgeted queue as cells, so
+   * together they never take more than a tick's share. Each step one display.
+   */
+  CompletableFuture<Void> submit(java.util.function.Supplier<List<Runnable>> steps) {
+    return drawing.submitSteps(steps);
+  }
+
+  /**
    * Draws a showcase cell (M14) as if a player owned it: their live figure and plaque. The cell is
    * never saved with them as its owner.
    */

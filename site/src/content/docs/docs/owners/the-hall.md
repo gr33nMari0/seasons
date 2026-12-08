@@ -160,6 +160,8 @@ If your server already has a hand-built Hall of Fame, you can keep it exactly as
 
 ## Finding your way and fixing mistakes
 
+While a season is played, cells can show their owners as they are now, and the hub can hold podiums, leaderboards and counters: see [The live Hall](/docs/owners/live-hall/).
+
 To move what is **inside** cells (swap two decorated cells, shift a row, put a gallery in rank order), see [Rearranging the Hall](/docs/guides/rearranging-the-hall/).
 
 | Command | Does |

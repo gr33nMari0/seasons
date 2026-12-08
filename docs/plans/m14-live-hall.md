@@ -1,6 +1,6 @@
 # M14: the live Hall (plan)
 
-Status: **approved** by the owner, 2026-12-08 (proposed 2026-12-05; revised for implementation 2026-12-08 against the code at `98003e4`, 1.10.1). Release 1.11.0. Pillars: 2 (a companion players return to), 3 (trust). The spec amendments below are in `docs/spec.md`.
+Status: **built** for 1.11.0, 2026-12-08; approved by the owner, 2026-12-08 (proposed 2026-12-05; revised for implementation 2026-12-08 against the code at `98003e4`, 1.10.1). Release 1.11.0. Pillars: 2 (a companion players return to), 3 (trust). The spec amendments below are in `docs/spec.md`.
 
 The Hall is where players go, but during a season it shows only seasons past: the newest gallery waits empty for the rollover, and the leaderboards are only on the web. On a two-week season, that's the stretch when players need a reason to come back. This milestone makes the Hall live, in three parts that share one renderer for live figures:
 
@@ -260,6 +260,19 @@ All public API; to be listed in `docs/paper-api.md` as each is used.
 - **Journal kinds:** `CELL_MOVE_STARTED`, `CELL_MOVE_DONE`.
 - **Acceptance scenarios:** A135 to A142; A43 widened.
 - **Decision log** (for the owner's approval): the live view's defaults; dealing at first join is opt-in; automatic reordering never while the window is open; moves carry decoration entities; live views and displays honour `/web privacy` and leave alts out.
+
+## What was built differently
+
+Built in one pull request, as the owner asked, with every acceptance scenario (A135 to A142, A43 widened) passing on Paper. Where the build differs from the plan below:
+
+- **The dashboard part is not in 1.11.0.** Live status on the Hall page, display areas on the Hall map, links from leaderboards to the Hall, and live privacy on My season need new API views, routes, dashboard code and the site's accessibility checks. They move to the next release; every M14 feature works and is documented in game without them. Players turn their live privacy down with `/hof privacy`.
+- **A viewer's own line on a leaderboard** isn't marked or added for them: each display is one set of entities everyone sees.
+- **An ordering moves contents even for cells nobody has built in since they were dealt**, rather than moving only their owners; a swap of two untouched cells is cheap and as safe.
+- **Code layout:** the new classes sit beside the old ones rather than in new packages (`hall.CellMoves`, `GalleryOrder`, `CellMoveCommands`, `LiveHall`, `HallDisplays`; `snapshot.Measure`, `Measures`), since they lean on package-private parts of the Hall; `HallService` and `HallCommands` grew only by hooks.
+- **Display areas** are kept in `hall.yml` as `displayAreas` (reading 477); the figure's privacy takes only `everyone` or `nobody` in effect (reading 476).
+- **`/hof display add` takes `--at x y z`** for the console and command blocks.
+- **Moving cells empties both cells before writing either** (`World#emptyForMove`), and a moved cell's creatures are let past the Hall's spawn guard: on Paper, writing air over a filled chest dropped its items, and the Hall guard cancelled a moved armour stand. The move's own check caught both in testing and put the cells back.
+- **Hall displays draw on the renderer's budgeted queue,** one entity a step, after the widened A43 found ten displays drawn at once took 6.5 ms in a tick.
 
 ## Decisions (owner, 2026-12-08)
 

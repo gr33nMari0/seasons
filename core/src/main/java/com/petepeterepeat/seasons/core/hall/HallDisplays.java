@@ -422,8 +422,15 @@ public final class HallDisplays {
         s.season() + "|" + day + "|" + coming);
   }
 
-  /** Clears a display's entities and spawns its parts. Server thread. */
+  /**
+   * Clears a display's entities and spawns its parts, one a step on the renderer's budgeted queue,
+   * so a podium's figures never take a tick together (A43). Server thread.
+   */
   private void draw(Display display, List<Part> parts) {
+    var _ = renderer.submit(() -> steps(display, parts));
+  }
+
+  private List<Runnable> steps(Display display, List<Part> parts) {
     Position at = display.at();
     String tag = TAG + display.id();
     platform
@@ -437,6 +444,7 @@ public final class HallDisplays {
     // To the display's right, as seen by someone it faces.
     double rx = -Math.cos(yaw);
     double rz = -Math.sin(yaw);
+    List<Runnable> steps = new ArrayList<>();
     for (Part part : parts) {
       switch (part) {
         case Part.Text text -> {
@@ -448,7 +456,9 @@ public final class HallDisplays {
                   at.blockZ() + 0.5 + rz * text.right(),
                   at.yaw(),
                   0);
-          var _ = platform.displays().spawnText(where, text.text(), tag);
+          steps.add(() -> {
+            var _ = platform.displays().spawnText(where, text.text(), tag);
+          });
         }
         case Part.Standing figure -> {
           Position where =
@@ -463,22 +473,23 @@ public final class HallDisplays {
           if (stand && !gear.isEmpty()) {
             gear.set(0, Optional.empty());
           }
-          var _ =
-              platform
-                  .displays()
-                  .spawnFigure(
-                      new Figure(
-                          where,
-                          Message.of(figure.name()),
-                          Optional.empty(),
-                          gear,
-                          tag,
-                          stand ? Figure.Kind.ARMOUR_STAND : Figure.Kind.MANNEQUIN,
-                          Optional.empty(),
-                          Optional.of(figure.player())));
+          Figure drawnAs =
+              new Figure(
+                  where,
+                  Message.of(figure.name()),
+                  Optional.empty(),
+                  gear,
+                  tag,
+                  stand ? Figure.Kind.ARMOUR_STAND : Figure.Kind.MANNEQUIN,
+                  Optional.empty(),
+                  Optional.of(figure.player()));
+          steps.add(() -> {
+            var _ = platform.displays().spawnFigure(drawnAs);
+          });
         }
       }
     }
+    return steps;
   }
 
   private void clear(Display display) {
