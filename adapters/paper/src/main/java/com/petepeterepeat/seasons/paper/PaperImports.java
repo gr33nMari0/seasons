@@ -391,7 +391,8 @@ final class PaperImports implements Imports {
 
   @Override
   public void saveWorld(String dimension) {
-    PaperPositions.world(dimension).ifPresent(World::save);
+    // Waits for the chunk writes, so a journal line written next never runs ahead of the world.
+    PaperPositions.world(dimension).ifPresent(world -> world.save(true));
   }
 
   private static Byte flag(boolean value) {

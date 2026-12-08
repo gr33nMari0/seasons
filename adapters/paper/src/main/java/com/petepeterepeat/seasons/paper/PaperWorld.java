@@ -178,6 +178,121 @@ final class PaperWorld implements World {
   }
 
   @Override
+  public byte[] captureWhole(Position min, Position max) {
+    org.bukkit.structure.StructureManager structures = org.bukkit.Bukkit.getStructureManager();
+    org.bukkit.structure.Structure structure = structures.createStructure();
+    // With entities: the game leaves players out; Seasons' own are left out when placed.
+    structure.fill(
+        PaperPositions.toLocation(
+            Position.of(min.dimension(), min.blockX(), min.blockY(), min.blockZ())),
+        new org.bukkit.util.BlockVector(
+            max.blockX() - min.blockX() + 1,
+            max.blockY() - min.blockY() + 1,
+            max.blockZ() - min.blockZ() + 1),
+        true);
+    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+    try {
+      structures.saveStructure(out, structure);
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    return out.toByteArray();
+  }
+
+  @Override
+  public void placeWhole(byte[] snapshot, Position min, Position max, int quarterTurns) {
+    org.bukkit.structure.Structure structure;
+    try {
+      structure =
+          org.bukkit.Bukkit.getStructureManager()
+              .loadStructure(new java.io.ByteArrayInputStream(snapshot));
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    for (org.bukkit.entity.Entity entity : decoration(min, max)) {
+      entity.remove();
+    }
+    org.bukkit.util.BlockVector size = structure.getSize();
+    int sx = size.getBlockX();
+    int sz = size.getBlockZ();
+    int turn = Math.floorMod(quarterTurns, 4);
+    // The game turns a structure about its first corner; this corner lands it on the box.
+    int ox =
+        switch (turn) {
+          case 1 -> sz - 1;
+          case 2 -> sx - 1;
+          default -> 0;
+        };
+    int oz =
+        switch (turn) {
+          case 2 -> sz - 1;
+          case 3 -> sx - 1;
+          default -> 0;
+        };
+    org.bukkit.block.structure.StructureRotation rotation =
+        switch (turn) {
+          case 1 -> org.bukkit.block.structure.StructureRotation.CLOCKWISE_90;
+          case 2 -> org.bukkit.block.structure.StructureRotation.CLOCKWISE_180;
+          case 3 -> org.bukkit.block.structure.StructureRotation.COUNTERCLOCKWISE_90;
+          default -> org.bukkit.block.structure.StructureRotation.NONE;
+        };
+    structure.place(
+        PaperPositions.toLocation(
+            Position.of(min.dimension(), min.blockX() + ox, min.blockY(), min.blockZ() + oz)),
+        true,
+        rotation,
+        org.bukkit.block.structure.Mirror.NONE,
+        0,
+        1.0f,
+        new java.util.Random(),
+        java.util.List.of(),
+        java.util.List.of((region, x, y, z, entity, allowed) -> !seasons(entity)));
+  }
+
+  @Override
+  public List<String> decorationIn(Position min, Position max) {
+    List<String> found = new java.util.ArrayList<>();
+    for (org.bukkit.entity.Entity entity : decoration(min, max)) {
+      Location at = entity.getLocation();
+      found.add(
+          entity.getType().getKey()
+              + " at "
+              + at.getBlockX()
+              + " "
+              + at.getBlockY()
+              + " "
+              + at.getBlockZ());
+    }
+    java.util.Collections.sort(found);
+    return found;
+  }
+
+  /**
+   * The entities in a box a move takes with it: all but players and Seasons' own, those whose
+   * bounding box reaches into it, as the game's structures take them.
+   */
+  private static List<org.bukkit.entity.Entity> decoration(Position min, Position max) {
+    Location corner =
+        PaperPositions.toLocation(
+            Position.of(min.dimension(), min.blockX(), min.blockY(), min.blockZ()));
+    org.bukkit.util.BoundingBox box =
+        new org.bukkit.util.BoundingBox(
+            min.blockX(),
+            min.blockY(),
+            min.blockZ(),
+            max.blockX() + 1,
+            max.blockY() + 1,
+            max.blockZ() + 1);
+    List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
+    for (org.bukkit.entity.Entity entity : corner.getWorld().getNearbyEntities(box)) {
+      if (!(entity instanceof org.bukkit.entity.Player) && !seasons(entity)) {
+        out.add(entity);
+      }
+    }
+    return out;
+  }
+
+  @Override
   public void playNote(Position block) {
     Location at = PaperPositions.toLocation(block);
     if (at.getBlock().getBlockData() instanceof NoteBlock note) {

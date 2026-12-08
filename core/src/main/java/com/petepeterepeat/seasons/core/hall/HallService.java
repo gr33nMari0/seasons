@@ -819,7 +819,7 @@ public final class HallService {
   public boolean inProgressShown(CellRef ref) {
     int season = ref.gallery().season();
     return ref.gallery().kind() == Gallery.Kind.SEASON
-        && config.get().config().cells().inProgressFigure() == SeasonsConfig.InProgressFigure.SKIN
+        && config.get().config().cells().inProgressFigure() != SeasonsConfig.InProgressFigure.NONE
         && !ref.cell().placeholder()
         && state.get().map(s -> s.season() == season && playing(s)).orElse(false)
         && ref.cell()
@@ -1404,6 +1404,33 @@ public final class HallService {
     return Optional.ofNullable(best);
   }
 
+  /**
+   * Cells nearest the Hall first (M14), by the distance {@link #nearestHub} uses; ties keep the
+   * order given.
+   */
+  public List<CellRef> nearestFirst(List<CellRef> cells) {
+    Optional<double[]> origin = hubCentre();
+    if (origin.isEmpty()) {
+      return List.copyOf(cells);
+    }
+    double[] o = origin.get();
+    return cells.stream()
+        .sorted(
+            java.util.Comparator.comparingDouble(ref ->
+                middle(ref.cell())
+                    .map(m -> Math.hypot(m[0] - o[0], m[1] - o[1]))
+                    .orElse(Double.MAX_VALUE / 2)))
+        .toList();
+  }
+
+  /**
+   * Everyone who played a season, best first by a measure such as {@code play-time} (M14): the
+   * ranking {@code ranked} dealing uses, worked out off the server thread.
+   */
+  public CompletableFuture<List<PlayerId>> rankedBy(int season, String by) {
+    return ranking.apply(season, by);
+  }
+
   /** The hub's centre, or the Hall spawn without a hub, as x and z. */
   public Optional<double[]> hubCentre() {
     HallLayout hall = layout();
@@ -1509,6 +1536,7 @@ public final class HallService {
                     }
                     if (stillOpen.getAsBoolean()) {
                       afterAssigning(season);
+                      windowChange.accept("opened");
                     }
                   },
                   platform.scheduler()::runGlobal);
@@ -1524,6 +1552,7 @@ public final class HallService {
                 .count();
     rememberWalls(season);
     afterAssigning(season);
+    windowChange.accept("opened");
     return new OpenResult.Opened(owners);
   }
 
@@ -1735,7 +1764,15 @@ public final class HallService {
     }
     decorating.accept(Decorating::closed);
     lockOwnersStandingInCells();
+    windowChange.accept("closed");
     return true;
+  }
+
+  /** Told when the decorating window opens (once its cells are dealt) or closes (M14). */
+  private Consumer<String> windowChange = why -> {};
+
+  public void bindWindow(Consumer<String> next) {
+    windowChange = next;
   }
 
   /** Runs as the season's cells lock, before anyone is archived. */

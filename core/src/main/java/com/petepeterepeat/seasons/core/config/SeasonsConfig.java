@@ -158,7 +158,7 @@ public record SeasonsConfig(
               "true: once a season has ended, the cell of a player who isn't archived yet shows a figure in their skin with no gear, saying they are arriving soon; their login archives them and draws the real one.")
           boolean placeholder,
       @Comment(
-              "What an owned cell shows while its season is played, before its owner is archived into it: skin (their figure in their skin, with no gear, and a plaque saying the season is in progress) or none (nothing until they are archived).")
+              "What an owned cell shows while its season is played, before its owner is archived into it: live (their figure as they are now, in their skin and current gear, a plaque saying whether they're online and what they've done this season, and a view of their inventory, as hof.live allows), skin (their figure in their skin, with no gear, and a plaque saying the season is in progress) or none (nothing until they are archived). A gallery file may set its own.")
           InProgressFigure inProgressFigure,
       @Comment(
               "What a cell is brought up to just before it is dealt: auto (every anchor but the gate, placed from the cell's size and doorway, the figure in the middle facing the doorway), a template's name such as alcove (stamped when it fits the cell, else auto), or none (a cell without a figure anchor isn't dealt). A cell nobody has ever owned and with no anchors is cleared first; otherwise its blocks are kept and only missing anchors are added.")
@@ -171,7 +171,19 @@ public record SeasonsConfig(
           List<AnchorType> requiredAnchors,
       @Comment(
               "The item /hof kit gives owners while they decorate, taken back when they leave their cell.")
-          String kitItem) {
+          String kitItem,
+      @Comment(
+              "When cells are dealt: window (when the decorating window opens, by the assignment) or first-join (each player gets a cell when they first play the season, so a live gallery fills as the season goes; with ranked, cells go out as players arrive and the gallery is ordered by rank when the window opens). A gallery file may set its own.")
+          DealAt dealAt,
+      @Comment(
+              "true: moving a cell's contents (/hof cell contents, /hof gallery shift and order) takes the decoration entities inside with it: item frames and their items, armour stands and their gear, paintings, cushions, items lying there. false: a cell holding any is refused.")
+          boolean moveEntities,
+      @Comment(
+              "When a gallery with order: rank is put in rank order by itself, once a day, as HH:MM in the server's time zone.")
+          String orderAt,
+      @Comment(
+              "false: galleries are never ordered by themselves while the decorating window is open, so nobody's work moves under them (only when it opens and when it closes). true: they are, skipping any cell its owner is in.")
+          boolean orderWhileDecorating) {
     public Cells {
       containers = List.copyOf(containers);
       requiredAnchors = List.copyOf(requiredAnchors);
@@ -807,8 +819,18 @@ public record SeasonsConfig(
     EVERYONE
   }
 
+  /** When cells are dealt (M14). */
+  public enum DealAt {
+    /** When the decorating window opens, as before M14. */
+    WINDOW,
+    /** When each player first plays the season. */
+    FIRST_JOIN
+  }
+
   /** What an owned cell shows while its season is played (1.8.2). */
   public enum InProgressFigure {
+    /** The owner as they are now: live figure, plaque and inventory view (M14). */
+    LIVE,
     /** The owner's figure in their skin, with no gear, and an "in progress" plaque. */
     SKIN,
     /** Nothing until the owner is archived. */

@@ -83,10 +83,13 @@ cells:
   # their skin with no gear, saying they are arriving soon; their login archives them and draws the
   # real one.
   placeholder: true
-  # What an owned cell shows while its season is played, before its owner is archived into it: skin
-  # (their figure in their skin, with no gear, and a plaque saying the season is in progress) or
-  # none (nothing until they are archived). One of `skin`, `none`.
-  inProgressFigure: skin
+  # What an owned cell shows while its season is played, before its owner is archived into it: live
+  # (their figure as they are now, in their skin and current gear, a plaque saying whether they're
+  # online and what they've done this season, and a view of their inventory, as hof.live allows),
+  # skin (their figure in their skin, with no gear, and a plaque saying the season is in progress)
+  # or none (nothing until they are archived). A gallery file may set its own. One of `live`,
+  # `skin`, `none`.
+  inProgressFigure: live
   # What a cell is brought up to just before it is dealt: auto (every anchor but the gate, placed
   # from the cell's size and doorway, the figure in the middle facing the doorway), a template's
   # name such as alcove (stamped when it fits the cell, else auto), or none (a cell without a figure
@@ -103,6 +106,22 @@ cells:
   requiredAnchors: [figure, archive, plaque, entry]
   # The item /hof kit gives owners while they decorate, taken back when they leave their cell.
   kitItem: brush
+  # When cells are dealt: window (when the decorating window opens, by the assignment) or first-join
+  # (each player gets a cell when they first play the season, so a live gallery fills as the season
+  # goes; with ranked, cells go out as players arrive and the gallery is ordered by rank when the
+  # window opens). A gallery file may set its own. One of `window`, `first-join`.
+  dealAt: window
+  # true: moving a cell's contents (/hof cell contents, /hof gallery shift and order) takes the
+  # decoration entities inside with it: item frames and their items, armour stands and their gear,
+  # paintings, cushions, items lying there. false: a cell holding any is refused.
+  moveEntities: true
+  # When a gallery with order: rank is put in rank order by itself, once a day, as HH:MM in the
+  # server's time zone.
+  orderAt: 05:00
+  # false: galleries are never ordered by themselves while the decorating window is open, so
+  # nobody's work moves under them (only when it opens and when it closes). true: they are, skipping
+  # any cell its owner is in.
+  orderWhileDecorating: false
 
 # The decorating window, when owners arrange their cells.
 decorating:

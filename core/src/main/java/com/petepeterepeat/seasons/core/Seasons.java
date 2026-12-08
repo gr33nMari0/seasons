@@ -46,11 +46,14 @@ import com.petepeterepeat.seasons.core.hall.CellFixes;
 import com.petepeterepeat.seasons.core.hall.CellKit;
 import com.petepeterepeat.seasons.core.hall.CellLayoutCommands;
 import com.petepeterepeat.seasons.core.hall.CellLayouts;
+import com.petepeterepeat.seasons.core.hall.CellMoveCommands;
+import com.petepeterepeat.seasons.core.hall.CellMoves;
 import com.petepeterepeat.seasons.core.hall.CellRows;
 import com.petepeterepeat.seasons.core.hall.CellShrink;
 import com.petepeterepeat.seasons.core.hall.Dealer;
 import com.petepeterepeat.seasons.core.hall.Exchange;
 import com.petepeterepeat.seasons.core.hall.Gallery;
+import com.petepeterepeat.seasons.core.hall.GalleryOrder;
 import com.petepeterepeat.seasons.core.hall.Gates;
 import com.petepeterepeat.seasons.core.hall.Hall;
 import com.petepeterepeat.seasons.core.hall.HallAudit;
@@ -195,6 +198,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable LinkWorld linkWorld;
   private @Nullable HallVisits visits;
   private @Nullable Reconciler reconciler;
+  private Optional<GalleryOrder> galleryOrder = Optional.empty();
   private @Nullable HallRenderer hallRenderer;
   private @Nullable Gates gates;
   private @Nullable HallRules rules;
@@ -418,6 +422,7 @@ public final class Seasons implements SeasonsApi {
     wand = wanding;
     Optional<Stamper> stamper = Optional.empty();
     Optional<CellLayouts> layouts = Optional.empty();
+    Optional<CellMoves> cellMoves = Optional.empty();
 
     Optional<Archiver> archiver = Optional.empty();
     Optional<Unarchiver> unarchiver = Optional.empty();
@@ -527,6 +532,27 @@ public final class Seasons implements SeasonsApi {
       });
       replay.register(Operation.CELL_CLEAR, laying.recovery());
       layouts = Optional.of(laying);
+      CellMoves moving =
+          new CellMoves(
+              platform,
+              config,
+              halls,
+              journal,
+              writer,
+              audit,
+              world.resolve("data/cells/moves"),
+              clock,
+              laying);
+      moving.bindRedraw(ref -> {
+        renderer.clear(ref);
+        ref.cell()
+            .owner(ref.gallery().season())
+            .ifPresent(owner -> {
+              var _ = renderer.render(owner, ref.gallery().season());
+            });
+      });
+      replay.register(Operation.CELL_MOVE, moving.recovery());
+      cellMoves = Optional.of(moving);
       curation = curating;
       vault = Optional.of(vaulting);
       vaultService = vaulting;
@@ -642,6 +668,7 @@ public final class Seasons implements SeasonsApi {
             serverThread);
     dealer.load();
     halls.bindDealt(dealer::dealt);
+    cellMoves.ifPresent(m -> m.bindDealer(dealer));
     halls.bindPrepare(dealer::needsPreparing, dealer::prepare);
     seasons.onEnding(halls::prepareForEnd);
     zoning.bindBeforeHomecoming(() -> {
@@ -1401,6 +1428,26 @@ public final class Seasons implements SeasonsApi {
             .merge(rows.root())
             .merge(shrinking.root())
             .merge(plaques.root());
+    if (cellMoves.isPresent()) {
+      GalleryOrder ordering =
+          new GalleryOrder(platform, config, halls, players, cellMoves.get(), clock);
+      ordering.bindNotice((gallery, done, total, why) ->
+          announcer.admins(
+              HallCommands.PERMISSION_ADMIN,
+              "hof.move.auto",
+              "gallery",
+              gallery,
+              "done",
+              Integer.toString(done),
+              "count",
+              Integer.toString(total)));
+      halls.bindWindow(ordering::windowChanged);
+      ordering.start();
+      galleryOrder = Optional.of(ordering);
+      hof =
+          hof.merge(
+              new CellMoveCommands(platform, config, halls, cellMoves.get(), ordering).root());
+    }
     if (curation != null) {
       List<CommandNode> children = new ArrayList<>(hof.children());
       children.add(curation.command());
@@ -1857,6 +1904,7 @@ public final class Seasons implements SeasonsApi {
     if (reconciler != null) {
       reconciler.stop();
     }
+    galleryOrder.ifPresent(GalleryOrder::stop);
     // Cells still queued to be drawn would otherwise go on being drawn by a stopped Seasons.
     if (hallRenderer != null) {
       hallRenderer.stop();

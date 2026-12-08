@@ -48,6 +48,10 @@ import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
  * access: gate                      # optional, as cells.access
  * renderer: armour-stand            # optional: mannequin (the default) or armour-stand
  * decorating: { lockAtEnd: true, afterArchive: 15m }   # optional, as decorating in config.yml
+ * inProgressFigure: live            # optional, as cells.inProgressFigure (M14)
+ * dealAt: first-join                # optional, as cells.dealAt (M14)
+ * order: rank                       # optional: kept in rank order by itself (M14)
+ * showcase: play-time               # optional: cells follow a measure's leaders (M14)
  * cells:
  *   c1:
  *     bounds: { min: [20, -61, 22], max: [24, -55, 30] }
@@ -257,7 +261,38 @@ public final class GalleryFiles {
       }
       plaqueScale = Optional.of(scale);
     }
-    return new Gallery.Settings(assignment, access, renderer, lockAtEnd, afterArchive, plaqueScale);
+    Optional<SeasonsConfig.InProgressFigure> inProgress =
+        constant(
+            node.node("inProgressFigure"),
+            SeasonsConfig.InProgressFigure.class,
+            "inProgressFigure");
+    Optional<SeasonsConfig.DealAt> dealAt =
+        constant(node.node("dealAt"), SeasonsConfig.DealAt.class, "dealAt");
+    Optional<String> order = Optional.empty();
+    if (!node.node("order").virtual()) {
+      String text = node.node("order").getString("").strip().toLowerCase(java.util.Locale.ROOT);
+      if (!text.equals("rank") && !text.equals("off")) {
+        throw new Invalid("order", "is rank or off, not '" + text + "'");
+      }
+      order = text.equals("off") ? Optional.empty() : Optional.of(text);
+    }
+    Optional<String> showcase = Optional.empty();
+    if (!node.node("showcase").virtual()) {
+      String text = node.node("showcase").getString("").strip();
+      showcase =
+          text.isEmpty() || text.equalsIgnoreCase("off") ? Optional.empty() : Optional.of(text);
+    }
+    return new Gallery.Settings(
+        assignment,
+        access,
+        renderer,
+        lockAtEnd,
+        afterArchive,
+        plaqueScale,
+        inProgress,
+        dealAt,
+        order,
+        showcase);
   }
 
   /** An enum written in lower case with dashes, such as {@code archive-and-reset}. */
@@ -459,6 +494,18 @@ public final class GalleryFiles {
     }
     if (settings.afterArchive().isPresent()) {
       node.node("decorating", "afterArchive").set(Durations.format(settings.afterArchive().get()));
+    }
+    if (settings.inProgressFigure().isPresent()) {
+      node.node("inProgressFigure").set(dashed(settings.inProgressFigure().get()));
+    }
+    if (settings.dealAt().isPresent()) {
+      node.node("dealAt").set(dashed(settings.dealAt().get()));
+    }
+    if (settings.order().isPresent()) {
+      node.node("order").set(settings.order().get());
+    }
+    if (settings.showcase().isPresent()) {
+      node.node("showcase").set(settings.showcase().get());
     }
     if (settings.plaqueScale().isPresent()) {
       node.node("plaqueScale").set(settings.plaqueScale().get());

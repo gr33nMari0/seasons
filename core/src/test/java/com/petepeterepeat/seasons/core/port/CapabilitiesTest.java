@@ -15,7 +15,10 @@ class CapabilitiesTest {
     assertThat(caps.has(Capability.MANNEQUINS)).isTrue();
     assertThat(caps.gaps())
         .containsExactlyInAnyOrder(
-            Capability.PER_PLAYER_WORLD_BORDER, Capability.FULL_PROTECTION_COVERAGE);
+            Capability.PER_PLAYER_WORLD_BORDER,
+            Capability.FULL_PROTECTION_COVERAGE,
+            Capability.CELL_MOVES,
+            Capability.TYPED_STATISTICS);
   }
 
   @Test

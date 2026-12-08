@@ -67,7 +67,11 @@ class UsageChartsTest {
             cells.defaultLayout(),
             cells.showVault(),
             cells.requiredAnchors(),
-            cells.kitItem());
+            cells.kitItem(),
+            cells.dealAt(),
+            cells.moveEntities(),
+            cells.orderAt(),
+            cells.orderWhileDecorating());
     return new SeasonsConfig(
         config.schedule(),
         config.launch(),

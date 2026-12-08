@@ -395,6 +395,127 @@ public final class FakePlatform {
     }
   }
 
+  /** How many whole-box placements to allow before the next throws, as a crash would; -1 never. */
+  public int placesBeforeCrash = -1;
+
+  /**
+   * A box taken whole (M14): lines of {@code B dx dy dz type solid passable}, {@code C dx dy dz
+   * slot,slot,…} (each slot an item's bytes in base64, or {@code -}) and {@code E dx dy dz type}.
+   */
+  byte[] captureWhole(Position min, Position max) {
+    StringBuilder out = new StringBuilder();
+    out.append(max.blockX() - min.blockX() + 1)
+        .append(' ')
+        .append(max.blockY() - min.blockY() + 1)
+        .append(' ')
+        .append(max.blockZ() - min.blockZ() + 1)
+        .append('\n');
+    java.util.Base64.Encoder base64 = java.util.Base64.getEncoder();
+    for (int x = min.blockX(); x <= max.blockX(); x++) {
+      for (int y = min.blockY(); y <= max.blockY(); y++) {
+        for (int z = min.blockZ(); z <= max.blockZ(); z++) {
+          String rel = (x - min.blockX()) + " " + (y - min.blockY()) + " " + (z - min.blockZ());
+          BlockInfo block = blockAt(Position.of(min.dimension(), x, y, z));
+          out.append("B ")
+              .append(rel)
+              .append(' ')
+              .append(block.type())
+              .append(' ')
+              .append(block.solid())
+              .append(' ')
+              .append(block.passable())
+              .append('\n');
+          List<Optional<NeutralItem>> slots = containers.get(List.of(x, y, z));
+          if (slots != null) {
+            out.append("C ").append(rel).append(' ');
+            out.append(
+                String.join(
+                    ",",
+                    slots.stream()
+                        .map(slot -> slot.map(i -> base64.encodeToString(i.nbt())).orElse("-"))
+                        .toList()));
+            out.append('\n');
+          }
+          String entity = keptEntities.get(List.of(x, y, z));
+          if (entity != null) {
+            out.append("E ").append(rel).append(' ').append(entity).append('\n');
+          }
+        }
+      }
+    }
+    return out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+  }
+
+  /**
+   * Puts a {@link #captureWhole} snapshot into a box, turned clockwise, as Paper's adapter does.
+   */
+  void placeWhole(byte[] snapshot, Position min, Position max, int quarterTurns) {
+    if (placesBeforeCrash == 0) {
+      placesBeforeCrash = -1;
+      throw new IllegalStateException("crashed while placing");
+    }
+    if (placesBeforeCrash > 0) {
+      placesBeforeCrash--;
+    }
+    List<String> lines =
+        new String(snapshot, java.nio.charset.StandardCharsets.UTF_8).lines().toList();
+    String[] size = lines.getFirst().split(" ", -1);
+    int sx = Integer.parseInt(size[0]);
+    int sz = Integer.parseInt(size[2]);
+    keptEntities.keySet().removeIf(at -> within(at, min, max));
+    containers.keySet().removeIf(at -> within(at, min, max));
+    java.util.Base64.Decoder base64 = java.util.Base64.getDecoder();
+    for (int i = 1; i < lines.size(); i++) {
+      String[] part = lines.get(i).split(" ", 6);
+      int rx = Integer.parseInt(part[1]);
+      int ry = Integer.parseInt(part[2]);
+      int rz = Integer.parseInt(part[3]);
+      int nx;
+      int nz;
+      switch (Math.floorMod(quarterTurns, 4)) {
+        case 1 -> {
+          nx = sz - 1 - rz;
+          nz = rx;
+        }
+        case 2 -> {
+          nx = sx - 1 - rx;
+          nz = sz - 1 - rz;
+        }
+        case 3 -> {
+          nx = rz;
+          nz = sx - 1 - rx;
+        }
+        default -> {
+          nx = rx;
+          nz = rz;
+        }
+      }
+      List<Integer> at = List.of(min.blockX() + nx, min.blockY() + ry, min.blockZ() + nz);
+      switch (part[0]) {
+        case "B" -> {
+          String[] rest = (part[4] + (part.length > 5 ? " " + part[5] : "")).split(" ", -1);
+          setBlock(
+              at.get(0),
+              at.get(1),
+              at.get(2),
+              new BlockInfo(
+                  rest[0], Boolean.parseBoolean(rest[1]), Boolean.parseBoolean(rest[2]), false));
+        }
+        case "C" -> {
+          List<Optional<NeutralItem>> slots = new ArrayList<>();
+          for (String slot : part[4].split(",", -1)) {
+            slots.add(
+                slot.equals("-")
+                    ? Optional.empty()
+                    : Optional.of(new NeutralItem(base64.decode(slot))));
+          }
+          containers.put(at, slots);
+        }
+        default -> keptEntities.put(at, part[4]);
+      }
+    }
+  }
+
   /** Items a test says carry the {@code seasons:archived} tag. */
   public final Set<NeutralItem> archivedItems = new java.util.HashSet<>();
 
@@ -1002,6 +1123,28 @@ public final class FakePlatform {
           @Override
           public void restore(byte[] snapshot, Position min) {
             FakePlatform.this.restore(snapshot, min);
+          }
+
+          @Override
+          public byte[] captureWhole(Position min, Position max) {
+            return FakePlatform.this.captureWhole(min, max);
+          }
+
+          @Override
+          public void placeWhole(byte[] snapshot, Position min, Position max, int quarterTurns) {
+            FakePlatform.this.placeWhole(snapshot, min, max, quarterTurns);
+          }
+
+          @Override
+          public List<String> decorationIn(Position min, Position max) {
+            List<String> found = new ArrayList<>();
+            for (Map.Entry<List<Integer>, String> each : keptEntities.entrySet()) {
+              if (within(each.getKey(), min, max)) {
+                found.add(each.getValue() + " at " + xyz(each.getKey()));
+              }
+            }
+            java.util.Collections.sort(found);
+            return found;
           }
 
           @Override

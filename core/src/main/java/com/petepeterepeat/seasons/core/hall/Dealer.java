@@ -121,6 +121,40 @@ public final class Dealer {
   }
 
   /**
+   * Two cells' contents swapped (M14): each cell's deal record follows its contents, so a cell
+   * nobody touched since it was dealt can still be taken back from where it went. Server thread.
+   *
+   * @param beforeA what {@code a} held before the swap, as {@link CellLayouts#fingerprint} says
+   */
+  public void swapped(
+      HallService.CellRef a, String beforeA, HallService.CellRef b, String beforeB) {
+    Map<String, Dealt> next = new LinkedHashMap<>();
+    boolean changed = false;
+    for (Map.Entry<String, Dealt> e : dealt.entrySet()) {
+      Dealt d = e.getValue();
+      if (d.cell().equals(a.key()) || d.cell().equals(b.key())) {
+        boolean fromA = d.cell().equals(a.key());
+        HallService.CellRef to = fromA ? b : a;
+        String before = fromA ? beforeA : beforeB;
+        String held =
+            !d.held().isEmpty() && d.held().equals(before)
+                ? layouts.map(l -> l.fingerprint(to)).orElse("")
+                : d.held().isEmpty() ? "" : "moved";
+        next.put(
+            key(d.season(), to.key()), new Dealt(d.season(), to.key(), d.player(), d.deal(), held));
+        changed = true;
+      } else {
+        next.put(e.getKey(), d);
+      }
+    }
+    if (changed) {
+      dealt.clear();
+      dealt.putAll(next);
+      save();
+    }
+  }
+
+  /**
    * Whether a season's cells need laying out before a deal: a layout is on and an unowned cell of a
    * gallery that deals cells lacks an anchor the layout places.
    */
