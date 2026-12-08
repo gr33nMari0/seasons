@@ -57,6 +57,9 @@ final class Visibility {
           "notices",
           "recaps",
           "records",
+          "picker",
+          "votes",
+          "calendar",
           "server-health",
           "pending-players",
           "audit-log",
@@ -94,6 +97,12 @@ final class Visibility {
     d.put("recaps", Level.PLAYERS);
     // Everyone's figures from finished seasons: records, careers and comparisons (M12).
     d.put("records", Level.PLAYERS);
+    // The season picker (M13): logged-in players only, never the public, and only while it's open.
+    d.put("picker", Level.PLAYERS);
+    // Group votes, with their counts (M13).
+    d.put("votes", Level.PLAYERS);
+    // The events calendar and its .ics feed (M13).
+    d.put("calendar", Level.PUBLIC);
     // How many biomes and advancements others have, and which: a player always sees their own.
     d.put("progress.counts", Level.PLAYERS);
     d.put("progress.criteria", Level.ADMINS);
@@ -143,6 +152,10 @@ final class Visibility {
       if (widget.compareTo(own) > 0) {
         own = widget;
       }
+    }
+    // The picker's map tells something about the seed: never the public's (M13).
+    if (key.equals("picker") && own == Level.PUBLIC) {
+      return Level.PLAYERS;
     }
     return !open && own == Level.PUBLIC ? Level.PLAYERS : own;
   }

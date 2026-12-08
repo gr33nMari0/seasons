@@ -50,14 +50,22 @@ final class Assets {
           "data.mjs",
           "biomes.mjs",
           "goals.mjs",
-          "recap.mjs");
+          "recap.mjs",
+          "picker.mjs",
+          "pickmap.mjs",
+          "bridge.mjs",
+          "qr.mjs",
+          "votes.mjs",
+          "notify.mjs",
+          "sw.js",
+          "manifest.webmanifest");
 
   static final String PREFIX = "/app/";
 
   /** The page's own addresses, all answered with index.html. */
   private static final Pattern PAGES =
       Pattern.compile(
-          "/|/index\\.html|/museum|/history|/screen(/[a-z0-9][a-z0-9-]{0,31})?"
+          "/|/index\\.html|/museum|/history|/pick|/admin/picker|/screen(/[a-z0-9][a-z0-9-]{0,31})?"
               + "|/recap(/\\d{1,4}(/[0-9a-fA-F-]{36})?)?"
               + "|/hall(/\\d{1,4})?|/player/[0-9a-fA-F-]{36}|/help(/[a-z0-9-]{1,48})?");
 
@@ -139,10 +147,20 @@ final class Assets {
     return files.keySet().stream().filter(n -> n.startsWith(folder)).sorted().toList();
   }
 
+  /**
+   * Files served at the site's root, as browsers need (M13): the service worker, whose address sets
+   * the pages it may serve, and the app's manifest.
+   */
+  private static final Map<String, String> ROOT =
+      Map.of("/sw.js", "sw.js", "/manifest.webmanifest", "manifest.webmanifest");
+
   /** The file a request path asks for, if it is the page or one of its files. */
   Optional<Asset> find(String path) {
     if (PAGES.matcher(path).matches()) {
       return Optional.of(page);
+    }
+    if (ROOT.containsKey(path)) {
+      return Optional.ofNullable(files.get(ROOT.get(path)));
     }
     if (path.startsWith(PREFIX)) {
       return Optional.ofNullable(files.get(path.substring(PREFIX.length())));
@@ -195,6 +213,9 @@ final class Assets {
     }
     if (name.endsWith(".txt")) {
       return "text/plain; charset=utf-8";
+    }
+    if (name.endsWith(".webmanifest")) {
+      return "application/manifest+json; charset=utf-8";
     }
     throw new IllegalArgumentException("No type for " + name);
   }

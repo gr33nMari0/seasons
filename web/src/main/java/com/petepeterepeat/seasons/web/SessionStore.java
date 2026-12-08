@@ -54,13 +54,28 @@ final class SessionStore {
       Instant created,
       Instant lastSeen,
       Instant expires,
-      Grants grants) {
+      Grants grants,
+      boolean pickerOnly) {
+    Session(
+        String id,
+        String hash,
+        UUID player,
+        String name,
+        String device,
+        Instant created,
+        Instant lastSeen,
+        Instant expires,
+        Grants grants) {
+      this(id, hash, player, name, device, created, lastSeen, expires, grants, false);
+    }
+
     Session seen(Instant at) {
-      return new Session(id, hash, player, name, device, created, at, expires, grants);
+      return new Session(id, hash, player, name, device, created, at, expires, grants, pickerOnly);
     }
 
     Session withGrants(Grants next) {
-      return new Session(id, hash, player, name, device, created, lastSeen, expires, next);
+      return new Session(
+          id, hash, player, name, device, created, lastSeen, expires, next, pickerOnly);
     }
 
     /** Whether the player held any part of seasons.web.admin. */
@@ -111,7 +126,8 @@ final class SessionStore {
                 Instant.parse(o.get("created").getAsString()),
                 Instant.parse(o.get("lastSeen").getAsString()),
                 Instant.parse(o.get("expires").getAsString()),
-                grants(o));
+                grants(o),
+                o.has("pickerOnly") && o.get("pickerOnly").getAsBoolean());
         sessions.put(s.hash(), s);
       }
     } catch (IOException | RuntimeException e) {
@@ -145,6 +161,20 @@ final class SessionStore {
   }
 
   Created create(UUID player, String name, String device, Grants grants, Duration lifetime) {
+    return create(player, name, device, grants, lifetime, false);
+  }
+
+  /**
+   * A session; with {@code pickerOnly}, one the BlueMap addon holds (M13), which may only use the
+   * season picker and votes and is never an admin's.
+   */
+  Created create(
+      UUID player,
+      String name,
+      String device,
+      Grants grants,
+      Duration lifetime,
+      boolean pickerOnly) {
     Instant now = clock.instant();
     String token = Tokens.secret();
     Session s =
@@ -157,7 +187,8 @@ final class SessionStore {
             now,
             now,
             now.plus(lifetime),
-            grants);
+            pickerOnly ? Grants.NONE : grants,
+            pickerOnly);
     sessions.put(s.hash(), s);
     save();
     return new Created(s, token);
@@ -292,6 +323,9 @@ final class SessionStore {
               .sorted()
               .forEach(g -> grants.add(g.name().toLowerCase(java.util.Locale.ROOT)));
           o.add("grants", grants);
+          if (s.pickerOnly()) {
+            o.addProperty("pickerOnly", true);
+          }
           list.add(o);
         });
     root.add("sessions", list);

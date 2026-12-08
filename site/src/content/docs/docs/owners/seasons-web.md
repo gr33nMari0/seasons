@@ -46,10 +46,10 @@ The dashboard shows a one-time code, such as `K7QX-2M`; the player types `/web l
 | Level | Who | Sees by default |
 | --- | --- | --- |
 | Public | Anyone with the address, when `public: true` | What's coming (the banner and its toasts), the season clock, who's online and the area they're in, the event feed, the map, the Hall and museum, history, waypoints, links, the firsts board, the server at a glance, notices |
-| Player | Logged in with `/web link` | Everything public, plus leaderboards, full profiles and archived gear as text, the biome explorer, checklists, My goals, My season, and others' counts |
+| Player | Logged in with `/web link` | Everything public, plus leaderboards, full profiles and archived gear as text, the biome explorer, checklists, My goals, My season, others' counts, the season picker and votes |
 | Admin | Players with `seasons.web.admin` (nobody by default) | Server health, pending players, the audit log, the setup checklist |
 
-`seasons.web.admin` grants every admin widget. To give someone only part of it, grant its children instead: `seasons.web.admin.checklist` (the setup checklist), `seasons.web.admin.audit` (the audit log), `seasons.web.admin.health` (server health) or `seasons.web.admin.players` (players waiting to be archived). Its other two children are commands, which ops have by default: `seasons.web.admin.reload` runs `/web reload` and `/web upgrade`, and `seasons.web.admin.setup` runs `/web check`. Neither shows anything on the dashboard.
+`seasons.web.admin` grants every admin widget. To give someone only part of it, grant its children instead: `seasons.web.admin.checklist` (the setup checklist), `seasons.web.admin.audit` (the audit log), `seasons.web.admin.health` (server health), `seasons.web.admin.players` (players waiting to be archived) or `seasons.web.admin.picker` (the season picker's moderator panel). Its other two children are commands, which ops have by default: `seasons.web.admin.reload` runs `/web reload` and `/web upgrade`, and `seasons.web.admin.setup` runs `/web check`. Neither shows anything on the dashboard.
 
 The audit log scrolls inside its card; **Older entries** loads the page before, as far back as the log goes. Pick a kind of entry, or type a player and press Enter, to ask for only those; the search box narrows what's shown. Above the log, the interactions the Hall and the zones refused lately are counted by kind. Long lists such as the event feed scroll inside their cards too, so the page doesn't run on. With history on, server health also charts TPS and tick time over the last day.
 
@@ -71,6 +71,18 @@ Recaps and history have two keys of their own, both `players` by default:
 
 - `recaps` is who can see other players' [recaps](/docs/owners/recaps-and-history/). A player always sees their own, and `/web recap private` keeps a player's recaps to themselves and the admins.
 - `records` is who can see everyone's figures from finished seasons: records, careers and comparisons. The season totals follow `history`.
+
+## The season picker, votes and events
+
+Three keys arrived with the [season picker](/docs/guides/spawn-picking/) and [votes](/docs/owners/votes/):
+
+- `picker` (players) is the season picker's pages: **/pick** for players, **/screen/picker** for a stream, and **/admin/picker** for moderators, who need `seasons.web.admin.picker` or `seasons.picker.moderate`. It can be `players`, `admins` or `hidden`, never `public`: a map of biomes and strongholds says something about the seed.
+- `votes` (players) is the Votes widget, with each vote's counts.
+- `calendar` (public) is the Events widget and the `.ics` feed at `/calendar.ics`, from `web.yml`'s `events`.
+
+Pins and ballots are the dashboard's first writes. They are a player's own choices and never change the world: only logged-in players can make them, each carries a token only your dashboard's page can read, they're rate limited, and each goes in Seasons Web's audit log. The moderator panel's actions on pins and rounds work the same way; making the winner the spawn stays in game.
+
+The dashboard installs as an app, and players can turn on notifications per device; with an https `public-url` that's on by default (`push.enabled`). See [Votes, announcements and the calendar](/docs/owners/votes/).
 
 ## What's coming
 
@@ -129,6 +141,8 @@ links:
 ```
 
 The first link with `embed: frame` is the map widget. If your map refuses to be framed, the widget links to it instead.
+
+Its address is also the one place outside your dashboard that may use the [season picker](/docs/guides/spawn-picking/#picking-inside-bluemap): BlueMap's own page, where players log in with a `/web link` code and pick and vote inside BlueMap. That login reaches the picker and votes only, and only from the map's address.
 
 ## Help for your players
 

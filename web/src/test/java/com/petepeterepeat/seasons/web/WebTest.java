@@ -347,6 +347,151 @@ class WebTest {
     assertThat(get("/api/v1/leaderboards", session).statusCode()).isEqualTo(401);
   }
 
+  /** A logged-in session's cookie, for Alex. */
+  private String logIn() throws Exception {
+    HttpResponse<String> asked = post("/api/v1/auth/device");
+    String code = JsonParser.parseString(asked.body()).getAsJsonObject().get("code").getAsString();
+    String device = asked.headers().firstValue("Set-Cookie").orElseThrow().split(";", -1)[0];
+    new WebCommands(web, Optional::empty, clock).link(alex, "Alex", false, code);
+    return get("/api/v1/auth/poll", device).headers().allValues("Set-Cookie").stream()
+        .filter(c -> c.startsWith(Routes.SESSION_COOKIE))
+        .findFirst()
+        .orElseThrow()
+        .split(";", -1)[0];
+  }
+
+  private HttpResponse<String> write(String path, String cookie, String csrf, String body)
+      throws Exception {
+    HttpRequest.Builder b =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body));
+    if (!cookie.isEmpty()) {
+      b.header("Cookie", cookie);
+    }
+    if (!csrf.isEmpty()) {
+      b.header(Routes.CSRF_HEADER, csrf);
+    }
+    return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  /** Pins and ballots, the first writes (M13): logged-in players, with this session's token. */
+  @Test
+  void writesNeedALoginAndTheSessionsCsrfToken() throws Exception {
+    String ballot = "{\"choices\":[\"p1\"]}";
+    assertThat(write("/api/v1/picker/ballot", "", "", ballot).statusCode()).isEqualTo(401);
+    String session = logIn();
+    assertThat(write("/api/v1/picker/ballot", session, "", ballot).statusCode()).isEqualTo(403);
+    assertThat(write("/api/v1/picker/ballot", session, "forged", ballot).statusCode())
+        .isEqualTo(403);
+    String csrf =
+        JsonParser.parseString(get("/api/v1/dashboard", session).body())
+            .getAsJsonObject()
+            .getAsJsonObject("viewer")
+            .get("csrf")
+            .getAsString();
+    // Past every check, to a Seasons that says no.
+    assertThat(write("/api/v1/picker/ballot", session, csrf, ballot).statusCode()).isIn(409, 503);
+    assertThat(
+            write("/api/v1/picker/ballot", session, csrf, "{\"choices\":[\"<b>\"]}").statusCode())
+        .isEqualTo(400);
+    assertThat(write("/api/v1/admin/picker", session, csrf, "{\"action\":\"end\"}").statusCode())
+        .isEqualTo(403);
+    assertThat(get("/api/v1/picker", "").statusCode()).isEqualTo(401);
+    HttpResponse<String> ics = get("/calendar.ics", "");
+    assertThat(ics.statusCode()).isEqualTo(200);
+    assertThat(ics.headers().firstValue("Content-Type"))
+        .hasValueSatisfying(t -> assertThat(t).startsWith("text/calendar"));
+    assertThat(get("/sw.js", "").statusCode()).isEqualTo(200);
+    assertThat(get("/pick", "").body()).contains("<!doctype html>");
+  }
+
+  private HttpResponse<String> fromMap(String method, String path, String token, String body)
+      throws Exception {
+    HttpRequest.Builder b =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .header("Origin", "https://map.example.com")
+            .method(
+                method,
+                body.isEmpty()
+                    ? HttpRequest.BodyPublishers.noBody()
+                    : HttpRequest.BodyPublishers.ofString(body));
+    if (!body.isEmpty()) {
+      b.header("Content-Type", "application/json");
+    }
+    if (!token.isEmpty()) {
+      b.header("Authorization", "Bearer " + token);
+    }
+    return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  /**
+   * The BlueMap addon (M13): from the map's own address only, it logs in with a /web link code,
+   * gets a token that reaches the picker and votes and nothing else, and reads the replies.
+   */
+  @Test
+  void theMapsAddonLogsInWithACodeAndItsTokenReachesOnlyThePicker() throws Exception {
+    withPublicUrl(
+        """
+        links:
+          - { label: Map, url: "https://map.example.com/", embed: frame }
+        rate-limits:
+          requests-per-minute-per-ip: 300
+        """);
+    HttpResponse<String> preflight = fromMap("OPTIONS", "/api/v1/picker/ballot", "", "");
+    assertThat(preflight.statusCode()).isEqualTo(204);
+    assertThat(preflight.headers().firstValue("Access-Control-Allow-Origin"))
+        .contains("https://map.example.com");
+    assertThat(preflight.headers().firstValue("Access-Control-Allow-Headers"))
+        .hasValueSatisfying(h -> assertThat(h).contains("Authorization"));
+    // Another address gets nothing it may read, and no code.
+    HttpResponse<String> elsewhere =
+        http.send(
+            HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + port + "/api/v1/auth/map/device"))
+                .header("Origin", "https://evil.example")
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+    assertThat(elsewhere.statusCode()).isEqualTo(403);
+    assertThat(elsewhere.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+
+    HttpResponse<String> asked = fromMap("POST", "/api/v1/auth/map/device", "", "{}");
+    assertThat(asked.statusCode()).isEqualTo(200);
+    JsonObject issued = JsonParser.parseString(asked.body()).getAsJsonObject();
+    String device = issued.get("device").getAsString();
+    assertThat(
+            fromMap("POST", "/api/v1/auth/map/poll", "", "{\"device\":\"" + device + "\"}")
+                .statusCode())
+        .isEqualTo(202);
+    new WebCommands(web, Optional::empty, clock)
+        .link(alex, "Alex", true, issued.get("code").getAsString());
+    clock.advance(java.time.Duration.ofSeconds(5));
+    HttpResponse<String> polled =
+        fromMap("POST", "/api/v1/auth/map/poll", "", "{\"device\":\"" + device + "\"}");
+    assertThat(polled.statusCode()).isEqualTo(200);
+    String token =
+        JsonParser.parseString(polled.body()).getAsJsonObject().get("token").getAsString();
+
+    // The picker answers the token from the map's address, past login and without a CSRF token.
+    HttpResponse<String> picker = fromMap("GET", "/api/v1/picker", token, "");
+    assertThat(picker.statusCode()).isEqualTo(200);
+    assertThat(picker.headers().firstValue("Access-Control-Allow-Origin"))
+        .contains("https://map.example.com");
+    assertThat(
+            fromMap("POST", "/api/v1/picker/ballot", token, "{\"choices\":[\"p1\"]}").statusCode())
+        .isIn(409, 503);
+    // Nothing else: other paths, or the token as a cookie, aren't the picker's.
+    assertThat(fromMap("GET", "/api/v1/leaderboards", token, "").statusCode()).isEqualTo(401);
+    assertThat(get("/api/v1/leaderboards", Routes.SESSION_COOKIE + "=" + token).statusCode())
+        .isEqualTo(403);
+    // An admin's picker token is no admin's: the moderator panel refuses it.
+    assertThat(fromMap("POST", "/api/v1/admin/picker", token, "{\"action\":\"end\"}").statusCode())
+        .isNotEqualTo(200);
+    assertThat(fromMap("POST", "/api/v1/auth/map/logout", token, "{}").statusCode()).isEqualTo(200);
+    assertThat(fromMap("GET", "/api/v1/picker", token, "").statusCode()).isEqualTo(401);
+  }
+
   /** /web privacy's answers are lines from messages.yml, never an exception's own words. */
   @Test
   void privacyAnswersFromMessagesYml() throws Exception {

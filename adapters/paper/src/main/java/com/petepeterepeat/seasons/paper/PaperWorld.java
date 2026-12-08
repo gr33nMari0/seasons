@@ -332,6 +332,120 @@ final class PaperWorld implements World {
         .thenApply(chunk -> null);
   }
 
+  @Override
+  public java.util.OptionalLong seed() {
+    List<org.bukkit.World> worlds = org.bukkit.Bukkit.getWorlds();
+    return worlds.isEmpty()
+        ? java.util.OptionalLong.empty()
+        : java.util.OptionalLong.of(worlds.getFirst().getSeed());
+  }
+
+  @Override
+  public String gameVersion() {
+    // A scenario server may say it runs another version, to try what changes with one (M13).
+    if (Boolean.getBoolean("seasons.scenario")) {
+      java.nio.file.Path file =
+          org.bukkit.Bukkit.getPluginsFolder()
+              .toPath()
+              .resolve("Seasons/scenario-game-version.txt");
+      try {
+        if (java.nio.file.Files.exists(file)) {
+          String version = java.nio.file.Files.readString(file).strip();
+          if (!version.isEmpty()) {
+            return version;
+          }
+        }
+      } catch (java.io.IOException e) {
+        // The real version, then.
+      }
+    }
+    return org.bukkit.Bukkit.getMinecraftVersion();
+  }
+
+  @Override
+  public Optional<String> computedBiome(String dimension, int x, int y, int z) {
+    return PaperPositions.world(dimension)
+        .map(w -> w.getComputedBiome(x, y, z).getKey().asString());
+  }
+
+  @Override
+  public Optional<Position> nearestStronghold(String dimension, int x, int z, int radius) {
+    // A scenario server's flat world has no strongholds: a test may say where they are (M13).
+    if (Boolean.getBoolean("seasons.scenario")) {
+      java.nio.file.Path file =
+          org.bukkit.Bukkit.getPluginsFolder().toPath().resolve("Seasons/scenario-strongholds.txt");
+      if (java.nio.file.Files.exists(file)) {
+        try {
+          return java.nio.file.Files.readAllLines(file).stream()
+              .map(String::strip)
+              .filter(l -> l.matches("-?\\d+ -?\\d+"))
+              .map(l -> l.split(" ", -1))
+              .map(p ->
+                  new Position(dimension, Integer.parseInt(p[0]), 30, Integer.parseInt(p[1]), 0, 0))
+              .filter(p -> Math.hypot(p.x() - x, p.z() - z) <= radius)
+              .min(java.util.Comparator.comparingDouble(p -> Math.hypot(p.x() - x, p.z() - z)));
+        } catch (java.io.IOException e) {
+          return Optional.empty();
+        }
+      }
+    }
+    Optional<org.bukkit.World> world = PaperPositions.world(dimension);
+    if (world.isEmpty()) {
+      return Optional.empty();
+    }
+    org.bukkit.util.StructureSearchResult found =
+        world
+            .get()
+            .locateNearestStructure(
+                new Location(world.get(), x, 64, z),
+                org.bukkit.generator.structure.Structure.STRONGHOLD,
+                Math.max(1, radius / 16),
+                false);
+    return found == null
+        ? Optional.empty()
+        : Optional.of(PaperPositions.toPosition(found.getLocation()));
+  }
+
+  @Override
+  public boolean chunkGenerated(String dimension, int chunkX, int chunkZ) {
+    return PaperPositions.world(dimension)
+        .map(w -> w.isChunkGenerated(chunkX, chunkZ))
+        .orElse(false);
+  }
+
+  @Override
+  public CompletableFuture<Void> generateChunk(String dimension, int chunkX, int chunkZ) {
+    return world(dimension).getChunkAtAsync(chunkX, chunkZ, true).thenApply(chunk -> null);
+  }
+
+  @Override
+  public CompletableFuture<Integer> surface(String dimension, int x, int z) {
+    org.bukkit.World w = world(dimension);
+    return w.getChunkAtAsync(x >> 4, z >> 4, true)
+        .thenApply(chunk ->
+            w.getHighestBlockYAt(x, z, org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1);
+  }
+
+  @Override
+  public double tickMillis() {
+    return org.bukkit.Bukkit.getAverageTickTime();
+  }
+
+  @Override
+  public boolean pluginEnabled(String name) {
+    return org.bukkit.Bukkit.getPluginManager().isPluginEnabled(name);
+  }
+
+  @Override
+  public Optional<String> worldName(String dimension) {
+    return PaperPositions.world(dimension).map(org.bukkit.World::getName);
+  }
+
+  @Override
+  public void console(String command) {
+    org.bukkit.Bukkit.dispatchCommand(org.bukkit.Bukkit.getConsoleSender(), command);
+  }
+
   private static org.bukkit.World world(String dimension) {
     return PaperPositions.world(dimension)
         .orElseThrow(() -> new IllegalArgumentException("No dimension " + dimension));

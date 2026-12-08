@@ -88,6 +88,9 @@ class UsageChartsTest {
         config.logging(),
         config.api(),
         config.recaps(),
+        config.picker(),
+        config.votes(),
+        config.announcements(),
         config.awards());
   }
 }

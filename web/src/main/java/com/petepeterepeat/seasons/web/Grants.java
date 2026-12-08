@@ -25,7 +25,12 @@ record Grants(Set<Grants.Grant> held) {
     /** The pending-players widget and {@code /api/v1/admin/pending}. */
     PLAYERS,
     /** The setup-checklist widget and {@code /api/v1/admin/setup}. */
-    CHECKLIST;
+    CHECKLIST,
+    /**
+     * The season picker's moderator panel, {@code /admin/picker} (M13). Moderators who aren't
+     * admins get it from {@code seasons.picker.moderate}. Alone, it makes nobody an admin.
+     */
+    PICKER;
 
     /** Its node, such as {@code seasons.web.admin.audit}. */
     String node() {
@@ -58,6 +63,9 @@ record Grants(Set<Grants.Grant> held) {
     return new Grants(Set.copyOf(held));
   }
 
+  /** Moderators of the season picker who aren't admins (M13). */
+  static final String PICKER_MODERATE = "seasons.picker.moderate";
+
   /** What a player holds, asked node by node. */
   static Grants from(Predicate<String> has) {
     EnumSet<Grant> held = EnumSet.noneOf(Grant.class);
@@ -66,12 +74,18 @@ record Grants(Set<Grants.Grant> held) {
         held.add(g);
       }
     }
+    if (has.test(PICKER_MODERATE)) {
+      held.add(Grant.PICKER);
+    }
     return new Grants(held);
   }
 
-  /** Whether any part is held: the admin flag the dashboard and older files know. */
+  /**
+   * Whether any part of the admin side is held: the admin flag the dashboard and older files know.
+   * Moderating the picker alone isn't one.
+   */
   boolean any() {
-    return !held.isEmpty();
+    return held.stream().anyMatch(g -> g != Grant.PICKER);
   }
 
   boolean has(Grant grant) {

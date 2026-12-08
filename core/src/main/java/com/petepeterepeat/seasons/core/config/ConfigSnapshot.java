@@ -162,6 +162,24 @@ public record ConfigSnapshot(
         hallLeftOut);
   }
 
+  /** This snapshot with one season's file replaced, everything else as it is. */
+  public ConfigSnapshot withSeason(int number, SeasonFile file) {
+    Map<Integer, SeasonFile> next = new java.util.HashMap<>(seasons);
+    next.put(number, file);
+    return new ConfigSnapshot(
+        config,
+        messages,
+        secrets,
+        next,
+        galleries,
+        galleriesLeftOut,
+        waypoints,
+        markersLeftOut,
+        settings,
+        hall,
+        hallLeftOut);
+  }
+
   public Optional<SeasonFile> season(int season) {
     return Optional.ofNullable(seasons.get(season));
   }

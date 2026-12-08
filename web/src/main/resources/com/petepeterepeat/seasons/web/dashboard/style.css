@@ -945,3 +945,76 @@ body.screen .next-bar { font-size: 1.4rem; }
   .widget .recap-stats { grid-template-columns: 1fr 1fr; }
   .recap-stats div:first-child { grid-column: 1 / -1; }
 }
+
+/* The season picker (M13) */
+.widget-picker-page, .widget-presenter, .widget-moderator { grid-column: 1 / -1; }
+.picker-status { font-weight: 600; }
+.picker-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--gutter); }
+@media (max-width: 760px) { .picker-layout { grid-template-columns: 1fr; } }
+.picker-map, .presenter-map { position: relative; }
+.pickmap { position: relative; }
+.pickmap-canvas { display: block; width: 100%; height: min(70vh, 560px); background: var(--surface-2); border: var(--border-width) solid var(--border); touch-action: none; }
+.pickmap-large .pickmap-canvas { height: calc(100vh - 180px); }
+.pickmap-canvas:focus-visible { outline: 3px solid var(--focus); }
+.pickmap-tools { position: absolute; top: var(--step); right: var(--step); display: flex; flex-direction: column; gap: var(--step); }
+.pickmap-tools button { min-width: var(--touch); min-height: var(--touch); background: var(--surface); color: var(--text); }
+.pickmap-frame { display: block; width: 100%; height: min(70vh, 560px); border: var(--border-width) solid var(--border); }
+.presenter-map .pickmap-frame { height: calc(100vh - 180px); }
+/* The richer map loads out of sight until its addon says hello (picker.mjs). */
+.pickmap-frame.waiting { position: absolute; inset: 0; height: 100%; visibility: hidden; pointer-events: none; }
+.picker-maptools { display: flex; flex-wrap: wrap; gap: var(--gutter); align-items: center; margin-top: var(--step); }
+.picker-legend { display: flex; flex-wrap: wrap; gap: calc(var(--step) * 3); list-style: none; padding: 0; margin: 0; font-size: 0.875rem; }
+.picker-legend .swatch { display: inline-block; width: 12px; height: 12px; margin-right: var(--step); border: 1px solid var(--border); }
+.legend-good .swatch { background: var(--success); }
+.legend-near .swatch { background: var(--warning); }
+.legend-red .swatch { background: var(--danger); }
+.legend-far .swatch { background: var(--text-3); }
+.legend-stronghold .swatch { background: var(--info); }
+.picker-typed { display: flex; flex-wrap: wrap; gap: var(--step); align-items: center; margin-top: var(--step); }
+.picker-typed input, .picker-pin input, .moderator-form input, .moderator-form select { background: var(--surface-2); color: var(--text); border: var(--border-width) solid var(--border); padding: var(--step); }
+.picker-side { display: flex; flex-direction: column; gap: var(--gutter); }
+.verdict { border-left: 4px solid var(--border); padding-left: calc(var(--step) * 2); }
+.verdict-good { border-left-color: var(--success); }
+.verdict-warn { border-left-color: var(--warning); }
+.verdict ul { margin: var(--step) 0; padding-left: calc(var(--step) * 4); }
+.picker-pin { display: flex; gap: var(--step); flex-wrap: wrap; }
+.picker-pins { display: flex; flex-direction: column; gap: var(--step); max-height: 60vh; overflow-y: auto; }
+.picker-pin-card { border: var(--border-width) solid var(--border-soft); padding: calc(var(--step) * 2); }
+.picker-pin-card.good { border-left: 4px solid var(--success); }
+.picker-pin-card.warn { border-left: 4px solid var(--warning); }
+.picker-pin-card h3 { margin: 0; font-size: 1rem; }
+.pin-id { font-family: var(--font-mono); color: var(--text-2); }
+.badge { margin-left: var(--step); padding: 0 var(--step); border: 1px solid var(--accent); color: var(--accent-text); font-size: 0.75rem; }
+.vote-bar { display: inline-block; width: 6em; height: 0.6em; background: var(--surface-2); border: 1px solid var(--border); vertical-align: middle; }
+.vote-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+.vote-fill[data-share="1"] { width: 10%; } .vote-fill[data-share="2"] { width: 20%; } .vote-fill[data-share="3"] { width: 30%; }
+.vote-fill[data-share="4"] { width: 40%; } .vote-fill[data-share="5"] { width: 50%; } .vote-fill[data-share="6"] { width: 60%; }
+.vote-fill[data-share="7"] { width: 70%; } .vote-fill[data-share="8"] { width: 80%; } .vote-fill[data-share="9"] { width: 90%; }
+.vote-fill[data-share="10"] { width: 100%; }
+.votes, .calendar { display: flex; flex-direction: column; gap: var(--gutter); }
+.vote h3 { margin: 0; font-size: 1rem; }
+.vote-options { list-style: none; padding: 0; margin: var(--step) 0; display: flex; flex-direction: column; gap: var(--step); }
+.vote-option { display: flex; flex-wrap: wrap; gap: var(--step); align-items: center; }
+.vote-option.mine .vote-label { font-weight: 700; color: var(--accent-text); }
+.vote-label { flex: 1 1 8em; }
+.calendar { list-style: none; padding: 0; }
+.presenter-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: var(--gutter); }
+.presenter-title { font-size: 2.25rem; }
+.presenter-timer { font-family: var(--font-pixel); font-size: 3rem; color: var(--accent-text); }
+.presenter-board { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: calc(var(--step) * 2); font-size: 1.25rem; }
+.presenter-pin { display: grid; grid-template-columns: 1fr auto; gap: var(--step); }
+.presenter-pin.winner .presenter-name { color: var(--accent-text); font-weight: 700; }
+.presenter-verdict { grid-column: 1 / -1; color: var(--text-2); font-size: 1rem; }
+.presenter-count { font-family: var(--font-pixel); }
+.presenter-voters { color: var(--text-2); }
+.presenter-join { display: flex; flex-direction: column; align-items: flex-start; gap: var(--step); }
+.presenter-link { font-family: var(--font-mono); font-size: 1.25rem; }
+.qr { width: 180px; height: 180px; }
+.qr-light { fill: var(--parchment); }
+.qr-dark { fill: var(--deep); }
+.moderator-said { white-space: pre-wrap; font-family: var(--font-mono); color: var(--text-2); }
+.moderator-controls .actions, .moderator-table .actions { display: flex; flex-wrap: wrap; gap: var(--step); align-items: center; }
+.moderator-form { display: inline-flex; flex-wrap: wrap; gap: var(--step); align-items: center; }
+.moderator-table { width: 100%; border-collapse: collapse; }
+.moderator-table th, .moderator-table td { border-bottom: 1px solid var(--border-soft); padding: var(--step); text-align: left; vertical-align: top; }
+.notify { display: inline-flex; gap: var(--step); align-items: center; }

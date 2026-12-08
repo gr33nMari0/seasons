@@ -77,6 +77,30 @@ export async function startMap (ctx, { n = 0, headers = {}, hang = false } = {})
   return `https://localhost:${port}`
 }
 
+/**
+ * HTTPS in front of the shard's real BlueMap web server (M13): BlueMap on a scenario server that
+ * asks for it listens on plain http at the dashboard's port plus 1000 (docs/adr/0004), and the
+ * dashboard frames only https maps. Resolves with its origin.
+ */
+export async function startBlueMap (ctx) {
+  const port = mapPort(ctx, 4)
+  const server = https.createServer(tls(ctx), (req, res) => {
+    const upstream = http.request(
+      { host: '127.0.0.1', port: ctx.webPort + 1000, method: req.method, path: req.url, headers: req.headers },
+      (answer) => {
+        res.writeHead(answer.statusCode, answer.headers)
+        answer.pipe(res)
+      })
+    upstream.on('error', () => {
+      if (!res.headersSent) res.writeHead(502)
+      res.end()
+    })
+    req.pipe(upstream)
+  })
+  await listen(ctx, server, port)
+  return `https://localhost:${port}`
+}
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',

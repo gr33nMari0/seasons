@@ -4,6 +4,28 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-08
+
+### Added
+
+- The season picker: choosing the next season's spawn together. `/season pick open` opens it; players pin spots and vote on the dashboard (`/pick`) or in game (`/season pick`, `pick here`, `pick vote`). Its map is drawn on the server and never from the seed: past seasons' land and the locked zones in red, good land in green, the strongholds and a coarse biome map. Any spot gets a verdict, "Good start" or warnings such as "Too close to Season 2's land"; warnings never stop a pin or a vote.
+- Rounds of voting run by moderators (`seasons.picker.moderate`): a single vote, or a shortlist then a final, one vote each or ranked choice, timed, with ties broken by a runoff or a moderator. Moderators rename, merge and remove pins, bypass a pin's warnings with an audited reason, and enter Discord-chat tallies as votes by moderator. The moderator panel is at `/admin/picker` (`seasons.web.admin.picker`).
+- The presenter view, `/screen/picker`: large, dark and with no controls, for streaming on Discord, with live vote counts, who's voting, the round's countdown and a QR code drawn in the browser to join from a phone.
+- `/season pick accept` makes the winner the next season's spawn candidate and, with `--confirm`, its spawn, records the nearest stronghold and drafts the ending season's old-world zone from the land players spent time in. Discord hears when the picker opens, each shortlist and the result.
+- Suggestions and previews: Seasons suggests good starts around the ring, and generates a small preview around each (and around shortlisted pins) so BlueMap can show them in 3D, a few chunks a tick within a chunk budget (`picker.previewBudget`).
+- With BlueMap, a `Season picker` marker set, and the whole season picker inside BlueMap: land, biomes, the ring, strongholds and pins drawn in BlueMap's scene so they scale with the map in flat and 3D; click to see a spot's verdict and pin it, click a pin for its card and vote. Framed in the dashboard it uses the dashboard's login; on its own, players log in with a `/web link` code to a picker-only session. It talks only to the dashboard's address. BlueMap is recommended, never required: `/pick` opens on the dashboard's own map and switches to BlueMap only once its addon answers, so another map plugin, or none, still gets the full picker on the dashboard.
+- Game versions per season: recorded at launch and on each new version, backdated with `/season version set`, shown by `/season version show`. A launch on another version than the winning preview's is warned about, never refused.
+- Pruning candidates' land nobody chose: `/season prune candidates|area … --dry-run` shows what would go and what is kept, `/season prune confirm` carries it out at the next start, before the world loads, with a backup and a journal. Only untouched chunks go.
+- Group votes: `/season vote start end|homecoming|spawn|custom`, with a quorum, a deadline and anonymous or open ballots, voted in game or on the dashboard's votes widget. A passed vote offers its command to an admin and never runs it.
+- Scheduled announcements in config.yml's `announcements`, and an events calendar in web.yml's `events`, on the dashboard with an `.ics` feed at `/calendar.ics` and reminders in game.
+- Notifications: the dashboard installs as an app, and players turn on notifications per device for the picker opening, votes closing, Homecoming and the calendar (web.yml `push`, an https public-url needed).
+- The seed is a secret: `seed` in secrets.yml wins over the world's own and is never overwritten; neither leaves the server in any response, post or log.
+- Seasons API 1.10: `picker()`, `pickerVerdict()`, `pickerSurvey()`, `pickerPin()`, `pickerUnpin()`, `pickerVote()`, `pickerModerate()`, `votes()`, `vote()`, `dashboard()`, and the events `PickerOpened`, `PinAdded`, `VoteCast`, `VoteClosed` and `PickerChanged`. New permissions `seasons.picker`, `seasons.picker.moderate`, `seasons.vote`, `seasons.vote.run` and `seasons.web.admin.picker`; visibility keys `picker`, `votes` and `calendar`.
+
+### Changed
+
+- Pins and ballots are the dashboard's first writes: logged-in players only, each with a CSRF token from the dashboard, rate limited and audited. Everything else stays read-only.
+
 ## [1.9.0] - 2026-12-07
 
 ### Added

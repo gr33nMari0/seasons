@@ -1,6 +1,6 @@
 # M13: votes, events and the season picker (plan)
 
-Status: **proposed**, 2026-12-05. Release 1.10.0. Pillars: 2 (a companion players return to), 1 (effortless operation), 3 (trust: the seed never leaves the server).
+Status: **built**, 2026-12-08 (approved by the owner on asking for it to be built; proposed 2026-12-05). Release 1.10.0. Pillars: 2 (a companion players return to), 1 (effortless operation), 3 (trust: the seed never leaves the server).
 
 The format runs on group decisions (where the next season starts, when Homecoming comes, when to end), and today they happen in Discord polls, with an admin flying out to check spawn candidates by hand. This milestone brings them into Seasons. Its centrepiece is the **season picker**: choosing the next season's spawn as a social, low-pressure event. It's a shared map, like Chunkbase but seed-safe, that everyone opens on their own phone or laptop while an admin streams it on Discord. Players drop pins, see at once whether a spot is a good start, vote, and the winner becomes the next spawn, with the old land locked behind it.
 

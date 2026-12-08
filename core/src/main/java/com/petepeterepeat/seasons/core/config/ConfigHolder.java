@@ -22,8 +22,19 @@ public final class ConfigHolder implements Supplier<ConfigSnapshot> {
     return current;
   }
 
+  private final java.util.List<java.util.function.Consumer<ConfigSnapshot>> listeners =
+      new java.util.concurrent.CopyOnWriteArrayList<>();
+
   public void set(ConfigSnapshot next) {
     current = next;
     SeasonsLog.debugging(Set.copyOf(next.config().logging().debug()));
+    for (java.util.function.Consumer<ConfigSnapshot> listener : listeners) {
+      listener.accept(next);
+    }
+  }
+
+  /** Hears every snapshot swapped in from now on, such as after a reload (M13). */
+  public void onSet(java.util.function.Consumer<ConfigSnapshot> listener) {
+    listeners.add(listener);
   }
 }

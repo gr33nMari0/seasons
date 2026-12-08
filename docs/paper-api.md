@@ -138,6 +138,15 @@ Compiled against `io.papermc.paper:paper-api` 26.3 (see `gradle/libs.versions.to
 | `Player#getItemOnCursor`, `#setItemOnCursor`, `InventoryView#getTopInventory`, `ItemStack#getPersistentDataContainer` | `PaperInventories` | Finding and taking back cell kits (M11) |
 | `World#getWorldFolder`, `World#getChunkAtAsync(Location, boolean)`, `Chunk#getInhabitedTime`, `Player#spawnParticle(Particle, Location, int, double, double, double, double)` | `PaperStorage`, `PaperWorld`, `PaperPlayers` | Suggested zones, and the marks of one being drawn (M11) |
 | `BlockData#getAsString(boolean)`, `Bukkit.createBlockData(String)`, `Block#setBlockData(BlockData, boolean)` | `PaperWorld` | Blocks recorded and put back by a setup rollback (M11) |
+| `World#getSeed` (on the first world) | `PaperWorld` | The seed, held as a secret and never sent anywhere, only to check nothing leaves with it (M13) |
+| `Bukkit.getMinecraftVersion` | `PaperWorld` | The game version each season ran, and each preview's (M13) |
+| `RegionAccessor#getComputedBiome(int, int, int)`, `Biome#getKey` | `PaperWorld`, `Survey` | The season picker's coarse biome map, from the generator without generating land, off the server thread (M13) |
+| `World#locateNearestStructure(Location, Structure, int, boolean)` with `Structure.STRONGHOLD`, `StructureSearchResult#getLocation` | `PaperWorld`, `Survey` | The strongholds within the picker's map, without generating land (M13) |
+| `World#isChunkGenerated(int, int)`, `#getChunkAtAsync(int, int, boolean)`, `#getHighestBlockYAt(int, int, HeightMap)` | `PaperWorld`, `Previews` | Candidates' previews, a few chunks a tick within a budget; a winner's surface (M13) |
+| `Bukkit.getAverageTickTime` | `PaperWorld` | Pausing previews and the biome survey while the server is busy (M13) |
+| `PluginManager#isPluginEnabled`, `Bukkit.dispatchCommand`, `#getConsoleSender`, `World#getName` | `PaperWorld` | Chunky's pre-generation around an accepted spawn, and BlueMap's update of pruned regions, through their own commands (M13) |
+| `PluginBootstrap#bootstrap`, `BootstrapContext#getDataDirectory`, `#getLogger`; `bootstrapper` in `paper-plugin.yml` | `SeasonsBootstrap` | A confirmed prune of candidates' land, before any world loads (M13) |
+| `Bukkit.getPluginsFolder` | `PaperWorld` | On scenario servers only: a test's stand-in game version and strongholds (`plugins/Seasons/scenario-*.txt`), since their flat world has none (M13) |
 
 ## BlueMap (`integrations`, only when BlueMap is installed)
 
@@ -147,6 +156,16 @@ Not Paper API, but checked the same way against each BlueMap release: `bluemap-a
 | --- | --- | --- |
 | `BlueMapAPI.onEnable`, `.onDisable`, `.unregisterListener`, `#getWorld(Object)` with Paper's `World`, `#getMaps`, `BlueMapWorld#getMaps`, `BlueMapMap#getMarkerSets` | `BlueMapPublisher` | Publishing to every map of each world, again after each reload |
 | `MarkerSet.builder()` (`#label`, `#toggleable`), `MarkerSet#put`, `#getMarkers`, `POIMarker.builder()` (`#label`, `#detail`, `#position(double, double, double)`, `#defaultIcon`), `ExtrudeMarker.builder()` (`#label`, `#detail`, `#shape`, `#holes`, `#centerPosition`, `#lineWidth`, `#lineColor`, `#fillColor`), `Shape.createRect`, `Shape.createCircle`, `Color(int, int, int, float)` | `BlueMapPublisher` | The Seasons marker set and the waypoint sets |
+| `BlueMapAPI#getWebApp`, `WebApp#getWebRoot`, `#registerScript`, `#registerStyle`; `ShapeMarker.builder()` (`#shape(Shape, float)`, `#lineWidth`, `#lineColor`, `#fillColor`, `#depthTestEnabled`, `#centerPosition`), `Shape.createRect`, `MarkerSet.Builder#defaultHidden` | `BlueMapPublisher`, `Addon` | The season picker's marker set and its web addon (M13) |
+
+BlueMap's web app has no published API for addons, so the addon (`seasons-picker.js`) uses what the app itself exposes, checked against each BlueMap release by A119 in a real browser:
+
+| Web app | For |
+| --- | --- |
+| `window.bluemap`: `mapViewer` (`markers`, `controlsManager` `position`, `distance`, `angle`, `redraw()`), `events`, `popupMarker`, `appState.controls.state`, `setFlatView`, `setPerspectiveView`, `setFreeFlight` | The scene the picker is drawn in, where the camera is, and the flat, 3D and free-flight buttons |
+| `window.BlueMap`: `Three` (groups, meshes, line loops, materials), `CSS2DObject`, `animate` | Land, biomes, the ring and strongholds as objects in block coordinates, pins and cards as HTML anchored in the world, and the 3D tilt |
+| The `bluemapMapInteraction` event (`hiresHit`, `lowresHits`, `ray`) | Where the map was clicked, even where no land is drawn yet |
+| The theme's `--theme-bg`, `--theme-fg`, `--theme-bg-light`, `--theme-fg-light`, `--theme-bg-hover` | The panel and cards in BlueMap's light or dark theme |
 
 ## Seasons Web (`web`)
 
@@ -166,6 +185,7 @@ Not Paper API, but checked the same way against each BlueMap release: `bluemap-a
 | `Server#getTPS`, `#getAverageTickTime` | `SeasonsWebPlugin` | Server health for admins, sampled on the server thread every 5 s |
 | `ServicesManager#register(Class, Object, Plugin, ServicePriority)` | `SeasonsWebPlugin` | `WebScenarioHooks`, on scenario servers only (ADR 0003) |
 | bStats `Metrics(JavaPlugin, int)`, `#shutdown` (bStats, not Paper API) | `SeasonsWebPlugin` | bStats metrics |
+| `Server#broadcast(Component)`, `GlobalRegionScheduler#execute`, `MiniMessage#deserialize` | `SeasonsWebPlugin` | The events calendar's reminders in game (M13) |
 
 ## Test plugin (`testkit`, never shipped)
 

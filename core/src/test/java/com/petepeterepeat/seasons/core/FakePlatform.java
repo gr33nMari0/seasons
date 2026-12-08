@@ -410,6 +410,14 @@ public final class FakePlatform {
   /** Whether Seasons has frozen the egg on the portal, so nobody can move it. */
   public boolean eggGuarded;
 
+  // The season picker's world (M13).
+  public long seed = 0x5EED_1234_ABCDL;
+  public String gameVersion = "26.3";
+  public final List<Position> strongholds = new ArrayList<>();
+  public final java.util.Set<String> generated = new java.util.HashSet<>();
+  public final List<String> console = new ArrayList<>();
+  public final java.util.Set<String> plugins = new java.util.HashSet<>();
+
   /** Runs once, just before Seasons next takes an egg off the portal. */
   public @Nullable Runnable beforeEggRemoved;
 
@@ -1009,6 +1017,59 @@ public final class FakePlatform {
           @Override
           public CompletableFuture<Void> loadChunk(Position position) {
             return CompletableFuture.completedFuture(null);
+          }
+
+          @Override
+          public java.util.OptionalLong seed() {
+            return java.util.OptionalLong.of(seed);
+          }
+
+          @Override
+          public String gameVersion() {
+            return gameVersion;
+          }
+
+          @Override
+          public Optional<String> computedBiome(String dimension, int x, int y, int z) {
+            return Optional.of(x >= 0 ? "minecraft:cherry_grove" : "minecraft:plains");
+          }
+
+          @Override
+          public Optional<Position> nearestStronghold(String dimension, int x, int z, int radius) {
+            return strongholds.stream()
+                .filter(s -> Math.hypot(s.x() - x, s.z() - z) <= radius)
+                .min(java.util.Comparator.comparingDouble(s -> Math.hypot(s.x() - x, s.z() - z)));
+          }
+
+          @Override
+          public boolean chunkGenerated(String dimension, int chunkX, int chunkZ) {
+            return generated.contains(chunkX + "," + chunkZ);
+          }
+
+          @Override
+          public CompletableFuture<Void> generateChunk(String dimension, int chunkX, int chunkZ) {
+            generated.add(chunkX + "," + chunkZ);
+            return CompletableFuture.completedFuture(null);
+          }
+
+          @Override
+          public CompletableFuture<Integer> surface(String dimension, int x, int z) {
+            return CompletableFuture.completedFuture(70);
+          }
+
+          @Override
+          public boolean pluginEnabled(String name) {
+            return plugins.contains(name);
+          }
+
+          @Override
+          public Optional<String> worldName(String dimension) {
+            return Optional.of("world");
+          }
+
+          @Override
+          public void console(String command) {
+            console.add(command);
           }
         };
     Entities entities =

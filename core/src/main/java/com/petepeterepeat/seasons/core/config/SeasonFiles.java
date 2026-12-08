@@ -106,6 +106,21 @@ public final class SeasonFiles {
     edit(file, backupDir, season, node -> ZoneFiles.writeHomecoming(node.node("homecoming"), when));
   }
 
+  /** Sets the {@code game} section: the versions the season ran (M13). */
+  public static void writeGame(Path file, Path backupDir, int season, SeasonFile.Game game)
+      throws IOException {
+    edit(
+        file,
+        backupDir,
+        season,
+        node -> {
+          ConfigurationNode at = node.node("game");
+          at.node("versions").setList(String.class, game.versions());
+          at.node("lastKnown").set(game.lastKnown());
+          at.node("generatedOn").set(game.generatedOn().orElse(SeasonFile.Game.UNKNOWN));
+        });
+  }
+
   /** Removes the zone with an id from the file. */
   public static void removeZone(Path file, Path backupDir, int season, String id)
       throws IOException {

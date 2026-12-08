@@ -536,7 +536,50 @@ public final class ConfigLoader {
         webhook("discordWebhook", environment.get(DISCORD_WEBHOOK_ENV), node, problems);
     Optional<URI> admin =
         webhook("adminWebhook", environment.get(ADMIN_WEBHOOK_ENV), node, problems);
-    return problems.size() == before ? new Secrets(discord, admin) : null;
+    Optional<Long> seed = seed(node.node("seed"));
+    return problems.size() == before ? new Secrets(discord, admin, seed) : null;
+  }
+
+  /** A season file's {@code game} section (M13); nothing recorded when it's missing. */
+  static SeasonFile.Game game(ConfigurationNode node) {
+    if (node.virtual()) {
+      return SeasonFile.Game.NONE;
+    }
+    List<String> versions = new ArrayList<>();
+    if (node.node("versions").isList()) {
+      for (ConfigurationNode v : node.node("versions").childrenList()) {
+        String value = v.getString("").strip();
+        if (!value.isEmpty()) {
+          versions.add(value);
+        }
+      }
+    } else {
+      String one = node.node("versions").getString("").strip();
+      if (!one.isEmpty()) {
+        versions.add(one);
+      }
+    }
+    String generated = node.node("generatedOn").getString("").strip();
+    return new SeasonFile.Game(
+        versions,
+        node.node("lastKnown").getBoolean(false),
+        generated.isEmpty() ? Optional.empty() : Optional.of(generated));
+  }
+
+  /**
+   * The seed an admin set (M13): a number as the game writes it, or text, which the game turns into
+   * a number as it does a typed seed. Empty when blank; never quoted in a problem.
+   */
+  static Optional<Long> seed(ConfigurationNode node) {
+    String value = node.getString("").strip();
+    if (value.isEmpty()) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of(Long.parseLong(value));
+    } catch (NumberFormatException e) {
+      return Optional.of((long) value.hashCode());
+    }
   }
 
   /** A webhook URL from the environment or the file. Problems never quote the URL. */
@@ -648,7 +691,14 @@ public final class ConfigLoader {
           continue;
         }
         SeasonFile loaded =
-            new SeasonFile(season, plannedEnd, spawn, zones, homecoming, candidates.get());
+            new SeasonFile(
+                season,
+                plannedEnd,
+                spawn,
+                zones,
+                homecoming,
+                candidates.get(),
+                game(node.node("game")));
         loaded.zoneHoldingSpawn().ifPresent(zone -> warnings.add(spawnInZone(name, loaded, zone)));
         loaded
             .spawn()

@@ -38,7 +38,7 @@ For a hard stop instead, set `schedule.autoEnd: true`: the countdown then starts
 
 `/season launch` (with `--dry-run` first) starts the next season. You can also give the season's gallery a **launch button**, an op-only block, with `/hof gallery launch <gallery>`. The break between end and launch lasts as long as you like: minutes at the same event, or days.
 
-Before launching, set the next spawn with `/season spawn set` (see [Picking a spawn](/docs/guides/spawn-picking/)). `/season launch --dry-run` reports anything missing.
+Before launching, set the next spawn with `/season spawn set` (see [Picking the next season's spawn](/docs/guides/spawn-picking/)). `/season launch --dry-run` reports anything missing.
 
 ## The decorating window
 

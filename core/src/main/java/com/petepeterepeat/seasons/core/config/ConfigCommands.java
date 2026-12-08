@@ -32,7 +32,7 @@ public final class ConfigCommands {
 
   /** Words in a path that mean a secret: refused whether or not such a setting exists. */
   private static final List<String> SECRET_WORDS =
-      List.of("webhook", "secret", "token", "password");
+      List.of("webhook", "secret", "token", "password", "seed");
 
   private final ConfigHolder config;
   private final ConfigLoader loader;

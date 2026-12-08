@@ -43,10 +43,12 @@ export async function dashboard (ctx, admin, body = '', { expect } = {}) {
  * @param frames origins the page may frame or load from, besides its own and the stubbed ones
  * @param offsetMs how far this browser's clock is wrong, ahead if positive
  * @param hasTouch a touch screen, so the page can be tapped
+ * @param webgl software WebGL 2, for BlueMap's own page
  */
-export async function openPage (ctx, origin, path = '/', { engine = 'chromium', viewport, wakeLock, frames = [], offsetMs = 0, colorScheme = 'light', hasTouch = false } = {}) {
+export async function openPage (ctx, origin, path = '/', { engine = 'chromium', viewport, wakeLock, frames = [], offsetMs = 0, colorScheme = 'light', hasTouch = false, webgl = false } = {}) {
   const browserType = engine === 'webkit' ? webkit : chromium
-  const browser = await browserType.launch()
+  // BlueMap draws with WebGL 2: headless Chromium has it through SwiftShader when asked (M13).
+  const browser = await browserType.launch(webgl ? { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] } : undefined)
   const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: viewport ?? { width: 1280, height: 900 }, colorScheme, hasTouch })
   const page = new Page(ctx, browser, context, origin, frames)
   ctx.closers.push(() => page.close())

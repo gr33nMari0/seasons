@@ -124,6 +124,9 @@ public final class ConfigReference {
       for (RecordComponent child : nested.getRecordComponents()) {
         entry(out, indent + "  ", child, value.node(child.getName()));
       }
+    } else if (mapValues(component) != null && value.childrenMap().isEmpty()) {
+      // A map of records with none by default, such as announcements.
+      out.append(indent).append(key).append(": {}\n");
     } else if (value.isMap()) {
       // A map of records, such as awards: one entry a line, in the bundled order.
       out.append(indent).append(key).append(":\n");

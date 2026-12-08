@@ -43,6 +43,13 @@ final class Web implements AutoCloseable {
   private final Audit audit;
   private final EventHub hub;
   private final History history;
+  private final Push push;
+  private final Calendar calendar = Calendar.create();
+  private volatile java.util.function.Consumer<String> broadcast = line -> {};
+  private final java.util.concurrent.ScheduledExecutorService ticker =
+      java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
+          Thread.ofPlatform().name("SeasonsWeb-reminders").daemon(true).factory());
+  private final java.util.Set<String> warned = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private final Assets assets;
   private final SelfCheck selfCheck = new SelfCheck();
@@ -90,6 +97,101 @@ final class Web implements AutoCloseable {
     this.config = ((WebConfig.Ready) WebConfig.check(enabledCopy(defaults))).config();
     this.messages = loadMessages();
     this.assets = Assets.load();
+    this.push =
+        new Push(folder.resolve("secrets.yml"), data.resolve("push.json"), writer, clock, log);
+    push.notes(this::note);
+  }
+
+  /**
+   * How a reminder or the season's news reaches players in game (M13): a plain line to everyone
+   * online. Set by the plugin; nothing in tests.
+   */
+  void bindBroadcast(java.util.function.Consumer<String> to) {
+    this.broadcast = to;
+  }
+
+  /** The notification an event makes, if it makes one (M13). */
+  private Optional<Push.Note> note(String type) {
+    Messages m = messages;
+    return switch (type) {
+      case "picker-open" ->
+          Optional.of(
+              new Push.Note(
+                  m.get("push.picker-open.title"), m.get("push.picker-open.body"), "/pick"));
+      case "homecoming" ->
+          Optional.of(
+              new Push.Note(m.get("push.homecoming.title"), m.get("push.homecoming.body"), "/"));
+      default -> Optional.empty();
+    };
+  }
+
+  /**
+   * Every 30 seconds (M13): reminders of the calendar's events, in game and by notification, and a
+   * notification as a vote or a round of the picker is about to close.
+   */
+  private void remind() {
+    try {
+      java.time.Instant now = clock.instant();
+      Messages m = messages;
+      for (Calendar.Reminder r : calendar.due(Calendar.events(config.settings().events()), now)) {
+        // The title as plain text in a MiniMessage line: no tag can start in it.
+        String title = r.event().title().replace("<", "‹").replace(">", "›");
+        String line =
+            r.before().isZero()
+                ? m.text("calendar.now", "title", title)
+                : m.text("calendar.soon", "title", title, "left", DurationText.format(r.before()));
+        broadcast.accept(line);
+        push.send(
+            new Push.Note(
+                r.event().title(),
+                r.before().isZero()
+                    ? m.text("push.event-now.body", "title", r.event().title())
+                    : m.text(
+                        "push.event-soon.body",
+                        "title",
+                        r.event().title(),
+                        "left",
+                        DurationText.format(r.before())),
+                "/"));
+      }
+      if (!push.enabled()) {
+        return;
+      }
+      Optional<SeasonsApi> seasons = api.get();
+      if (seasons.isEmpty() || !ApiVersions.atLeast(seasons.get(), "1.10")) {
+        return;
+      }
+      java.time.Instant soon = now.plus(java.time.Duration.ofMinutes(10));
+      for (com.petepeterepeat.seasons.api.VoteView v :
+          Routes.await(seasons.get().votes(Optional.empty())).orElse(List.of())) {
+        if (!v.closed()
+            && v.deadline().isAfter(now)
+            && !v.deadline().isAfter(soon)
+            && warned.add("vote:" + v.id())) {
+          push.send(
+              new Push.Note(
+                  m.get("push.vote-closing.title"),
+                  m.text("push.vote-closing.body", "question", v.question()),
+                  "/"));
+        }
+      }
+      Routes.await(seasons.get().picker(Optional.empty()))
+          .flatMap(p -> p)
+          .flatMap(com.petepeterepeat.seasons.api.PickerView::round)
+          .filter(r -> !r.closed())
+          .ifPresent(r ->
+              r.endsAt()
+                  .filter(at -> at.isAfter(now) && !at.isAfter(soon))
+                  .filter(at -> warned.add("round:" + r.number() + ":" + at))
+                  .ifPresent(at ->
+                      push.send(
+                          new Push.Note(
+                              m.get("push.vote-closing.title"),
+                              m.get("push.round-closing.body"),
+                              "/pick"))));
+    } catch (RuntimeException e) {
+      log.warn("Seasons Web's reminders failed", e);
+    }
   }
 
   /** Writes the default files and reads the sessions; then {@link #reload}. */
@@ -102,6 +204,8 @@ final class Web implements AutoCloseable {
     }
     messages = loadMessages();
     sessions.load();
+    push.load();
+    var _ = ticker.scheduleAtFixedRate(this::remind, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
     int missing = missingSettings();
     if (missing > 0) {
       log.info(
@@ -280,6 +384,9 @@ final class Web implements AutoCloseable {
 
   private String listen(WebConfig next) {
     config = next;
+    push.configure(
+        next.settings().push().enabled(), next.publicUrl(), next.settings().push().contact());
+    tellSeasons(next.publicUrl().map(java.net.URI::toString));
     history.settings(next.settings().history());
     hub.limits(limits(next.settings()));
     String configured = next.settings().name().strip();
@@ -314,7 +421,8 @@ final class Web implements AutoCloseable {
                 cards(),
                 previewHttp),
             audit,
-            folder.resolve("yearbooks"));
+            folder.resolve("yearbooks"),
+            push);
     try {
       WebServer started = new WebServer(next, routes, sessions, limiter, hub, log, selfCheck);
       started.start();
@@ -391,6 +499,20 @@ final class Web implements AutoCloseable {
       subscription = null;
     }
     seasons.ifPresent(s -> subscription = s.subscribe(this::event));
+    tellSeasons(config.publicUrl().map(java.net.URI::toString));
+  }
+
+  /** Tells Seasons where players open the dashboard, for its posts' links (M13). */
+  private void tellSeasons(Optional<String> url) {
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty() || !ApiVersions.atLeast(seasons.get(), "1.10")) {
+      return;
+    }
+    try {
+      seasons.get().dashboard(url);
+    } catch (LinkageError e) {
+      // A Seasons whose API lacks the call.
+    }
   }
 
   private void event(SeasonsEvent event) {
@@ -458,9 +580,45 @@ final class Web implements AutoCloseable {
             o.addProperty("season", e.season());
             yield "recaps";
           }
+          case SeasonsEvent.PickerOpened e -> {
+            o.addProperty("season", e.season());
+            yield "picker-open";
+          }
+          case SeasonsEvent.PinAdded e -> {
+            o.addProperty("season", e.season());
+            o.addProperty("pin", e.pin());
+            o.addProperty("name", e.name());
+            yield "pin";
+          }
+          case SeasonsEvent.VoteCast e -> {
+            o.addProperty("vote", e.vote());
+            JsonObject counts = new JsonObject();
+            e.counts().forEach(counts::addProperty);
+            o.add("counts", counts);
+            o.addProperty("ballots", e.ballots());
+            yield "vote";
+          }
+          case SeasonsEvent.VoteClosed e -> {
+            o.addProperty("vote", e.vote());
+            e.winner().ifPresent(w -> o.addProperty("winner", w));
+            o.addProperty("passed", e.passed());
+            yield "vote-closed";
+          }
+          case SeasonsEvent.PickerChanged e -> {
+            o.addProperty("season", e.season());
+            yield "picker";
+          }
         };
     o.addProperty("type", type);
-    hub.publish("event-feed", type, o);
+    String key =
+        switch (type) {
+          case "picker-open", "pin", "picker" -> "picker";
+          case "vote", "vote-closed" ->
+              o.get("vote").getAsString().startsWith("picker:") ? "picker" : "votes";
+          default -> "event-feed";
+        };
+    hub.publish(key, type, o);
+    push.event(type, o);
   }
 
   /** Back to a fresh install, for the scenario reset: nothing listens and every file is gone. */
@@ -492,6 +650,8 @@ final class Web implements AutoCloseable {
 
   @Override
   public synchronized void close() {
+    ticker.shutdownNow();
+    push.close();
     stopServer();
     if (subscription != null) {
       subscription.close();
@@ -540,7 +700,9 @@ final class Web implements AutoCloseable {
         d.help(),
         d.previews(),
         d.history(),
-        d.notices());
+        d.notices(),
+        d.events(),
+        d.push());
   }
 
   boolean serving() {
@@ -581,6 +743,10 @@ final class Web implements AutoCloseable {
 
   History history() {
     return history;
+  }
+
+  Push push() {
+    return push;
   }
 
   SelfCheck selfCheck() {

@@ -13,7 +13,7 @@ Seasons is a server-side Paper plugin. Players join with an unmodified game and 
 
 - **Paper 26.3**, or a fork that runs Paper plugins, such as Purpur. Spigot and Folia aren't supported.
 - **Java 25.**
-- Optional: **[BlueMap](https://bluemap.bluecolored.de/) 5.24 or newer**, to show spawns, zones, the Hall and shared waypoints on your web map.
+- Optional, and recommended: **[BlueMap](https://bluemap.bluecolored.de/) 5.24 or newer**, to show spawns, zones, the Hall and shared waypoints on your web map, and to pick the next spawn inside BlueMap in 3D. Without it, the [season picker](/docs/guides/spawn-picking/) uses the dashboard's own map.
 - Optional: any permissions plugin, such as **LuckPerms**. Without one, player commands work for everyone and admin commands for ops.
 
 ## Install Seasons

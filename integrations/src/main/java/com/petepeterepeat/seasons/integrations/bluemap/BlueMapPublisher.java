@@ -78,6 +78,13 @@ public final class BlueMapPublisher implements MapPublisher {
   private volatile @Nullable BlueMapAPI api;
   private volatile Status status = new Status.Waiting();
 
+  /** The picker's layer with the overworld's platform world, while one is shown (M13). */
+  private record Picking(com.petepeterepeat.seasons.core.map.PickerLayer layer, Object world) {}
+
+  private final AtomicReference<Optional<Picking>> picking =
+      new AtomicReference<>(Optional.empty());
+  private volatile Optional<String> origin = Optional.empty();
+
   /** Whether the server log has heard of the markers since BlueMap last enabled. */
   private volatile boolean hooked;
 
@@ -108,6 +115,30 @@ public final class BlueMapPublisher implements MapPublisher {
     }
     latest.set(new Snapshot(model, Map.copyOf(resolved)));
     schedule();
+  }
+
+  @Override
+  public void picker(Optional<com.petepeterepeat.seasons.core.map.PickerLayer> layer) {
+    picking.set(
+        layer.flatMap(l ->
+            worlds
+                .apply(com.petepeterepeat.seasons.core.picker.PickerMap.OVERWORLD)
+                .map(w -> new Picking(l, w))));
+    schedule();
+  }
+
+  @Override
+  public void addon(Optional<String> dashboardOrigin) {
+    boolean changed = !origin.equals(dashboardOrigin);
+    origin = dashboardOrigin;
+    if (changed) {
+      executor.execute(() -> {
+        BlueMapAPI current = api;
+        if (current != null) {
+          writeAddon(current);
+        }
+      });
+    }
   }
 
   @Override
@@ -147,8 +178,35 @@ public final class BlueMapPublisher implements MapPublisher {
   private void enabled(BlueMapAPI started) {
     api = started;
     hooked = false;
+    executor.execute(() -> writeAddon(started));
     schedule();
   }
+
+  /**
+   * Writes the picker's web addon into BlueMap's web root and registers it (M13): a script that
+   * sends clicks on the map to the dashboard framing it, and only to the dashboard's address, and
+   * takes messages only from there. Opened on its own, outside the dashboard, it does nothing.
+   * Written again whenever BlueMap starts its API, since a reload forgets registrations.
+   */
+  void writeAddon(BlueMapAPI current) {
+    try {
+      java.nio.file.Path folder = current.getWebApp().getWebRoot().resolve(ADDON_FOLDER);
+      java.nio.file.Files.createDirectories(folder);
+      String script = Addon.script(origin);
+      java.nio.file.Files.writeString(folder.resolve(ADDON_SCRIPT), script);
+      java.nio.file.Files.writeString(folder.resolve(ADDON_STYLE), Addon.style());
+      current.getWebApp().registerScript(ADDON_FOLDER + "/" + ADDON_SCRIPT);
+      current.getWebApp().registerStyle(ADDON_FOLDER + "/" + ADDON_STYLE);
+    } catch (java.io.IOException | RuntimeException | LinkageError e) {
+      LOG.warn("Can't add the season picker's addon to BlueMap's web app: {}", e.getMessage());
+    }
+  }
+
+  /** Where the addon lives in BlueMap's web root. */
+  static final String ADDON_FOLDER = "assets/seasons";
+
+  static final String ADDON_SCRIPT = "seasons-picker.js";
+  static final String ADDON_STYLE = "seasons-picker.css";
 
   /** BlueMap is stopping this API instance; markers wait for the next one. */
   @SuppressWarnings("ReferenceEquality")
@@ -194,6 +252,17 @@ public final class BlueMapPublisher implements MapPublisher {
               }
             }
           });
+      Optional<Picking> picked =
+          java.util.Objects.requireNonNullElse(picking.get(), Optional.empty());
+      if (picked.isPresent()) {
+        Optional<BlueMapWorld> found = current.getWorld(picked.get().world());
+        if (found.isPresent()) {
+          MarkerSet set = pickerSet(picked.get().layer(), shown);
+          for (BlueMapMap map : found.get().getMaps()) {
+            wanted.computeIfAbsent(map, m -> new LinkedHashMap<>()).put(PICKER_SET, set);
+          }
+        }
+      }
       for (BlueMapMap map : current.getMaps()) {
         Map<String, MarkerSet> sets = wanted.getOrDefault(map, Map.of());
         map.getMarkerSets().keySet().removeIf(id -> ours(id) && !sets.containsKey(id));
@@ -262,6 +331,82 @@ public final class BlueMapPublisher implements MapPublisher {
       }
     }
     return sets;
+  }
+
+  /** The season picker's marker set (M13). */
+  static final String PICKER_SET = SET + "-picker";
+
+  /** The picker's layer as markers: flat areas, rings and points. */
+  static MarkerSet pickerSet(
+      com.petepeterepeat.seasons.core.map.PickerLayer layer, Set<String> shown) {
+    MarkerSet set =
+        MarkerSet.builder().label(layer.label()).toggleable(true).defaultHidden(false).build();
+    int n = 0;
+    for (com.petepeterepeat.seasons.core.map.PickerLayer.Patch p : layer.patches()) {
+      String id = "patch-" + n++;
+      set.put(
+          id,
+          de.bluecolored.bluemap.api.markers.ShapeMarker.builder()
+              .label(pickerLabel(p.kind()))
+              .shape(Shape.createRect(p.minX(), p.minZ(), p.maxX(), p.maxZ()), 63f)
+              .lineWidth(0)
+              .lineColor(pickerColour(p.kind(), 0f))
+              .fillColor(pickerColour(p.kind(), 0.22f))
+              .depthTestEnabled(false)
+              .centerPosition()
+              .build());
+      shown.add(PICKER_SET + "/" + id);
+    }
+    for (com.petepeterepeat.seasons.core.map.PickerLayer.Ring r : layer.lands()) {
+      set.put(
+          r.id(),
+          de.bluecolored.bluemap.api.markers.ShapeMarker.builder()
+              .label(r.label())
+              .detail(escape(r.label()))
+              .shape(Shape.createCircle(r.x(), r.z(), r.radius(), points(r.radius())), 64f)
+              .lineWidth(2)
+              .lineColor(new Color(220, 50, 50, 1f))
+              .fillColor(new Color(220, 50, 50, 0.25f))
+              .depthTestEnabled(false)
+              .centerPosition()
+              .build());
+      shown.add(PICKER_SET + "/" + r.id());
+    }
+    for (com.petepeterepeat.seasons.core.map.PickerLayer.Mark m : layer.marks()) {
+      set.put(
+          m.id(),
+          POIMarker.builder()
+              .label(m.label())
+              .detail(escape(m.label()))
+              .position(m.x(), 80, m.z())
+              .defaultIcon()
+              .build());
+      shown.add(PICKER_SET + "/" + m.id());
+    }
+    return set;
+  }
+
+  private static String pickerLabel(com.petepeterepeat.seasons.core.map.PickerLayer.Kind kind) {
+    return switch (kind) {
+      case RED -> "Past seasons' land";
+      case NEAR -> "Close to past seasons' land";
+      case FAR -> "Far from a stronghold";
+      case GOOD -> "Good land";
+      case PRUNE_GOING -> "Pruned at the next start";
+      case PRUNE_KEPT -> "Kept";
+    };
+  }
+
+  private static Color pickerColour(
+      com.petepeterepeat.seasons.core.map.PickerLayer.Kind kind, float alpha) {
+    return switch (kind) {
+      case RED -> new Color(220, 50, 50, alpha);
+      case NEAR -> new Color(235, 150, 30, alpha);
+      case FAR -> new Color(150, 150, 160, alpha);
+      case GOOD -> new Color(70, 190, 80, alpha);
+      case PRUNE_GOING -> new Color(120, 120, 120, Math.min(1f, alpha * 2));
+      case PRUNE_KEPT -> new Color(230, 210, 60, Math.min(1f, alpha * 2));
+    };
   }
 
   /** Whether a marker set is one of Seasons'. */

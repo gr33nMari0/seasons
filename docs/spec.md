@@ -1,6 +1,6 @@
 # Seasons — specification
 
-Nov 17, 2026 · @Peter Woodhead · updated Dec 5, 2026, for 1.8.0
+Nov 17, 2026 · @Peter Woodhead · updated Dec 8, 2026, for 1.10.0
 
 This is the design, and the source of truth for every rule, setting and command. What's built is in `docs/progress.md`, what comes next in `docs/plans/roadmap.md`, and the user docs in `site/`.
 
@@ -44,7 +44,7 @@ Nothing in the old world is wiped. Until Homecoming (at TheRanch, 15 minutes aft
 - Client-side features or a client mod.
 - General land claims or protection outside the Hall and season zones.
 - Bedrock players through Geyser. TheRanch has none; it may come later.
-- Trimming or regenerating chunks. TheRanch only regenerates untouched End outer islands, with MCA Selector (see the runbook).
+- Trimming or regenerating chunks. TheRanch only regenerates untouched End outer islands, with MCA Selector (see the runbook). The one exception (M13, the owner's request): Seasons prunes candidate land nobody chose, its own previews, past candidates on record and areas an admin names, only untouched chunks, only on an admin's confirmation, only at startup before worlds load, journalled and with a backup (see Season picker).
 - Economy, ranks or chat formatting.
 
 **Platform**
@@ -625,7 +625,7 @@ Every integration is optional and loads only when its plugin or setting is prese
 
 | Integration | What Seasons does | Notes |
 | --- | --- | --- |
-| [BlueMap](https://bluemap.bluecolored.de/) | Publishes a `Seasons` marker set: season spawn points, spawn candidates before launch, the Hall, the museum, and areas for locked zones (no-build areas after Homecoming) | Uses BlueMap's API; markers are kept in Seasons' data and republished when BlueMap reloads |
+| [BlueMap](https://bluemap.bluecolored.de/) | Publishes a `Seasons` marker set: season spawn points, spawn candidates before launch, the Hall, the museum, and areas for locked zones (no-build areas after Homecoming). While a season picker is open, a `Season picker` set (M13): past land in red, good land in green, strongholds and pins; and a web addon with the whole picker inside BlueMap, flat or 3D, framed in the dashboard or on its own | Uses BlueMap's API; markers are kept in Seasons' data and republished when BlueMap reloads. The addon talks only to the dashboard's address |
 | Live player positions | Nothing | BlueMap's own settings: `hide-vanished: true` and `hide-sneaking: true`, so players disappear from the map while invisible or sneaking |
 | BlueMapPlayerControl (optional plugin) | Nothing | Each player can hide themselves from the map with `/bmpc hide` |
 | Shared waypoints | `/season marker add <set> <name>` saves the op's position as a BlueMap point, such as the hub or a megaproject | Server-wide waypoints; personal ones stay in Xaero |
@@ -635,11 +635,11 @@ Every integration is optional and loads only when its plugin or setting is prese
 | Chat bridges (DiscordSRV and similar) | Nothing | Game broadcasts already appear in their relay |
 | Permissions | Bukkit permission checks, so LuckPerms or any permissions plugin works | Without one, nodes use the defaults in paper-plugin.yml: player nodes for everyone, admin and curation nodes for ops |
 
-Spawn candidates are shown on BlueMap only as small previews, one bounded BlueMap map per candidate, so the group can vote on terrain without the whole new area being revealed. The chosen area stays unrendered until launch. Both are BlueMap settings, covered in the runbook.
+Spawn candidates are shown on BlueMap only as small previews, one bounded BlueMap map per candidate, so the group can vote on terrain without the whole new area being revealed. The chosen area stays unrendered until launch. Both are BlueMap settings, covered in the runbook. From M13 the season picker does this for the group: suggestions and shortlisted pins get small generated previews within a budget, and the land nobody chose can be pruned afterwards.
 
 ## Web companion
 
-Seasons Web, a separate add-on plugin, turns each server into a live dashboard for phones, iPads and second monitors. A static public site explains the plugins and sends people on to their own server's dashboard. It needs Seasons installed, reads game data only through Seasons' API, and is off by default and read-only in v1.
+Seasons Web, a separate add-on plugin, turns each server into a live dashboard for phones, iPads and second monitors. A static public site explains the plugins and sends people on to their own server's dashboard. It needs Seasons installed, reads game data only through Seasons' API, and is off by default and read-only in v1. Ballots and pins (M13) are its first writes: a player's own choices, never a change to the world; everything else stays read-only until M16.
 
 **Packaging and compatibility**
 
@@ -716,6 +716,9 @@ Every widget and field has a visibility setting in `web.yml`. Players can hide t
 | Reference (M12) | Seasons side by side: dates, days, players, the dragon, firsts and award winners; a chosen figure's total by season; two seasons compared figure by figure. On the History page | Summaries |
 | Reference (M12) | Records: the most in one season for each figure, with the runners-up, and the ten best for a chosen figure. On the History page | Summaries |
 | Profile (M12) | Career, on a player's profile: seasons played, awards, firsts, totals, each figure by season, and a link to every recap | Summaries |
+| Live (M13) | The season picker: `/pick` for players (the map, a verdict for any spot, pin and vote), `/screen/picker` for a stream (large, dark, no controls, a QR code drawn in the browser), `/admin/picker` for moderators (`seasons.web.admin.picker` or `seasons.picker.moderate`). Visibility key `picker`, players at least, never public | Season picker |
+| Live (M13) | Votes: open and recent votes with their counts, and a vote button for logged-in players. Visibility key `votes` | Votes |
+| Reference (M13) | Events: web.yml's `events`, with an `.ics` feed at `/calendar.ics` and reminders in game and by notification. Visibility key `calendar` | `web.yml` |
 
 Others' **counts** (biomes, advancements) are seen at the players level (`progress.counts`); **which** biomes and criteria someone has only by that player and admins (`progress.criteria`). `/web privacy` hides a player's counts and history from other players. Seasons Web keeps its own **history** for its charts: online counts with server health every 5 minutes and each online player's headline stats every hour, in daily files in `<world>/seasons-web/history/` kept 90 days (`history.enabled`, `history.keep`, `history.sample`). Counts only, never positions.
 
@@ -777,18 +780,27 @@ sessions:
 | `GET /api/v1/players/{uuid}/recap/{season}` | Own, admin, or `recaps` unless private | A recap's cards, the player's figures and where they sit, without names (M12) |
 | `GET /api/v1/players/{uuid}/export` | Own or admin, once an hour, audited | The player's data as a zip (M12; see Export) |
 | `GET /yearbook/{season}/…` | `hall` | A yearbook written by `/web yearbook` (M12) |
+| `GET /api/v1/picker`, `/api/v1/picker/verdict?x=&z=`, `/api/v1/picker/biomes` | `picker` (players) | The picker's land, strongholds, pins, round and your part; a spot's verdict; the coarse biome map. Never the seed (M13) |
+| `POST /api/v1/picker/pins`, `/api/v1/picker/pins/{id}/remove`, `/api/v1/picker/ballot` | Player, with the session's CSRF token | A pin, taking one back, a ballot (M13) |
+| `GET /api/v1/picker/status` | Anyone, from the map's address too | Whether a picker is open and who you are, so BlueMap's addon knows whether to offer itself (M13) |
+| `POST /api/v1/auth/map/device`, `/api/v1/auth/map/poll`, `/api/v1/auth/map/logout` | The map's address only, rate-limited | BlueMap's addon logging in with a `/web link` code: a picker-only token once linked, and taking it back (M13) |
+| `POST /api/v1/admin/picker` | `seasons.web.admin.picker` or `seasons.picker.moderate`, with the CSRF token | A moderator's action on pins and rounds; setting the spawn stays in game (M13) |
+| `GET /api/v1/votes`, `POST /api/v1/votes/{id}` | `votes`; a ballot as a player with the CSRF token | Votes and their counts, a ballot (M13) |
+| `GET /api/v1/calendar`, `/calendar.ics` | `calendar` | The events, and the iCalendar feed (M13) |
+| `GET /api/v1/push`, `POST /api/v1/push/subscribe`, `/unsubscribe` | Player, with the CSRF token | Turning this device's notifications on or off (M13) |
 | `GET /api/v1/admin/health` | Admin | Tick time, TPS, memory, and their history (M10) |
 | `GET /api/v1/admin/audit?limit=&before=&kind=&player=` | Admin (`.audit`) | A page of the audit log, without details, and a cursor to the page before it (M10) |
 | `GET /api/v1/admin/refused` | Admin (`.audit`) | Refused interactions in the Hall and zones, by kind (M10) |
 
 **Security**
 
-- Off by default and read-only in v1. Admin actions stay in-game.
+- Off by default and read-only in v1. Admin actions stay in-game. The exceptions (M13) are a player's own pins and ballots, and the picker moderators' actions on pins and rounds: logged-in players only, a CSRF token on every write, from the dashboard's own address, rate limited and audited. Nothing done on the web changes the world.
+- Notifications (M13): the dashboard installs as an app, and a player turns notifications on per device. Web Push is signed (VAPID) and encrypted with the JDK only (ADR 0013); its keys live in `plugins/SeasonsWeb/secrets.yml`.
 - Listens on localhost only. HTTPS comes from the tunnel or proxy. Binding beyond localhost without an https `public-url` stops the module from starting.
 - Built on the JDK's own HTTP server with virtual threads, with no web framework.
 - A strict content security policy: no third-party scripts, frames only from allow-listed sites (the BlueMap address and open.spotify.com), and the dashboard itself can't be framed.
 - Player-written text and link labels are shown as plain text. Link URLs must be https.
-- Never served: IP addresses, unpublished coordinates, secrets, or session tokens in response bodies.
+- Never served: IP addresses, unpublished coordinates, secrets, or session tokens in response bodies. The one exception (M13): BlueMap's addon, on the map's own address, gets a picker-only token in the body of its login poll, which it sends as a `Bearer` header. That token reaches the picker, votes and its own logout and nothing else, from the map's address only; those paths answer that address alone with CORS headers, never with cookies, and every other origin is refused.
 - Rate limits per IP and per account. Logins, failed codes and revocations go to the audit log.
 - Behind a tunnel or proxy every request arrives from 127.0.0.1, so per-IP rate limits read the visitor's address from the header named in proxy.client-ip-header (CF-Connecting-IP for Cloudflare). That header is believed only from the addresses in proxy.trusted; from anywhere else it is ignored.
 - Responses that depend on a login carry Cache-Control: private, no-store, so Cloudflare never caches one person's data for another. Public responses may be cached for a few seconds.
@@ -838,6 +850,8 @@ Players get a handful of commands, plus five web commands with the Seasons Web a
 | `/season info` | `seasons.info` | Phase, stage, the planned end, your cell, your archive status |
 | `/season recap [season] [player]` | `seasons.recap` | Open your recap of a season as a book: the last you played by default, or another player's unless they keep theirs private (M12) |
 | `/season history` / `records` | `seasons.recap` | Every finished season side by side, and the most anyone has done in one season (M12) |
+| `/season pick` / `pick here [name]` / `pick vote <pins>` / `pick unpin <pin>` / `pick info <pin>` | `seasons.picker` | The season picker in game: the pins with their verdicts and votes, pin where you stand, vote (ranked: best first), take back a pin (M13) |
+| `/season vote` / `vote <id> <option>` | `seasons.vote` | The open votes; vote in one (M13) |
 
 **Web commands** (only with Seasons Web installed and enabled; `seasons.web`, granted to everyone)
 
@@ -878,6 +892,11 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/season egg give <season> [player]` | Give a new dragon egg named for a season to its recorded slayer, or another player (1.8.4) |
 | `/season summary rebuild <season>` | Write a finished season's summary again from its archives (M12) |
 | `/season export <season\|all>` / `export verify <bundle>` | Write a Seasons bundle (`seasons.admin.export`, ops by default), or check one's checksums (M12; see Export) |
+| `/season pick open [--budget n]` / `close` / `status` / `pinning on\|off` / `rename` / `remove` / `merge` / `bypass <pin> <reason\|off>` / `start [single\|shortlist\|final] [--ranked] [--time t] [--through n] [--anyway]` / `extend` / `end` / `tie` / `winner` / `tally <pin> <count>` / `suggest [drop\|add]` / `prepare [--confirm]` / `budget` / `focus` / `present` | Run the season picker (`seasons.picker.moderate`, ops by default) (M13) |
+| `/season pick accept [--confirm] [--bypass <reason>]` / `pick tp <pin>` / `pick pregen [radius]` | Make the winner the next spawn candidate, then the spawn; go to a pin; pre-generate around the spawn with Chunky (M13) |
+| `/season vote start <kind> …` / `close <id>` / `cancel <id>` | Start, close or cancel a vote (`seasons.vote.run`, ops by default) (M13) |
+| `/season version show` / `set <season> <versions> [--last] [--generated <version\|unknown>]` | The game versions each season ran; backdate them (M13) |
+| `/season prune candidates [--dry-run]` / `area <x> <z> <radius> [--dry-run]` / `confirm` / `cancel` / `status` / `clean` | Plan, confirm or cancel pruning candidates' land nobody chose, carried out at the next start (M13) |
 | `/season launch [--dry-run]` | Launch the next season |
 | `/season spawn candidate add <name> [position]` / `move <name> [position]` / `remove <name>` / `list` | Mark spawn candidates at the op's position or a typed one; they appear on BlueMap |
 | `/season spawn set [candidate \| at <position> [yaw]]` / `show [season]` / `clear [season]` | Set the next season's spawn to the op's position, a typed position or a candidate; show or clear it |
@@ -980,6 +999,24 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 
 **Admin conveniences** (ops by default, grantable to a group): `seasons.hof.anywhere` skips the `/hof` entry checks but the rate limit; `seasons.hof.roam` lets the holder leave the Hall during the Intermission. They move only the holder, so unlike the bypass nodes they protect nothing.
 
+## Season picker (M13)
+
+A social, low-pressure way to choose the next season's spawn. Players pin spots on a shared map and vote, from the dashboard on any device or in game with `/season pick`; a moderator runs the rounds, often streaming the presenter view on Discord. **Warnings explain; they never stop a pin or a vote.** The winner becomes the spawn only when an admin accepts it in game (`/season pick accept`, then `--confirm`), which also records the nearest stronghold and drafts the ending season's old-world zone from the land players spent time in.
+
+- **The map** is drawn on the server, never from the seed: past seasons' land (each spawn and `picker.seasonRadius` around it) and the zones in red; good land in green, inside `picker.ring`, `picker.oldSeasonMargin` from anything red and within `picker.strongholdReach` of a stronghold; strongholds from the generator's placement (`World#locateNearestStructure`), rounded to 16 blocks; and a coarse biome map (`picker.resolution` blocks a cell) from `RegionAccessor#getComputedBiome`, which generates nothing. With BlueMap the picker is also inside BlueMap itself, through a web addon Seasons adds to BlueMap's own app: the land, biomes, ring, strongholds and pins are drawn in BlueMap's scene, so they scale with the map in flat and 3D views; clicking the map gives that spot's verdict and pins it, clicking a pin shows its card, and players vote from the card or the addon's panel. Framed in the dashboard, the addon uses the dashboard's login through it; opened on its own, a player logs in with a `/web link` code and the addon holds a picker-only token. BlueMap is the recommended, richer experience and never a requirement: the dashboard's own map is the fallback with any other map plugin or none, and `/season pick` works in game without Seasons Web.
+- **A verdict** for any spot: its biome, the nearest stronghold, the nearest past spawn, the distance from 0, 0, and "Good start" or the warnings ("Too close to Season 2's land", "Nearest stronghold 7,200 blocks away: over 5,000").
+- **Fair:** one ballot per player per round, changeable until it ends; alts vote through their main account; `picker.pinsPerPlayer` pins each; rate limits on every action. Rounds are a single vote, or a shortlist then a final; one vote each, or ranked choice. A tie goes to a runoff or a moderator. A moderator can enter a Discord-chat tally as votes "by moderator", marked and audited, and bypass a pin's warnings with a reason, audited.
+- **Previews:** a small square (`picker.preview`) around each suggestion and shortlisted pin is generated so BlueMap can show it in 3D, a few chunks a tick, paused while the server is busy, never past `picker.previewBudget`, resumed after a restart. Each chunk generated is recorded with its game version. Seasons suggests `picker.suggestions` good starts before the night. Preparing asks the moderator to confirm the server runs the version the new season will.
+- **Versions:** each season's file records the game versions it ran (`game.versions`, appended at launch and at every start on a new version, never overwritten), whether earlier ones are unknown (`game.lastKnown`), and what its spawn land was generated on (`game.generatedOn`); `/season version set` backdates them. If the server's version differs at launch from the winning preview's, the launch dry run, `/season status` and the moderator panel warn; launch goes ahead. **Seasons never upgrades the game.**
+- **Pruning what wasn't chosen:** `/season prune candidates` plans removing the land of losing previews and of past candidates on record (`picker.candidateRadius`), and `/season prune area` an area an admin names. Kept whatever the list says: chunks in a zone, the Hall, a season's spawn area or the winner's; chunks players spent more than `picker.pruneInhabited` in; chunks with anything a player made; and `picker.pruneMargin` chunks around anything kept. The plan is shown first, on BlueMap too; an admin confirms; at the next start, before any world loads, each affected region, entities and POI file is copied to `backups/prune-<time>/`, chunks still as planned are cleared and changed ones skipped, journalled (`PRUNE_STARTED`, `PRUNE_DONE` in `data/prune.journal`) so a crash rolls back from the backup and runs again. BlueMap is asked to update the regions. `picker.prune: false` turns it off.
+- **The seed is a secret.** It is read from the world (`World#getSeed`) or set as `seed` in `secrets.yml`, which wins and which detection never overwrites. It is never in a web response, a log line, the audit log, a Discord post or an API view, and `/season config get` refuses it; text leaving the server is checked for it in decimal, hex and base64. What a map of biomes and strongholds still tells about a seed is kept small: coarse cells, only the map's area, strongholds rounded, players only and only while a picker is open; `picker.biomes: false` and `picker.strongholds: nearest-only` show less.
+
+## Votes (M13)
+
+`/season vote start <end|homecoming|spawn|custom>`: `end` on dates, `homecoming` now or after a wait, `spawn` opens the picker, `custom` any question with options. Each has a quorum, a deadline and anonymous or open ballots (`votes.*`, or `--quorum`, `--for`, `--open`, `--anonymous`). Players vote in game (`/season vote <id> <option>`) or on the dashboard. **A passed vote offers its command to an admin, one click to run; it never runs it**, so the season's end stays manual. Results go to chat, the dashboard and Discord.
+
+**Scheduled announcements** (`announcements` in config.yml): the season-end reminders generalised to any message, at a time, again every `repeat`, with reminders `before` each.
+
 ## Export (M12)
 
 **A player's own data.** Logged in on the dashboard, **Download my data** gives the player a zip of every season they played: `seasons.json` (their record, each season's figures and recap, and what they were archived with, items described as the archive view describes them), `seasons.txt` (the same in words) and a README. It is for reading: no raw item data, so it can't restore anything. Once an hour per player, audited; an admin may download anyone's.
@@ -998,7 +1035,7 @@ Human-owned settings, command-editable definitions and plugin-owned state live i
 plugins/Seasons/
   config.yml              # human-owned settings, fully commented
   messages.yml            # every player-facing string
-  secrets.yml             # webhook URLs (or env SEASONS_DISCORD_WEBHOOK, SEASONS_ADMIN_WEBHOOK)
+  secrets.yml             # webhook URLs (or env SEASONS_DISCORD_WEBHOOK, SEASONS_ADMIN_WEBHOOK); the seed, if set (M13)
   exports/                # Seasons bundles written by /season export (M12)
 <world>/seasons/
   seasons/3.yml           # spawn, zones, unlocks, schedule (command-editable)
@@ -1012,6 +1049,11 @@ plugins/Seasons/
   data/vaults/<uuid>.dat
   data/journal.log
   data/summaries/s3.json        # a finished season's summary, kept for good (M12)
+  data/picker.json              # the season picker: pins, rounds, ballots, the winner (M13)
+  data/picker-map.json          # its survey: coarse biomes and strongholds, per game version (M13)
+  data/previews.json            # every chunk generated for a preview, with its version (M13)
+  data/votes.json               # votes and ballots (M13)
+  data/prune.json, prune.journal  # a confirmed prune and its journal (M13)
   audit/2026-11.jsonl
   backups/                # last 5 copies of every edited file
 ```
@@ -1097,6 +1139,10 @@ deaths:
 schema-version: 1
 season: 3
 spawn: { dimension: minecraft:overworld, pos: [18450, 72, -9120], yaw: 180 }
+game:                            # the versions it ran (M13); /season version set backdates them
+  versions: ["26.3"]
+  lastKnown: false
+  generatedOn: "26.3"
 spawnCandidates:
   north-mesa:  { pos: [3200, 80, -20100] }
   east-jungle: { pos: [19400, 70, 4100] }
@@ -1177,6 +1223,7 @@ The main defence is that no archived item exists in the world. Everything else i
 | Griefing someone's `/hof` return | Lava, fire or mobs at their saved spot while they're away | Return safety checks, then bed, nearby spot or spawn; 5 s immunity |
 | Text injection | Formatting or click events in names, pet names, sign or book text | Player text is always a plain literal text component. No player text is ever parsed as formatting or put into a command. |
 | Leaked secrets | Pasting config into Discord for support | Webhooks in secrets.yml or the environment; redacted in logs; never echoed by `/season config get` |
+| Learning the seed (M13) | Reading it from the picker's map, an API view, a log or a post | Computed overlays only, drawn on the server; no seed-based tool in the browser (Chunkbase isn't used); the seed checked out of everything leaving the server; coarse cells, rounded strongholds, players only while a picker is open |
 | Permission escalation | Default grants | Admin and curation nodes ops-only; bypass nodes denied to everyone by default |
 | Accidents by ops | `/kill @e`, creative-mode edits in the Hall | Reconciliation repairs displays; audit log records it; `/hof restore` |
 | Server lag | Many players or zones | Zone checks every 10 ticks, a tenth of players per tick; reconciliation batched per chunk; archive view paged |
@@ -1888,6 +1935,15 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A131. With a selection in the hub's roof, bare `/hof hall exit` makes an exit area of it, and passing through it is leaving; `here` takes the block stood in and points at `sel`; with no selection, bare `exit` takes a block. The same holds for `hall spawn` and a gallery's `entry` and `exit` (1.8.4).
 - A132. A season ends: once its awards are worked out its recaps are ready, said in chat with a link; each online player's recap opens as a book and no item is given; `/season recap` opens it again and another player's too; a player who runs `/web recap private` is refused to others but not to an admin; `/season history` lists the season and `/season summary rebuild` writes it again (M12).
 - A133. Logged in, a player sees their own recap on the dashboard as a deck of cards with every figure, and another's while it's shared; once that player keeps theirs private it is gone for others, on the page and in the API; a visitor is asked to log in; the History page shows the seasons side by side and a link to the viewer's recap; axe finds no serious problem in either theme or on a phone (M12).
+- A115. With a seed set in `secrets.yml`, the picker opens and every picker response, log line and Discord post is checked: the seed appears in none, in any encoding. Detection never overwrites the set seed (M13).
+- A116. In two browsers, a phone-sized player view and the presenter view, a player pins a spot near Season 2's spawn and sees "Too close to Season 2's land", then pins a green spot with its stronghold distance; the presenter view shows both pins and the votes live; a moderator starts the vote, two players vote, the moderator closes it, and the winner is shown (M13).
+- A117. In game, `/season pick` lists the pins, `/season pick vote` counts, and `/season pick accept` makes the winner the spawn candidate and, on confirmation, the next spawn; the season's old-world zone is drafted from the explored land (M13).
+- A118. A pin far from every stronghold, with "bypass warnings" and a reason, wins; the bypass is audited (M13).
+- A119. With BlueMap, clicking the map in the dashboard shows the spot's verdict; a message from any other address is ignored, and the addon posts only to the dashboard's address; shortlisting a pin pre-generates and renders its preview within the budget. Opened on its own, BlueMap offers the picker: a player logs in with a `/web link` code, the land and pins are drawn in BlueMap's scene, clicking the map pins a spot, clicking a pin shows its card, the player votes, the view switches between flat and 3D, and the token reaches the picker only (M13).
+- A120. With no previews prepared, a player pins and gets a verdict anywhere in the ring at once; prepared suggestions have previews when the picker opens; a shortlisted pin gets its preview within the budget, and with the budget spent it stays on the overview and says why (M13).
+- A121. Previews prepared on one version, then the server on another: `/season launch --dry-run` and the moderator panel warn about the winning preview's version, and launch still goes ahead (M13).
+- A122. After a winner is accepted, the prune's dry run lists losing previews' chunks and keeps a chunk a player built in and its neighbours; on confirmation and a restart the chunks are gone from the region, entities and POI files, the build remains, and the backup holds the originals; a chunk visited between the plan and the restart is skipped; a crash part-way leaves the world as the plan or as the backup (M13).
+- A123. `/season version set 1 1.21.6 --last --generated unknown` and `set 2 1.21.10 --generated 1.21.10` show in `/season version show` and on the picker's red areas; a start on a new version appends it to the season being played and never changes Seasons 1 and 2 (M13).
 - A134. A player downloads their own data as a zip, once an hour, and nobody else's; `/season export` writes a bundle that `verify` accepts; `/web yearbook` writes the season's yearbook, served by the dashboard and loading nothing from another site, with a player who keeps their recaps private named but without figures (M12).
 - A109. `/hof cell clear` on a cell with a filled chest is refused and names the chest; clearing an empty cell and `/hof cell clear undo` put it back block for block; the clear a deal made on its own is put back the same way (1.8.2).
 - A103. The dashboard's banner counts down to the End opening by date; the Rules and zones widget lists the End with its dimension and countdown and Homecoming waiting for the dragon; Server at a glance doesn't say no Homecoming is planned; a toast says the End is open when it opens; the Hall page opens on the season being played, its plan flat with the hub marked, under the Hall map (1.8.0).
@@ -1996,7 +2052,7 @@ Season 3 needs M0 to M3. The rest can follow during the season. Each milestone i
 13. **M10 Rich dashboard and web operations** (plan in `docs/plans/m10-rich-dashboard.md`, for 1.5.0). The biome explorer and checklists for multi-step advancements, the firsts board, goals kept in the browser, history charts, a map that fills its card, scrollable widgets, finer admin permissions, `/web reload`, `/web check` and `/web upgrade`, and DNS and hosting guides that start without Cloudflare.
 14. **M11 Setup wizard, zone tools, Hall and museum fixes** (plan in `docs/plans/m11-setup-and-hall.md`, for 1.6.0, with the Hall fixes first in 1.4.1). A Setup phase with a wizard, checkpoints and rollback, presets, and safe import of past seasons. Polygon zones, union and difference zones, zone groups, drafts and drawing tools. A configurable interaction policy and item exchange in the Hall, protected cell shells, placeholder figures for late returners, `/hof why`, owner-placed figures and anchors, and text that doesn't clip. Museums by command, with `/museum` to visit them. A practice world. Released as 1.6.0; drawing zones on the dashboard's map moved to M15.
 15. **Between M11 and M12: 1.7.0 and 1.8.0.** Unlock countdowns, Homecoming after the dragon, End events, past seasons' firsts and the egg-flag fix (1.7.0); what's coming in game and on the dashboard, decorating at Homecoming, ranked cells and the Hall map (1.8.0).
-16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12** (1.9.0, `docs/plans/m12-recaps-and-history.md`): season summaries kept for good, recaps in game and on the dashboard, history across seasons, a player's data, Seasons bundles and yearbooks; scenarios A132 to A134. **M13**: votes, events, notifications and the season picker, a seed-safe shared map on BlueMap for choosing the next spawn (`docs/plans/m13-votes-and-season-picker.md`). **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15**: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations). **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms. **M18** (long term): worlds, moving to a new world with the Hall and everyone's history, realms, data apart from worlds, and an optional SeasonsMultiverse (`docs/plans/m18-worlds.md`).
+16. **What's next** (outline in `docs/plans/roadmap.md`, reordered 2026-12-05). **1.8.1**: ops pass any link's `when`, and every Dependabot PR resolved (`docs/plans/patch-1.8.1-link-ops.md`). **M12** (1.9.0, `docs/plans/m12-recaps-and-history.md`): season summaries kept for good, recaps in game and on the dashboard, history across seasons, a player's data, Seasons bundles and yearbooks; scenarios A132 to A134. **M13** (1.10.0, `docs/plans/m13-votes-and-season-picker.md`): the season picker, a seed-safe shared map for choosing the next spawn, with previews, versions per season and pruning candidates' land nobody chose; votes, scheduled announcements, an events calendar and notifications; scenarios A115 to A123. **M14**: the live Hall, with live galleries, cells that move and live displays (`docs/plans/m14-live-hall.md`). **M15**: reach (PlaceholderAPI, LuckPerms contexts, more map plugins, translations). **M16**: the admin web console, with the link manager and zone drawing on BlueMap (`docs/plans/m16-admin-web-console.md`). **M17**: platforms. **M18** (long term): worlds, moving to a new world with the Hall and everyone's history, realms, data apart from worlds, and an optional SeasonsMultiverse (`docs/plans/m18-worlds.md`).
 17. **Later: Seasons Adapters.** Fabric, then NeoForge, when a real server asks, each passing the same scenario suite. Bedrock players through Geyser if TheRanch wants them, after checking how mannequins and the archive view look to them.
 
 **Open decisions**
@@ -2079,6 +2135,11 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | `/hof` works from anywhere after Homecoming by default (`hof.entry.anywhere: after-homecoming`) (1.8.2) | Peter |
 | Long seasons: the window stays open from Homecoming, players who join later are dealt a cell in final decorating, the week before the end (1.8.4) | Peter |
 | The dragon egg goes to the slayer named for its season and slayer, the museum shows a copy from the kill, and a season's egg can be given again by command (1.8.4) | Peter |
+| The next spawn is chosen with the season picker: players pin and vote on a shared map, warnings never block, and the winner becomes the spawn only by an admin in game (M13) | Peter |
+| Chunkbase isn't used: it needs the seed in the browser. The picker's map is drawn on the server, and the seed never leaves it (M13) | Peter |
+| Seasons never upgrades the game. It generates only small, budgeted previews, records their version, and warns when the version changes before launch (M13) | Peter |
+| Candidate land nobody chose is pruned, the one exception to "no trimming": only untouched chunks, on an admin's confirmation, at startup before worlds load, journalled, with a backup (M13, 2026-12-05) | Peter |
+| Ballots and pins are the dashboard's first writes, a player's own choices; a passed vote offers its command and never runs it (M13) | Peter |
 
 ## Sources
 

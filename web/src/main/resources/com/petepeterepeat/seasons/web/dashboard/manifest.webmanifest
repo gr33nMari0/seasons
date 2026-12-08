@@ -1,0 +1,11 @@
+{
+  "name": "Seasons",
+  "short_name": "Seasons",
+  "description": "This server's Seasons dashboard",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/app/design/art/logo-tile.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
