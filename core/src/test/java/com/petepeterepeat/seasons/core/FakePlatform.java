@@ -225,8 +225,12 @@ public final class FakePlatform {
 
   public record Copy(PlayerId viewer, Message title, List<Optional<NeutralItem>> items) {}
 
-  /** Seasons' displays in the world, by id. */
-  public final Map<java.util.UUID, Drawn> displays = new java.util.LinkedHashMap<>();
+  /**
+   * Seasons' displays in the world, by id. Synchronised: work a worker thread finishes runs "on the
+   * server thread" here on that worker (M14's measures), so it may draw while a test reads.
+   */
+  public final Map<java.util.UUID, Drawn> displays =
+      java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
 
   /**
    * One display.
@@ -1420,10 +1424,12 @@ public final class FakePlatform {
 
           @Override
           public List<Displays.Shown> tagged(Position min, Position max) {
-            return displays.entrySet().stream()
-                .filter(e -> within(e.getValue().at(), min, max))
-                .map(e -> new Displays.Shown(e.getKey(), e.getValue().tag(), e.getValue().at()))
-                .toList();
+            synchronized (displays) {
+              return displays.entrySet().stream()
+                  .filter(e -> within(e.getValue().at(), min, max))
+                  .map(e -> new Displays.Shown(e.getKey(), e.getValue().tag(), e.getValue().at()))
+                  .toList();
+            }
           }
 
           @Override
@@ -1444,15 +1450,17 @@ public final class FakePlatform {
 
           @Override
           public int removeTagged(Position min, Position max, String tagPrefix) {
-            List<java.util.UUID> gone =
-                displays.entrySet().stream()
-                    .filter(e ->
-                        within(e.getValue().at(), min, max)
-                            && e.getValue().tag().startsWith(tagPrefix))
-                    .map(Map.Entry::getKey)
-                    .toList();
-            gone.forEach(displays::remove);
-            return gone.size();
+            synchronized (displays) {
+              List<java.util.UUID> gone =
+                  displays.entrySet().stream()
+                      .filter(e ->
+                          within(e.getValue().at(), min, max)
+                              && e.getValue().tag().startsWith(tagPrefix))
+                      .map(Map.Entry::getKey)
+                      .toList();
+              gone.forEach(displays::remove);
+              return gone.size();
+            }
           }
 
           @Override
