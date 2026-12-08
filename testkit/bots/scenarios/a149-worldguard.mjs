@@ -5,6 +5,7 @@
 import { MINUTE, SECOND, assert } from '../lib/context.mjs'
 import { FLOOR } from '../lib/hall.mjs'
 import { liveGallery } from '../lib/live.mjs'
+import { bed as placeBed } from '../lib/visits.mjs'
 
 export default {
   name: 'a149-worldguard',
@@ -16,7 +17,10 @@ export default {
     const alex = await ctx.join('Alex')
     await ctx.waitForMessages(alex, /^Your Hall of Fame cell for Season 3 is c1 in season-3\.$/, 20 * SECOND, 'Alex\'s cell')
 
-    // /hof takes Alex to the Hall, and the Hall stops Alex breaking its floor.
+    // /hof takes Alex to the Hall from beside a bed, and the Hall stops Alex breaking its floor.
+    const out = await ctx.position(admin, 'Alex')
+    const bed = { x: Math.floor(out.x) + 1, y: Math.floor(out.y), z: Math.floor(out.z) }
+    await placeBed(ctx, admin, bed)
     await ctx.command(alex, '/hof', /./)
     await ctx.eventually(async () => {
       const at = await ctx.position(admin, 'Alex')

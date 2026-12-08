@@ -69,7 +69,7 @@ export default {
         assert(near(bots[name]) === 2, `${name} sees the board and their own line, not the other's: ${near(bots[name])}`)
       }
       const all = await ctx.command(admin, `/execute if entity @e[type=minecraft:text_display,x=${board.x + 0.5},y=${board.y + 2},z=${board.z + 0.5},distance=..3]`, /^Test (passed|failed)/)
-      assert(/count: [3-9]/.test(all), `the server holds a line for each of them: ${all}`)
+      assert(/count: [3-9]/i.test(all), `the server holds a line for each of them: ${all}`)
     }, 20_000)
   }
 }
