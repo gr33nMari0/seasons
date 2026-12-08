@@ -24,6 +24,7 @@ class StartupSummaryTest {
             false,
             false,
             new MapPublisher.Status.NotInstalled(),
+            "BlueMap",
             0,
             2,
             412);
@@ -35,7 +36,7 @@ class StartupSummaryTest {
             "Hall of Fame: not set up yet; /hof help shows where to start",
             "Journal clean; 0 player records, 0 waiting to be archived",
             "Discord: public webhook not set, admin webhook not set",
-            "BlueMap: not installed, so no map markers",
+            "Web map: none installed (BlueMap, squaremap or Pl3xMap), so no map markers",
             "Ready in 412 ms. Setup check found 2 problems: run /hof hall check");
   }
 
@@ -56,6 +57,7 @@ class StartupSummaryTest {
             true,
             false,
             new MapPublisher.Status.Published(12, 3),
+            "BlueMap",
             1,
             0,
             90);
@@ -88,6 +90,7 @@ class StartupSummaryTest {
             false,
             false,
             new MapPublisher.Status.Waiting(),
+            "BlueMap",
             0,
             0,
             5);

@@ -34,7 +34,7 @@ export default {
     has(/^Hall of Fame: not set up yet/, 'the Hall')
     has(/^Journal clean; 0 player records, 0 waiting to be archived$/, 'the journal and records')
     has(/^Discord: public webhook not set, admin webhook not set$/, 'the webhooks')
-    has(/^BlueMap: /, 'the map')
+    has(/^(Web map|BlueMap|squaremap|Pl3xMap)[^:]*: /, 'the map')
     // A fresh install has no Hall, so its setup check finds something to do.
     assert(/^Ready in \d+ ms\. Setup check found \d+ problems?: run \/hof hall check$/.test(summary.at(-1)), `the last line points at /hof hall check: ${summary.at(-1)}`)
 

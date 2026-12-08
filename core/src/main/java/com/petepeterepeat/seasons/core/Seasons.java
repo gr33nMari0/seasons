@@ -1019,7 +1019,7 @@ public final class Seasons implements SeasonsApi {
                 vaults,
                 halls,
                 pets::waiting,
-                maps::status,
+                maps,
                 audit,
                 roster,
                 fight,
@@ -1611,6 +1611,7 @@ public final class Seasons implements SeasonsApi {
                   config.get().secrets().discordWebhook().isPresent(),
                   config.get().secrets().adminWebhook().isPresent(),
                   maps.status(),
+                  maps.name(),
                   startupProblems.size(),
                   HallCheck.run(
                           halls.layout(),

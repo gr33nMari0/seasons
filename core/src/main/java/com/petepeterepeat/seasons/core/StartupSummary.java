@@ -44,6 +44,7 @@ final class StartupSummary {
       boolean publicWebhook,
       boolean adminWebhook,
       MapPublisher.Status map,
+      String mapName,
       int configProblems,
       int hallProblems,
       long readyMillis) {}
@@ -65,10 +66,13 @@ final class StartupSummary {
             + (facts.adminWebhook() ? "set" : "not set"));
     out.add(
         switch (facts.map()) {
-          case MapPublisher.Status.NotInstalled _ -> "BlueMap: not installed, so no map markers";
-          case MapPublisher.Status.Waiting _ -> "BlueMap: found; markers follow once it has loaded";
+          case MapPublisher.Status.NotInstalled _ ->
+              "Web map: none installed (BlueMap, squaremap or Pl3xMap), so no map markers";
+          case MapPublisher.Status.Waiting _ ->
+              facts.mapName() + ": found; markers follow once it has loaded";
           case MapPublisher.Status.Published published ->
-              "BlueMap: "
+              facts.mapName()
+                  + ": "
                   + count(published.markers(), "marker")
                   + " on "
                   + count(published.maps(), "map");
