@@ -4,6 +4,7 @@ package com.petepeterepeat.seasons.core;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.petepeterepeat.seasons.core.announce.Webhooks;
+import com.petepeterepeat.seasons.core.event.Intent;
 import com.petepeterepeat.seasons.core.hall.Gallery;
 import com.petepeterepeat.seasons.core.hall.GalleryFiles;
 import com.petepeterepeat.seasons.core.map.MapPublisher;
@@ -182,6 +183,129 @@ class HallDisplaysTest {
   }
 
   @Test
+  void aDisplaysFacingAndSizeAreSetWhenAddedChangedByCommandAndKeptInTheFile() throws IOException {
+    played("Alex", 10);
+    lookAt(34, 63, 5);
+    assertThat(hof("/hof display add top leaderboard play-time --facing sideways").getFirst())
+        .contains("--facing takes viewer");
+    assertThat(hof("/hof display add top leaderboard play-time --scale 9").getFirst())
+        .contains("from 0.25 to 4");
+    hof("/hof display add top leaderboard play-time --facing fixed --scale 2");
+    eventually(() -> assertThat(looks("hall-display/top")).containsOnly(look(2.0, true)));
+    String file = Files.readString(dir.resolve("world/seasons/displays.yml"));
+    assertThat(file).contains("facing: fixed").contains("scale: 2.0");
+    assertThat(hof("/hof display info top").getFirst()).contains("facing fixed, size 2");
+
+    assertThat(hof("/hof display set top facing viewer").getFirst())
+        .contains("now faces viewer at size 2");
+    assertThat(hof("/hof display set top scale 0.5").getFirst())
+        .contains("now faces viewer at size 0.5");
+    assertThat(hof("/hof display set top colour red").getFirst())
+        .contains("changes facing or scale");
+    eventually(() -> assertThat(looks("hall-display/top")).containsOnly(look(0.5, false)));
+    // A viewer's own line under the board takes its look too.
+    eventually(() ->
+        assertThat(
+                fake.seenOnlyBy.keySet().stream()
+                    .filter(fake.displays::containsKey)
+                    .map(fake.textLooks::get)
+                    .toList())
+            .containsOnly(look(0.5, false)));
+
+    hof("/hof undo");
+    eventually(() -> assertThat(looks("hall-display/top")).containsOnly(look(2.0, false)));
+  }
+
+  @Test
+  void aDisplayWithNoFacingOrScaleInItsFileTurnsToItsReaderAtSizeOne() {
+    lookAt(34, 63, 5);
+    hof("/hof display add top counter players");
+    eventually(() -> assertThat(looks("hall-display/top")).containsOnly(look(1.0, false)));
+    assertThat(hof("/hof display info top").getFirst()).contains("facing viewer, size 1");
+  }
+
+  @Test
+  void aPodiumsFiguresShowNoNameTagOfTheirOwnAndItsTitleStandsAboveItsPlaces() {
+    played("Alex", 10);
+    played("Sam", 90);
+    played("Kim", 40);
+    lookAt(37, 63, 15);
+    hof("/hof display add best podium play-time --facing fixed --scale 1.5");
+    eventually(() -> {
+      List<FakePlatform.Drawn> figures =
+          fake.displays.values().stream()
+              .filter(d -> d.tag().equals("hall-display/best") && d.figure().isPresent())
+              .toList();
+      assertThat(figures).hasSize(3);
+      double highestPlace = 0;
+      for (FakePlatform.Drawn figure : figures) {
+        double feet = figure.at().y();
+        List<Double> above =
+            fake.displays.entrySet().stream()
+                .filter(e ->
+                    e.getValue().tag().equals("hall-display/best")
+                        && fake.texts.containsKey(e.getKey())
+                        && Math.abs(e.getValue().at().x() - figure.at().x()) < 0.01
+                        && Math.abs(e.getValue().at().z() - figure.at().z()) < 0.01)
+                .map(e -> e.getValue().at().y() - feet)
+                .sorted()
+                .toList();
+        // The podium's own text names each figure, over its head; the figure shows no name tag.
+        assertThat(figure.figure().orElseThrow().named()).isFalse();
+        assertThat(above.getFirst()).isGreaterThanOrEqualTo(2.0);
+        highestPlace = Math.max(highestPlace, above.getFirst() + feet);
+      }
+      double title =
+          fake.displays.entrySet().stream()
+              .filter(e ->
+                  e.getValue().tag().equals("hall-display/best")
+                      && fake.texts.containsKey(e.getKey())
+                      && TestSource.plain(fake.texts.get(e.getKey())).contains("Play time"))
+              .mapToDouble(e -> e.getValue().at().y())
+              .max()
+              .orElseThrow();
+      assertThat(title).isGreaterThan(highestPlace + 1.0);
+      assertThat(looks("hall-display/best")).containsOnly(look(1.5, true));
+    });
+  }
+
+  @Test
+  void theWandPicksADisplayUpTurnsItAndStandsItElsewhere() throws IOException {
+    lookAt(34, 63, 5);
+    hof("/hof display add gems counter players");
+    Path file = dir.resolve("world/seasons/displays.yml");
+    assertThat(Files.readString(file)).contains("yaw: 180.0");
+
+    // The wand's Hall menu on the display's block: move it.
+    wand(34, 63, 5, false, false);
+    fake.choices.getLast().click("minecraft:sticky_piston");
+    assertThat(saidToAdmin()).anyMatch(l -> l.startsWith("Holding display gems"));
+    // Sneak and scroll up: a quarter turn.
+    fake.handler.decide(new Intent.WandScroll(admin.id(), 1, 0, true));
+    // Not into a cell.
+    wand(6, 63, 6, false, false);
+    assertThat(saidToAdmin()).anyMatch(l -> l.contains("That block is in a cell"));
+    wand(37, 63, 8, false, false);
+    assertThat(saidToAdmin()).anyMatch(l -> l.equals("Moved display gems to 37, 63, 8."));
+    String moved = Files.readString(file);
+    assertThat(moved).contains("- 37").contains("- 8").contains("yaw: 270.0");
+
+    // Turned from the menu, and a held display put back with a left click.
+    wand(37, 63, 8, false, false);
+    fake.choices.getLast().click("minecraft:observer");
+    assertThat(Files.readString(file)).contains("yaw: 0.0");
+    wand(37, 63, 8, false, false);
+    fake.choices.getLast().click("minecraft:sticky_piston");
+    wand(33, 63, 3, true, false);
+    assertThat(saidToAdmin()).anyMatch(l -> l.equals("Put display gems back."));
+    assertThat(Files.readString(file)).contains("- 37");
+
+    // One /hof undo takes the turn back.
+    hof("/hof undo");
+    assertThat(Files.readString(file)).contains("yaw: 270.0");
+  }
+
+  @Test
   void displaysGoOnlyInTheHallAndDisplayAreasCountAsHall() {
     lookAt(100, 63, 100);
     assertThat(hof("/hof display add far counter players").getFirst())
@@ -264,6 +388,30 @@ class HallDisplaysTest {
   }
 
   // Helpers
+
+  private static FakePlatform.TextLook look(double scale, boolean fixed) {
+    return new FakePlatform.TextLook(scale, fixed);
+  }
+
+  /** The look of every text display a display draws now. */
+  private List<FakePlatform.TextLook> looks(String tag) {
+    return fake.displays.entrySet().stream()
+        .filter(e -> e.getValue().tag().equals(tag) && fake.texts.containsKey(e.getKey()))
+        .map(e -> fake.textLooks.getOrDefault(e.getKey(), look(-1, false)))
+        .toList();
+  }
+
+  private void wand(int x, int y, int z, boolean left, boolean sneaking) {
+    fake.handler.decide(
+        new Intent.UseWand(admin.id(), Position.of(WORLD, x, y, z), "up", left, sneaking));
+  }
+
+  private List<String> saidToAdmin() {
+    return fake.sent.stream()
+        .filter(s -> s.player().equals(admin.id()))
+        .map(s -> TestSource.plain(s.message()))
+        .toList();
+  }
 
   private void played(String name, long minutes) {
     PlayerRef player = players.get(name);

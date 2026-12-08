@@ -90,6 +90,7 @@ Each milestone should move at least one of these forward and must not set back t
 | **Patch** | 1.10.1 | Review of M13: prune crash safety, notifications only to push services, BlueMap behind `MapPublisher`, `docs/architecture.md` and `ArchitectureTest` (done) | 3, 4, 5 |
 | **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays (built; its dashboard part comes next) | 2, 3 |
 | **M15** | 1.12.0 | Reach: M14's dashboard part, placeholders, LuckPerms contexts, squaremap and Pl3xMap, languages, `SeasonEnded` (done) | 4, 2 |
+| **Patch** | 1.12.1 | Hall displays: fixed facing, sizes, moving with the wand; podium figures without their own name tags (done) | 1, 2 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
 | M17 | ongoing | Platforms: new drops, Folia, Fabric, NeoForge, Geyser | 4 |
 | M18 | 3.0.0 (long term) | Worlds: moving to a new world with the Hall and everyone's history, realms, data apart from worlds, SeasonsMultiverse; a new world each season and networks | 3, 4, 1 |

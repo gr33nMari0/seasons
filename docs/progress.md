@@ -35,6 +35,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | M13 Votes, events and the season picker | Released as 1.10.0 (#76; plan in `docs/plans/m13-votes-and-season-picker.md`; readings 453 to 474) | A115 to A123; see M13, below |
 | M14 The live Hall | Built for 1.11.0 (plan in `docs/plans/m14-live-hall.md`; readings 476 to 482) | A135 to A142, A43 widened; see M14, below |
 | M15 Reach | Built for 1.12.0 | A143 to A149; A140 widened |
+| 1.12.1 Display look | Released as 1.12.1 (plan in `docs/plans/patch-1.12.1-display-look.md`; readings 493 to 496): displays' facing and size, moving them with the wand, podium figures without their own name tags | A150 (`a150-display-look`); unit: `HallDisplaysTest` |
 | 1.10.1 Review of M13, and the seams | Released as 1.10.1 (plan and findings in `docs/plans/patch-1.10.1-review.md`; reading 475): prunes safe against a crash while backing up, notifications only to browsers' push services, BlueMap's redraw behind `MapPublisher`, `docs/architecture.md` | unit: `PruneTest`, `PushTest`, `BlueMapPublisherTest`, `WebTest`, `ArchitectureTest`; `m10-biomes` made race-free |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).

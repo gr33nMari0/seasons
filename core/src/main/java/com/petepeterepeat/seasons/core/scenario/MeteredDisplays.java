@@ -45,6 +45,18 @@ public final class MeteredDisplays implements Displays {
   }
 
   @Override
+  public java.util.Optional<UUID> spawnTextFor(
+      com.petepeterepeat.seasons.core.port.PlayerId viewer,
+      Position position,
+      Message text,
+      String tag,
+      double scale,
+      boolean fixed) {
+    return timed(
+        "spawnTextFor", () -> platform.spawnTextFor(viewer, position, text, tag, scale, fixed));
+  }
+
+  @Override
   public UUID spawnText(Position position, Message text, String tag, double scale) {
     return timed("spawnText", () -> platform.spawnText(position, text, tag, scale));
   }

@@ -58,6 +58,16 @@ final class DisplaysFile {
                 0);
         String measure = n.node("measure").getString("");
         long goal = n.node("goal").getLong(0);
+        String facing = n.node("facing").getString(HallDisplays.VIEWER);
+        Optional<Boolean> fixed = HallDisplays.fixedOf(facing);
+        if (fixed.isEmpty()) {
+          LOG.warn("{}: display {} has facing {}; it turns to its reader", file, id, facing);
+        }
+        double asked = n.node("scale").getDouble(1.0);
+        double scale = Math.max(HallDisplays.MIN_SCALE, Math.min(HallDisplays.MAX_SCALE, asked));
+        if (scale != asked) {
+          LOG.warn("{}: display {} has scale {}; drawn at {}", file, id, asked, scale);
+        }
         displays.put(
             id,
             new Display(
@@ -67,7 +77,9 @@ final class DisplaysFile {
                 measure.isEmpty() ? Optional.empty() : Optional.of(measure),
                 n.node("top").getInt(kind.get() == Kind.PODIUM ? 3 : 5),
                 n.node("season").getString("this"),
-                goal > 0 ? OptionalLong.of(goal) : OptionalLong.empty()));
+                goal > 0 ? OptionalLong.of(goal) : OptionalLong.empty(),
+                fixed.orElse(false),
+                scale));
       }
     } catch (IOException e) {
       LOG.warn("Can't read {}; no Hall displays are drawn", file, e);
@@ -93,6 +105,13 @@ final class DisplaysFile {
         n.node("season").set(d.span());
         if (d.goal().isPresent()) {
           n.node("goal").set(d.goal().getAsLong());
+        }
+        // Only when not the default, so files from before 1.12.1 read and write the same.
+        if (d.fixed()) {
+          n.node("facing").set(HallDisplays.FIXED);
+        }
+        if (d.scale() != 1.0) {
+          n.node("scale").set(d.scale());
         }
       }
       StringWriter out = new StringWriter();

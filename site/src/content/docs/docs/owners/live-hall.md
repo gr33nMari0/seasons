@@ -84,6 +84,36 @@ Stand in the hub, look at the block a display should stand on, and add it:
 
 A display faces you as you add it; `/hof display turn <id>` turns it a quarter. `/hof display move <id>` moves it to the block you look at, `/hof display remove <id>` takes it away, and `/hof display list` and `/hof display info <id>` show them. `/hof undo` puts back your last display change. From the console or a command block, add `--at x y z`.
 
+A podium's text names each figure, so the figures show no name tag of their own.
+
+### Facing and size
+
+By default a display's text turns to face whoever reads it. To make it face one way like a sign, the way the display faces, add `--facing fixed`. To draw it bigger or smaller, add `--scale` with a size from 0.25 to 4:
+
+```text
+/hof display add kills leaderboard mob-kills --facing fixed --scale 1.5
+/hof display add clock clock --scale 2.5
+```
+
+To change a display you already have:
+
+```text
+/hof display set kills facing fixed
+/hof display set kills facing viewer
+/hof display set clock scale 0.75
+```
+
+Text grows upwards from where it stands, so a bigger board keeps its bottom line where it was. This applies to a podium's names and title too, but its figures stay life size. A player's own line under a leaderboard takes the board's facing and size. With a fixed display, use `/hof display turn` to point it the right way.
+
+### Moving displays with the wand
+
+Hold the wand (`/hof wand`) and right-click the block a display stands on, or a block next to it. The menu offers:
+
+- **Move display**: picks it up. An outline shows where it would stand: white where it can go, red where it can't (outside the Hall, or in a cell). Sneak and scroll to turn it a quarter at a time, right-click a block to stand it there, or left-click to put it back.
+- **Turn display**: turns it a quarter where it stands.
+
+Each move or turn is one change that `/hof undo` takes back.
+
 `--season all` shows all seasons together (the game's own totals), and `--season 2` a finished season, from what each player's archive recorded, such as a museum's "Season 2's top three". Typed statistics and advancements are counted for this season and all seasons only.
 
 ### Your own line

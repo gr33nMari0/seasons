@@ -263,6 +263,13 @@ public final class FakePlatform {
   public final Map<java.util.UUID, PlayerId> seenOnlyBy =
       new java.util.concurrent.ConcurrentHashMap<>();
 
+  /** A text display's size, and whether it keeps its yaw (1.12.1). */
+  public record TextLook(double scale, boolean fixed) {}
+
+  /** Each text display drawn at a size or fixed, by display id. */
+  public final Map<java.util.UUID, TextLook> textLooks =
+      new java.util.concurrent.ConcurrentHashMap<>();
+
   public final Map<java.util.UUID, NeutralItem> items = new HashMap<>();
 
   /** Fireworks set off at positions, such as Homecoming's at the spawn. */
@@ -1427,9 +1434,30 @@ public final class FakePlatform {
           }
 
           @Override
+          public Optional<java.util.UUID> spawnTextFor(
+              PlayerId viewer,
+              Position position,
+              Message text,
+              String tag,
+              double scale,
+              boolean fixed) {
+            Optional<java.util.UUID> id = spawnTextFor(viewer, position, text, tag);
+            id.ifPresent(i -> textLooks.put(i, new TextLook(scale, fixed)));
+            return id;
+          }
+
+          @Override
           public java.util.UUID spawnText(Position position, Message text, String tag) {
             java.util.UUID id = add(new Drawn(tag, position, List.of(), "text"));
             texts.put(id, text);
+            return id;
+          }
+
+          @Override
+          public java.util.UUID spawnText(
+              Position position, Message text, String tag, double scale, boolean fixed) {
+            java.util.UUID id = spawnText(position, text, tag);
+            textLooks.put(id, new TextLook(scale, fixed));
             return id;
           }
 

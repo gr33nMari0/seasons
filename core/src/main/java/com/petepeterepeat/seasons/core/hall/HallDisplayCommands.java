@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * The command tree of Hall displays, display areas and showcases (M14; split out of {@link
- * HallDisplays} in M15, debt D7): {@code /hof display add|move|turn|remove|list|info}, {@code /hof
- * area add|remove|list} and {@code /hof gallery showcase}. What each does is in {@link
+ * HallDisplays} in M15, debt D7): {@code /hof display add|move|turn|set|remove|list|info}, {@code
+ * /hof area add|remove|list} and {@code /hof gallery showcase}. What each does is in {@link
  * HallDisplays}.
  */
 final class HallDisplayCommands {
@@ -46,6 +46,23 @@ final class HallDisplayCommands {
                     CommandNode.literal("turn")
                         .then(
                             CommandNode.argument("id", ArgumentType.id()).executes(displays::turn)))
+                .then(
+                    CommandNode.literal("set")
+                        .then(
+                            CommandNode.argument("id", ArgumentType.id())
+                                .then(
+                                    CommandNode.argument("what", ArgumentType.word())
+                                        .suggests((s, t) -> List.of("facing", "scale"))
+                                        .then(
+                                            CommandNode.argument("value", ArgumentType.word())
+                                                .suggests((s, t) ->
+                                                    List.of(
+                                                        HallDisplays.VIEWER,
+                                                        HallDisplays.FIXED,
+                                                        "0.5",
+                                                        "1",
+                                                        "2"))
+                                                .executes(displays::set)))))
                 .then(
                     CommandNode.literal("remove")
                         .then(

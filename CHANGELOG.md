@@ -4,6 +4,17 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-09
+
+### Added
+
+- A Hall display's text can face one way like a sign (`--facing fixed`) instead of turning to whoever reads it, and can be drawn at any size from 0.25 to 4 (`--scale`). `/hof display set <id> facing|scale <value>` changes either, and `/hof undo` takes it back. A viewer's own line under a leaderboard takes the board's facing and size.
+- The wand moves Hall displays: right-click the block a display stands on and choose **Move display** to pick it up, sneak and scroll to turn it, and right-click where it goes (left-click puts it back). **Turn display** turns it a quarter.
+
+### Fixed
+
+- A podium's figures no longer show their own name tag and "NPC" label as well as the podium's text: the podium's text names them. Its title stands higher the bigger its text, so it never overlaps the places.
+
 ## [1.12.0] - 2026-12-08
 
 ### Added
