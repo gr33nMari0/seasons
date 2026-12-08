@@ -91,7 +91,9 @@ export default {
     assert(await pop.getAttribute('target') === '_blank', 'in a new tab')
     await page.page.click('[data-widget="map"] [data-action="map-fullscreen"]')
     await page.page.waitForFunction(() => document.fullscreenElement?.classList.contains('map'), null, { timeout: 5 * SECOND })
-    assert(await page.page.locator('[data-widget="map"] [data-action="map-fullscreen"]').getAttribute('aria-pressed') === 'true', 'the button says the map is full screen')
+    // The button follows the fullscreenchange event, which may land a moment after the element.
+    const said = await page.page.waitForFunction(() => document.querySelector('[data-widget="map"] [data-action="map-fullscreen"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5 * SECOND }).then(() => true, () => false)
+    assert(said, 'the button says the map is full screen')
     await page.page.click('[data-widget="map"] [data-action="map-fullscreen"]')
     await page.page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5 * SECOND })
 

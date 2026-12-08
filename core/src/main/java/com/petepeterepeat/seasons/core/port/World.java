@@ -168,7 +168,10 @@ public interface World {
     return 0;
   }
 
-  /** Whether a plugin is installed and enabled, such as {@code Chunky} (M13). */
+  /**
+   * Whether a plugin is installed and enabled, such as {@code Chunky} (M13). Names another plugin
+   * from the core, so it's an escape hatch too (docs/architecture.md, D2).
+   */
   default boolean pluginEnabled(String name) {
     return false;
   }
@@ -178,7 +181,10 @@ public interface World {
     return Optional.empty();
   }
 
-  /** Runs a command as the console (M13), such as Chunky's or BlueMap's own. Server thread. */
+  /**
+   * Runs a command as the console (M13): Chunky's own, for now. An escape hatch, not a port: a
+   * typed port should replace it (docs/architecture.md, D2). Server thread.
+   */
   default void console(String command) {}
 
   /** Loads (and generates if needed) the chunk holding a position without stalling the tick. */

@@ -13,6 +13,7 @@ import com.petepeterepeat.seasons.core.config.ConfigSnapshot;
 import com.petepeterepeat.seasons.core.config.SeasonFile;
 import com.petepeterepeat.seasons.core.config.SeasonsConfig;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
+import com.petepeterepeat.seasons.core.map.MapPublisher;
 import com.petepeterepeat.seasons.core.message.Message;
 import com.petepeterepeat.seasons.core.message.Messages;
 import com.petepeterepeat.seasons.core.port.Platform;
@@ -71,6 +72,7 @@ public final class Pruner {
   private final AuditLog audit;
   private final Announcer announcer;
   private final PickerService picker;
+  private final MapPublisher maps;
   private final Path seasons;
   private final String permission;
   private final List<Runnable> changed = new ArrayList<>();
@@ -89,6 +91,7 @@ public final class Pruner {
       AuditLog audit,
       Announcer announcer,
       PickerService picker,
+      MapPublisher maps,
       Path seasons,
       String permission) {
     this.platform = platform;
@@ -97,6 +100,7 @@ public final class Pruner {
     this.audit = audit;
     this.announcer = announcer;
     this.picker = picker;
+    this.maps = maps;
     this.seasons = seasons;
     this.permission = permission;
   }
@@ -120,7 +124,7 @@ public final class Pruner {
   }
 
   /**
-   * At startup, after the bootstrap ran a plan: tells admins and the audit log, asks BlueMap to
+   * At startup, after the bootstrap ran a plan: tells admins and the audit log, asks the web map to
    * redraw the regions, and removes backups older than {@code picker.pruneKeep}.
    */
   public void started() {
@@ -156,20 +160,20 @@ public final class Pruner {
     removeOldBackups(config.get().config().picker().pruneKeep());
   }
 
+  /** Asks the web map, if any, to draw each pruned region again. */
   private void redrawMap(PrunePlan plan) {
-    if (!platform.world().pluginEnabled("BlueMap")) {
-      return;
-    }
-    String world = platform.world().worldName(PickerMap.OVERWORLD).orElse("world");
     Set<Long> regions = new LinkedHashSet<>();
     for (PrunePlan.Chunk c : plan.chunks()) {
       regions.add(key(c.x() >> 5, c.z() >> 5));
     }
+    List<MapPublisher.Bounds> areas = new ArrayList<>();
     for (long region : regions) {
-      int x = x(region) * 512 + 256;
-      int z = z(region) * 512 + 256;
-      platform.world().console("bluemap update " + world + " " + x + " " + z + " 362");
+      // A region is 512 blocks a side.
+      int minX = x(region) * 512;
+      int minZ = z(region) * 512;
+      areas.add(new MapPublisher.Bounds(minX, minZ, minX + 511, minZ + 511));
     }
+    maps.redraw(PickerMap.OVERWORLD, areas);
   }
 
   private void removeOldBackups(Duration keep) {

@@ -163,9 +163,10 @@ final class WebServer implements AutoCloseable {
     }
     if (!token.isEmpty()) {
       Optional<SessionStore.Session> session = sessions.find(token);
-      if (byHeader) {
-        session = session.filter(SessionStore.Session::pickerOnly);
-      }
+      // A picker-only token is good in the header only, and a cookie's only if it isn't one, so
+      // a write that skips the CSRF check (PickerRoutes) can never ride on a cookie.
+      boolean header = byHeader;
+      session = session.filter(s -> s.pickerOnly() == header);
       if (session.isPresent()) {
         SessionStore.Session s = session.get();
         viewer = new Viewer.Player(s.player(), s.name(), s.grants(), s.id(), s.pickerOnly());

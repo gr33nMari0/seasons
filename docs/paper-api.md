@@ -144,7 +144,7 @@ Compiled against `io.papermc.paper:paper-api` 26.3 (see `gradle/libs.versions.to
 | `World#locateNearestStructure(Location, Structure, int, boolean)` with `Structure.STRONGHOLD`, `StructureSearchResult#getLocation` | `PaperWorld`, `Survey` | The strongholds within the picker's map, without generating land (M13) |
 | `World#isChunkGenerated(int, int)`, `#getChunkAtAsync(int, int, boolean)`, `#getHighestBlockYAt(int, int, HeightMap)` | `PaperWorld`, `Previews` | Candidates' previews, a few chunks a tick within a budget; a winner's surface (M13) |
 | `Bukkit.getAverageTickTime` | `PaperWorld` | Pausing previews and the biome survey while the server is busy (M13) |
-| `PluginManager#isPluginEnabled`, `Bukkit.dispatchCommand`, `#getConsoleSender`, `World#getName` | `PaperWorld` | Chunky's pre-generation around an accepted spawn, and BlueMap's update of pruned regions, through their own commands (M13) |
+| `PluginManager#isPluginEnabled`, `Bukkit.dispatchCommand`, `#getConsoleSender`, `World#getName` | `PaperWorld` | Chunky's pre-generation around an accepted spawn, through its own commands (M13) |
 | `PluginBootstrap#bootstrap`, `BootstrapContext#getDataDirectory`, `#getLogger`; `bootstrapper` in `paper-plugin.yml` | `SeasonsBootstrap` | A confirmed prune of candidates' land, before any world loads (M13) |
 | `Bukkit.getPluginsFolder` | `PaperWorld` | On scenario servers only: a test's stand-in game version and strongholds (`plugins/Seasons/scenario-*.txt`), since their flat world has none (M13) |
 
@@ -156,6 +156,7 @@ Not Paper API, but checked the same way against each BlueMap release: `bluemap-a
 | --- | --- | --- |
 | `BlueMapAPI.onEnable`, `.onDisable`, `.unregisterListener`, `#getWorld(Object)` with Paper's `World`, `#getMaps`, `BlueMapWorld#getMaps`, `BlueMapMap#getMarkerSets` | `BlueMapPublisher` | Publishing to every map of each world, again after each reload |
 | `MarkerSet.builder()` (`#label`, `#toggleable`), `MarkerSet#put`, `#getMarkers`, `POIMarker.builder()` (`#label`, `#detail`, `#position(double, double, double)`, `#defaultIcon`), `ExtrudeMarker.builder()` (`#label`, `#detail`, `#shape`, `#holes`, `#centerPosition`, `#lineWidth`, `#lineColor`, `#fillColor`), `Shape.createRect`, `Shape.createCircle`, `Color(int, int, int, float)` | `BlueMapPublisher` | The Seasons marker set and the waypoint sets |
+| `BlueMapAPI#getRenderManager`, `RenderManager#scheduleMapUpdateTask(BlueMapMap, Collection<Vector2i>, boolean)` | `BlueMapPublisher` | Drawing pruned regions again after a prune at startup (`MapPublisher#redraw`, 1.10.1; before, a `bluemap update` console command from the core) |
 | `BlueMapAPI#getWebApp`, `WebApp#getWebRoot`, `#registerScript`, `#registerStyle`; `ShapeMarker.builder()` (`#shape(Shape, float)`, `#lineWidth`, `#lineColor`, `#fillColor`, `#depthTestEnabled`, `#centerPosition`), `Shape.createRect`, `MarkerSet.Builder#defaultHidden` | `BlueMapPublisher`, `Addon` | The season picker's marker set and its web addon (M13) |
 
 BlueMap's web app has no published API for addons, so the addon (`seasons-picker.js`) uses what the app itself exposes, checked against each BlueMap release by A119 in a real browser:

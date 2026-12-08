@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.core.picker;
 
+import com.petepeterepeat.seasons.core.store.AtomicFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,13 +27,25 @@ import java.util.stream.Stream;
  * still as planned has its entries cleared, and one that changed is skipped. Region files left
  * empty are moved into the backup, not deleted.
  *
- * <p>It is journalled in {@code data/prune.journal}: {@code PRUNE_STARTED} with the backup, then
- * {@code PRUNE_DONE}. A start that finds one started and not done puts every backed-up file back,
- * so the world is as the backup has it, then carries the plan out again from the start. Either way
- * the world ends as the plan or as the backup, never half.
+ * <p>It is journalled in {@code data/prune.journal}: {@code PRUNE_STARTED} with the backup, {@code
+ * PRUNE_BACKED_UP} once every copy is complete and on disk, then {@code PRUNE_DONE}. Nothing in the
+ * world changes before {@code PRUNE_BACKED_UP}. A start that finds a prune not done looks at how
+ * far it got:
+ *
+ * <ul>
+ *   <li>started but not backed up: the world wasn't touched, so the partial backup is set aside and
+ *       nothing is put back (a part-copied backup must never overwrite the world);
+ *   <li>backed up: every backed-up file is put back, so the world is as the backup has it;
+ *   <li>its result already written to the plan: it finished, and only {@code PRUNE_DONE} was
+ *       missing, which is added.
+ * </ul>
+ *
+ * <p>Then a plan with no result is carried out again from the start. Either way the world ends as
+ * the plan or as the backup, never half.
  */
 public final class PruneRunner {
   static final String STARTED = "PRUNE_STARTED";
+  static final String BACKED_UP = "PRUNE_BACKED_UP";
   static final String DONE = "PRUNE_DONE";
   static final List<String> FOLDERS = List.of("region", "entities", "poi");
   private static final DateTimeFormatter STAMP =
@@ -41,7 +54,13 @@ public final class PruneRunner {
   /** For tests: stops after so many files have been cleared, as a crash would. */
   interface Crash {
     void after(int cleared) throws IOException;
+
+    /** Stops after so many files have been copied into the backup. */
+    default void copied(int files) throws IOException {}
   }
+
+  /** A prune started and not done: its backup, and whether every copy was made. */
+  record Open(String backup, boolean backedUp) {}
 
   private PruneRunner() {}
 
@@ -62,11 +81,26 @@ public final class PruneRunner {
     Path planFile = seasons.resolve("data/prune.json");
     Path journal = seasons.resolve("data/prune.journal");
     Optional<PrunePlan> read = PrunePlan.read(planFile);
-    Optional<String> open = openBackup(journal);
+    Optional<Open> open = openBackup(journal);
     if (open.isPresent()) {
-      log.accept("A prune was cut short; putting back " + open.get() + " first");
-      restore(seasons.resolve(open.get()), Path.of(read.map(PrunePlan::folder).orElse("")));
-      append(journal, DONE + " rolled-back");
+      String name = open.get().backup();
+      boolean finished =
+          read.flatMap(PrunePlan::result).filter(r -> r.backup().equals(name)).isPresent();
+      if (finished) {
+        log.accept("The last prune finished; recording that it did");
+        append(journal, DONE + " " + name);
+      } else if (open.get().backedUp()) {
+        log.accept("A prune was cut short; putting back " + name + " first");
+        restore(seasons.resolve(name), Path.of(read.map(PrunePlan::folder).orElse("")));
+        append(journal, DONE + " rolled-back");
+      } else {
+        // Cut short while copying: nothing in the world changed, and the copies may be partial.
+        log.accept(
+            "A prune was cut short before it changed anything; its partial backup is set"
+                + " aside");
+        setAside(seasons.resolve(name));
+        append(journal, DONE + " rolled-back");
+      }
     }
     if (read.isEmpty() || !read.get().confirmed() || read.get().result().isPresent()) {
       return Optional.empty();
@@ -104,12 +138,14 @@ public final class PruneRunner {
         }
       }
     }
+    int copied = 0;
     for (String relative : byFile.keySet()) {
-      Path from = folder.resolve(relative);
-      Path to = backup.resolve(relative);
-      Files.createDirectories(to.getParent());
-      Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+      AtomicFiles.copy(folder.resolve(relative), backup.resolve(relative));
+      copied++;
+      crash.copied(copied);
     }
+    // Only now, with every copy complete and on disk, may the world change.
+    append(journal, BACKED_UP + " " + backupName);
     int cleared = 0;
     int emptied = 0;
     for (Map.Entry<String, List<int[]>> entry : byFile.entrySet()) {
@@ -138,22 +174,37 @@ public final class PruneRunner {
     return Optional.of(result);
   }
 
-  /** The backup of a prune started and not done, if the journal ends with one. */
-  static Optional<String> openBackup(Path journal) throws IOException {
+  /** The prune started and not done, if the journal ends with one. */
+  static Optional<Open> openBackup(Path journal) throws IOException {
     if (!Files.exists(journal)) {
       return Optional.empty();
     }
-    Optional<String> open = Optional.empty();
+    Optional<Open> open = Optional.empty();
     for (String stamped : Files.readAllLines(journal, StandardCharsets.UTF_8)) {
       int space = stamped.indexOf(' ');
       String line = space < 0 ? stamped : stamped.substring(space + 1);
       if (line.startsWith(STARTED + " ")) {
-        open = Optional.of(line.substring(STARTED.length() + 1).strip());
+        open = Optional.of(new Open(line.substring(STARTED.length() + 1).strip(), false));
+      } else if (line.startsWith(BACKED_UP + " ")) {
+        String name = line.substring(BACKED_UP.length() + 1).strip();
+        open = open.filter(o -> o.backup().equals(name)).map(o -> new Open(name, true));
       } else if (line.startsWith(DONE)) {
         open = Optional.empty();
       }
     }
     return open;
+  }
+
+  /** Renames a partial backup out of the way, so it's never mistaken for a whole one. */
+  private static void setAside(Path backup) throws IOException {
+    if (Files.isDirectory(backup)) {
+      Path aside = backup.resolveSibling(backup.getFileName() + "-partial");
+      int n = 1;
+      while (Files.exists(aside)) {
+        aside = backup.resolveSibling(backup.getFileName() + "-partial-" + n++);
+      }
+      Files.move(backup, aside);
+    }
   }
 
   /** Puts every backed-up file back where it was. */
@@ -168,9 +219,11 @@ public final class PruneRunner {
       }
       try (Stream<Path> files = Files.list(from)) {
         for (Path file : files.toList()) {
-          Path to = folder.resolve(sub).resolve(file.getFileName().toString());
-          Files.createDirectories(to.getParent());
-          Files.copy(file, to, StandardCopyOption.REPLACE_EXISTING);
+          String name = file.getFileName().toString();
+          if (name.endsWith(".tmp")) {
+            continue;
+          }
+          AtomicFiles.copy(file, folder.resolve(sub).resolve(name));
         }
       }
     }

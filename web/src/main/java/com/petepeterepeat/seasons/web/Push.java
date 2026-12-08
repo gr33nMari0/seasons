@@ -136,6 +136,10 @@ final class Push {
       JsonObject o = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
       for (JsonElement e : o.getAsJsonArray("subscriptions")) {
         JsonObject s = e.getAsJsonObject();
+        if (!validEndpoint(s.get("endpoint").getAsString())) {
+          // Saved before 1.10.1, when any public https address was taken: forgotten.
+          continue;
+        }
         subscriptions.add(
             new Subscription(
                 UUID.fromString(s.get("player").getAsString()),
@@ -166,17 +170,39 @@ final class Push {
     writer.replace(file, o.toString());
   }
 
-  /** Whether an endpoint is one a browser's push service gives: https, on a public host. */
+  /**
+   * The push services browsers use, by host: Chrome and the other Chromium browsers (Google's),
+   * Firefox (Mozilla's), Safari (Apple's) and Edge (Microsoft's). A host is one of these or a
+   * subdomain of one. Seasons Web posts only to these, so a subscription can't aim it at an address
+   * on the server's own network (1.10.1).
+   */
+  static final List<String> PUSH_SERVICES =
+      List.of(
+          "fcm.googleapis.com",
+          "android.googleapis.com",
+          "push.services.mozilla.com",
+          "push.apple.com",
+          "notify.windows.com");
+
+  /**
+   * Whether an endpoint is one a browser's push service gives: https on the usual port, no user
+   * name, on a host of {@link #PUSH_SERVICES}.
+   */
   static boolean validEndpoint(String endpoint) {
+    if (endpoint.length() > 1024) {
+      return false;
+    }
     try {
       URI uri = new URI(endpoint);
       String host = uri.getHost();
-      return "https".equals(uri.getScheme())
-          && host != null
-          && host.contains(".")
-          && !host.equals("localhost")
-          && !host.matches("[0-9.]+|\\[.*\\]")
-          && endpoint.length() <= 1024;
+      if (!"https".equals(uri.getScheme())
+          || host == null
+          || uri.getRawUserInfo() != null
+          || (uri.getPort() != -1 && uri.getPort() != 443)) {
+        return false;
+      }
+      String h = host.toLowerCase(java.util.Locale.ROOT);
+      return PUSH_SERVICES.stream().anyMatch(s -> h.equals(s) || h.endsWith("." + s));
     } catch (java.net.URISyntaxException e) {
       return false;
     }
@@ -249,6 +275,9 @@ final class Push {
   }
 
   private void deliver(Subscription s, byte[] plain, KeyPair k) {
+    if (!validEndpoint(s.endpoint())) {
+      return;
+    }
     try {
       byte[] body = encrypt(plain, UNB64.decode(s.p256dh()), UNB64.decode(s.auth()));
       URI endpoint = new URI(s.endpoint());
@@ -317,12 +346,23 @@ final class Push {
               + "\"\n";
       Files.createDirectories(secrets.getParent());
       Files.writeString(secrets, text);
+      ownerOnly(secrets);
       log.info("Made the notification keys, kept in {}", secrets.getFileName());
       return made;
     } catch (IOException | GeneralSecurityException | RuntimeException e) {
       log.error("Notifications are off: the keys can't be read or made: {}", e.getMessage());
       enabled = false;
       throw new IllegalStateException("No notification keys", e);
+    }
+  }
+
+  /** Makes a file readable by its owner only, where the file system has POSIX permissions. */
+  static void ownerOnly(Path file) {
+    try {
+      Files.setPosixFilePermissions(
+          file, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+    } catch (UnsupportedOperationException | IOException e) {
+      // Windows, or a file system without POSIX permissions: left as the server's user made it.
     }
   }
 

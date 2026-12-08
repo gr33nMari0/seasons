@@ -4,6 +4,19 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-08
+
+### Fixed
+
+- A prune cut short by a crash or power cut while its backup was being copied could, at the next start, copy the unfinished backup over the world's region files. The backup is now written and flushed in full before anything in the world changes, and a prune cut short before then puts nothing back. A prune that finished just before a crash is no longer undone.
+- Notifications are sent only to the push services browsers use (Google's, Mozilla's, Apple's and Microsoft's), on the usual https port. Before, any public https address was taken, which could aim Seasons Web at addresses on the server's own network. Saved subscriptions to any other address are dropped.
+- Seasons Web's `secrets.yml`, which holds the notification keys, is readable by the server's user only.
+
+### Changed
+
+- After a prune, BlueMap is asked through its API to draw the pruned regions again, rather than by a console command.
+- The BlueMap addon's picker-only login is accepted only as the addon sends it, never as a cookie.
+
 ## [1.10.0] - 2026-12-08
 
 ### Added

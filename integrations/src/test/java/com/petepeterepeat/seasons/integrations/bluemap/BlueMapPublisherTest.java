@@ -136,6 +136,40 @@ class BlueMapPublisherTest {
   }
 
   @Test
+  void aRedrawUpdatesTheRegionsItTouchesOnEveryMapOfThatWorldOnly() throws Exception {
+    FakeBlueMap api = blueMap();
+    BlueMapPublisher publisher = publisher();
+
+    publisher.redraw(
+        OVERWORLD,
+        List.of(
+            new com.petepeterepeat.seasons.core.map.MapPublisher.Bounds(0, 0, 511, 511),
+            new com.petepeterepeat.seasons.core.map.MapPublisher.Bounds(-512, 0, -1, 511),
+            new com.petepeterepeat.seasons.core.map.MapPublisher.Bounds(0, 0, 511, 511)));
+    publisher.flush();
+
+    assertThat(api.updates)
+        .containsExactlyInAnyOrder(
+            "world [(0, 0), (-1, 0)] forced", "preview-north [(0, 0), (-1, 0)] forced");
+  }
+
+  @Test
+  void regionsAreTheGamesRegionFilesAnAreaTouches() {
+    assertThat(
+            BlueMapPublisher.regions(
+                List.of(
+                    new com.petepeterepeat.seasons.core.map.MapPublisher.Bounds(
+                        -1, 500, 512, 512))))
+        .containsExactly(
+            new Vector2i(-1, 0),
+            new Vector2i(-1, 1),
+            new Vector2i(0, 0),
+            new Vector2i(0, 1),
+            new Vector2i(1, 0),
+            new Vector2i(1, 1));
+  }
+
+  @Test
   void itPublishesAgainWhenBlueMapReloads() throws Exception {
     FakeBlueMap first = blueMap();
     BlueMapPublisher publisher = publisher();
@@ -308,9 +342,53 @@ class BlueMapPublisherTest {
       unregisterInstance(this);
     }
 
+    /** Each update asked for: the map's id and the regions, in order. */
+    final List<String> updates = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     @Override
     public RenderManager getRenderManager() {
-      throw new UnsupportedOperationException();
+      return new RenderManager() {
+        @Override
+        public boolean scheduleMapUpdateTask(BlueMapMap map, boolean force) {
+          throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean scheduleMapUpdateTask(
+            BlueMapMap map, Collection<Vector2i> regions, boolean force) {
+          updates.add(map.getId() + " " + regions + (force ? " forced" : ""));
+          return true;
+        }
+
+        @Override
+        public boolean scheduleMapPurgeTask(BlueMapMap map) {
+          throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int renderQueueSize() {
+          return 0;
+        }
+
+        @Override
+        public int renderThreadCount() {
+          return 1;
+        }
+
+        @Override
+        public boolean isRunning() {
+          return true;
+        }
+
+        @Override
+        public void start() {}
+
+        @Override
+        public void start(int threadCount) {}
+
+        @Override
+        public void stop() {}
+      };
     }
 
     @Override

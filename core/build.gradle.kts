@@ -69,3 +69,10 @@ tasks.register<JavaExec>("permissionReference") {
     mainClass = "com.petepeterepeat.seasons.core.SiteReference"
     args("permissions", rootProject.file("site/src/data").path, rootProject.projectDir.path)
 }
+
+// ArchitectureTest reads the API's sources and docs/architecture.md, so a change to either runs it
+// again rather than taking a cached pass.
+tasks.test {
+    inputs.dir(rootProject.file("api/src/main/java"))
+    inputs.file(rootProject.file("docs/architecture.md"))
+}

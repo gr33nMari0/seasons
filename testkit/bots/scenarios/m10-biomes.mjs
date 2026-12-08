@@ -60,8 +60,11 @@ export default {
     assert(others.status === 200 && others.json.counts.biomes >= VISITED.length, `Sam sees Alex's counts: ${others.text}`)
     assert(others.json.advancements === undefined, `but not which biomes: ${others.text}`)
     assert((await visitor.get(path)).status === 401, 'a visitor sees nothing')
+    // Alex is a live bot, so the game may tick off the biome Alex stands in between two reads:
+    // the admin sees every biome Alex had, which biomes and not just how many.
     const full = await adminPhone.get(path)
-    assert(full.json.advancements?.[TIME]?.awarded.length === biomes.awarded.length, 'an admin sees it all')
+    const seen = full.json.advancements?.[TIME]?.awarded ?? []
+    assert(biomes.awarded.every((b) => seen.includes(b)), `an admin sees it all: ${full.text}`)
 
     // Everyone's counts, for the leader's line.
     const leaders = await samPhone.get('/api/v1/advancements/progress')
