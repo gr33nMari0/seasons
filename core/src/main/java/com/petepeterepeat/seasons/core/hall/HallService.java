@@ -531,6 +531,9 @@ public final class HallService {
 
     /** Two cells' contents swapped or moved (M14), put back by swapping them again. */
     record OfMove(String cell) implements Undo {}
+
+    /** A Hall display added, moved, turned or removed (M14). */
+    record OfDisplays() implements Undo {}
   }
 
   private final Map<String, Undo> undos = new HashMap<>();
@@ -582,6 +585,14 @@ public final class HallService {
 
     /** The last edit moved cells' contents (M14): swapping them again puts them back. */
     record Move(String cell) implements UndoResult {}
+
+    /** The last edit changed a Hall display (M14). */
+    record Displays() implements UndoResult {}
+  }
+
+  /** Makes a change to the Hall's displays the source's last Hall edit, for {@code /hof undo}. */
+  public void claimDisplayUndo(com.petepeterepeat.seasons.core.command.CommandSource source) {
+    undos.put(undoKey(source), new Undo.OfDisplays());
   }
 
   /**
@@ -632,6 +643,10 @@ public final class HallService {
       case Undo.OfMove(String cell) -> {
         undos.remove(undoKey(source));
         yield new UndoResult.Move(cell);
+      }
+      case Undo.OfDisplays() -> {
+        undos.remove(undoKey(source));
+        yield new UndoResult.Displays();
       }
       case Undo.OfHall(HallLayout before, HallLayout after) -> {
         String name = linksChanged(before, after) ? "links.yml" : "hall.yml";
@@ -1379,6 +1394,10 @@ public final class HallService {
 
   /** Whether a gallery hands its cells out by itself: random, ordered or ranked assignment. */
   private boolean handsOut(Gallery gallery) {
+    if (gallery.showcase().isPresent()) {
+      // A showcase's cells follow the ranking until the season ends (M14).
+      return false;
+    }
     SeasonsConfig.CellAssignment strategy = gallery.assignment(config.get().config());
     return strategy == SeasonsConfig.CellAssignment.RANDOM
         || strategy == SeasonsConfig.CellAssignment.ORDERED

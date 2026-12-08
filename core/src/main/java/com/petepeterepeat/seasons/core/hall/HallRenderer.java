@@ -104,6 +104,33 @@ public final class HallRenderer implements DisplayRenderer {
     return new Read(archive, Optional.empty());
   }
 
+  /**
+   * Draws a showcase cell (M14) as if a player owned it: their live figure and plaque. The cell is
+   * never saved with them as its owner.
+   */
+  public CompletableFuture<Void> renderAs(HallService.CellRef ref, PlayerId player) {
+    if (ref.cell().bounds().isEmpty()) {
+      return CompletableFuture.completedFuture(null);
+    }
+    int season = ref.gallery().season();
+    return loaded(ref.cell().bounds().get())
+        .thenComposeAsync(
+            _ ->
+                queue(
+                    ref,
+                    () ->
+                        draw(
+                            ref,
+                            season,
+                            now ->
+                                planPlaceholder(
+                                    new HallService.CellRef(
+                                        now.gallery(),
+                                        now.cell().withOwner(season, Optional.of(player))),
+                                    Optional.empty()))),
+            serverThread);
+  }
+
   /** Draws an owner's placeholder, if their cell shows one now (M11 plan, H2). */
   private CompletableFuture<Void> renderPlaceholder(
       PlayerId player, int season, Optional<Skin> skin) {

@@ -173,6 +173,9 @@ public final class FakePlatform {
     }
   }
 
+  /** The block each player looks at, for commands that take it (M14's displays). */
+  public final Map<PlayerId, Position> lookingAtBlock = new HashMap<>();
+
   /** Players holding seasons.hof.live.hide, which nobody holds by default (M14). */
   public final Set<PlayerId> hiding = new java.util.HashSet<>();
 
@@ -817,7 +820,7 @@ public final class FakePlatform {
 
           @Override
           public Optional<Position> targetBlock(PlayerId id, int range) {
-            return Optional.empty();
+            return Optional.ofNullable(lookingAtBlock.get(id));
           }
 
           @Override

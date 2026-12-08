@@ -1880,6 +1880,13 @@ public final class HallCommands {
     this.moveUndo = next;
   }
 
+  private java.util.function.Consumer<CommandSource> displayUndo =
+      source -> source.reply(messages().get("hof.undo.nothing"));
+
+  public void bindDisplayUndo(java.util.function.Consumer<CommandSource> next) {
+    this.displayUndo = next;
+  }
+
   void undo(CommandSource source, Arguments arguments) {
     switch (hall.undo(source)) {
       case HallService.UndoResult.Nothing nothing ->
@@ -1888,6 +1895,7 @@ public final class HallCommands {
           source.reply(messages().get("hof.undo.changed", "file", changed.file()));
       case HallService.UndoResult.Cell cell -> cellUndo.accept(source, cell.cell());
       case HallService.UndoResult.Move move -> moveUndo.accept(source, move.cell());
+      case HallService.UndoResult.Displays displays -> displayUndo.accept(source);
       case HallService.UndoResult.Undone undone ->
           edits.saved(
               source,

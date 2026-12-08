@@ -248,6 +248,21 @@ public final class LiveHall {
     return Optional.of(new Look(gear, Message.lines(lines), key));
   }
 
+  /**
+   * What a player's figure wears on a podium or in a showcase (M14): their live gear, or as they
+   * left, where their figure's gear shows; nothing while away or hidden.
+   */
+  public List<Optional<NeutralItem>> gearShown(PlayerId player) {
+    if (!shows(player, Part.FIGURE, config.get().config().hof().live().figure())) {
+      return List.of();
+    }
+    if (platform.players().find(player).isPresent()) {
+      return away(player) ? List.of() : gear(player);
+    }
+    Snapshot seen = snapshots.get(player.uuid());
+    return seen == null ? List.of() : seen.gear();
+  }
+
   /** Whether a player's part shows, by the setting and their own choice. */
   boolean shows(PlayerId owner, Part part, SeasonsConfig.Hof.Audience audience) {
     if (off.getOrDefault(owner.uuid(), Set.of()).contains(part)) {

@@ -59,6 +59,7 @@ import com.petepeterepeat.seasons.core.hall.Hall;
 import com.petepeterepeat.seasons.core.hall.HallAudit;
 import com.petepeterepeat.seasons.core.hall.HallCheck;
 import com.petepeterepeat.seasons.core.hall.HallCommands;
+import com.petepeterepeat.seasons.core.hall.HallDisplays;
 import com.petepeterepeat.seasons.core.hall.HallImporter;
 import com.petepeterepeat.seasons.core.hall.HallLists;
 import com.petepeterepeat.seasons.core.hall.HallOutlines;
@@ -215,6 +216,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable MapService map;
   private @Nullable ApiService api;
   private @Nullable LiveHall live;
+  private @Nullable HallDisplays hallDisplays;
   private @Nullable Measures measures;
   private com.petepeterepeat.seasons.core.history.@Nullable HistoryService history;
   private final com.petepeterepeat.seasons.core.picker.SeedSecret seed =
@@ -708,6 +710,22 @@ public final class Seasons implements SeasonsApi {
     halls.bindDealt(dealer::dealt);
     cellMoves.ifPresent(m -> m.bindDealer(dealer));
     halls.bindPrepare(dealer::needsPreparing, dealer::prepare);
+    HallDisplays showing =
+        new HallDisplays(
+            platform,
+            config,
+            halls,
+            measuring,
+            living,
+            renderer,
+            writer,
+            world.resolve("displays.yml"),
+            clock);
+    hallDisplays = showing;
+    showing.bindSelection(wanding::selection);
+    reconciling.bindShowcase(showing::shownIn);
+    // Before the end's deal: showcase cells go to the players they show (M14).
+    seasons.onEnding(showing::seasonEnding);
     seasons.onEnding(halls::prepareForEnd);
     zoning.bindBeforeHomecoming(() -> {
       for (Map.Entry<String, List<String>> problem : dealer.problems()) {
@@ -1472,6 +1490,12 @@ public final class Seasons implements SeasonsApi {
       hof = hof.merge(livingCells.root());
       livingCells.start();
     }
+    HallDisplays drawingDisplays = hallDisplays;
+    if (drawingDisplays != null) {
+      hof = hof.merge(drawingDisplays.root());
+      hallCommands.bindDisplayUndo(drawingDisplays::undo);
+      drawingDisplays.start();
+    }
     if (cellMoves.isPresent()) {
       GalleryOrder ordering =
           new GalleryOrder(platform, config, halls, players, cellMoves.get(), clock);
@@ -1955,6 +1979,9 @@ public final class Seasons implements SeasonsApi {
     galleryOrder.ifPresent(GalleryOrder::stop);
     if (live != null) {
       live.stop();
+    }
+    if (hallDisplays != null) {
+      hallDisplays.stop();
     }
     // Cells still queued to be drawn would otherwise go on being drawn by a stopped Seasons.
     if (hallRenderer != null) {

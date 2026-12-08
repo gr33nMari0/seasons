@@ -31,7 +31,8 @@ public record HallLayout(
     Gallery.Areas areas,
     Map<String, Point> points,
     Map<String, Link> frozen,
-    Optional<Upgrade> upgrade) {
+    Optional<Upgrade> upgrade,
+    Map<String, Bounds> displayAreas) {
   public HallLayout(
       String dimension,
       Optional<Bounds> hub,
@@ -48,7 +49,8 @@ public record HallLayout(
       List<Position> exits,
       Map<String, Link> links,
       Gallery.Areas areas) {
-    this(dimension, hub, spawn, exits, links, areas, Map.of(), Map.of(), Optional.empty());
+    this(
+        dimension, hub, spawn, exits, links, areas, Map.of(), Map.of(), Optional.empty(), Map.of());
   }
 
   public static final String OVERWORLD = "minecraft:overworld";
@@ -62,6 +64,28 @@ public record HallLayout(
     links = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(links));
     points = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(points));
     frozen = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(frozen));
+    displayAreas = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(displayAreas));
+  }
+
+  /** Whether a position is in a display area (M14), which counts as Hall. */
+  public boolean inDisplayArea(Position position) {
+    return displayAreas.values().stream().anyMatch(b -> b.contains(position));
+  }
+
+  /** With a display area added or replaced (M14). */
+  public HallLayout withDisplayArea(String id, Bounds area) {
+    Map<String, Bounds> next = new LinkedHashMap<>(displayAreas);
+    next.put(id, area);
+    return new HallLayout(
+        dimension, hub, spawn, exits, links, areas, points, frozen, upgrade, next);
+  }
+
+  /** Without a display area (M14). */
+  public HallLayout withoutDisplayArea(String id) {
+    Map<String, Bounds> next = new LinkedHashMap<>(displayAreas);
+    next.remove(id);
+    return new HallLayout(
+        dimension, hub, spawn, exits, links, areas, points, frozen, upgrade, next);
   }
 
   /**
@@ -444,12 +468,21 @@ public record HallLayout(
 
   private HallLayout with(Map<String, Link> nextLinks, Map<String, Point> nextPoints) {
     return new HallLayout(
-        dimension, hub, spawn, exits, nextLinks, areas, nextPoints, frozen, upgrade);
+        dimension, hub, spawn, exits, nextLinks, areas, nextPoints, frozen, upgrade, displayAreas);
   }
 
   public HallLayout withHub(Bounds next) {
     return new HallLayout(
-        next.dimension(), Optional.of(next), spawn, exits, links, areas, points, frozen, upgrade);
+        next.dimension(),
+        Optional.of(next),
+        spawn,
+        exits,
+        links,
+        areas,
+        points,
+        frozen,
+        upgrade,
+        displayAreas);
   }
 
   public HallLayout withSpawn(Position next) {
@@ -467,7 +500,8 @@ public record HallLayout(
         new Gallery.Areas(area, areas.exits()),
         points,
         frozen,
-        upgrade);
+        upgrade,
+        displayAreas);
   }
 
   /** An exit that is a box. */
@@ -483,13 +517,15 @@ public record HallLayout(
         new Gallery.Areas(areas.entry(), next),
         points,
         frozen,
-        upgrade);
+        upgrade,
+        displayAreas);
   }
 
   public HallLayout withExit(Position exit) {
     List<Position> next = new ArrayList<>(exits);
     next.add(exit);
-    return new HallLayout(dimension, hub, spawn, next, links, areas, points, frozen, upgrade);
+    return new HallLayout(
+        dimension, hub, spawn, next, links, areas, points, frozen, upgrade, displayAreas);
   }
 
   public HallLayout withoutExits() {
@@ -502,7 +538,8 @@ public record HallLayout(
         new Gallery.Areas(areas.entry(), List.of()),
         points,
         frozen,
-        upgrade);
+        upgrade,
+        displayAreas);
   }
 
   /** Adds a link, or replaces the one with its id. */
@@ -542,11 +579,13 @@ public record HallLayout(
 
   /** The frozen 1.1 links, replaced (or dropped, with none). */
   public HallLayout withFrozen(Map<String, Link> next) {
-    return new HallLayout(dimension, hub, spawn, exits, links, areas, points, next, upgrade);
+    return new HallLayout(
+        dimension, hub, spawn, exits, links, areas, points, next, upgrade, displayAreas);
   }
 
   public HallLayout withUpgrade(Optional<Upgrade> next) {
-    return new HallLayout(dimension, hub, spawn, exits, links, areas, points, frozen, next);
+    return new HallLayout(
+        dimension, hub, spawn, exits, links, areas, points, frozen, next, displayAreas);
   }
 
   /** The next free link id: {@code l1}, {@code l2}, … */
