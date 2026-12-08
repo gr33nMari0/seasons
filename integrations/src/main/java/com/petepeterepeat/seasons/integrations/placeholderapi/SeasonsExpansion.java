@@ -45,7 +45,6 @@ public final class SeasonsExpansion extends PlaceholderExpansion {
 
   @Override
   public @Nullable String onRequest(@Nullable OfflinePlayer player, String params) {
-    return placeholders.answer(
-        Optional.ofNullable(player).map(OfflinePlayer::getUniqueId), params);
+    return placeholders.answer(Optional.ofNullable(player).map(OfflinePlayer::getUniqueId), params);
   }
 }

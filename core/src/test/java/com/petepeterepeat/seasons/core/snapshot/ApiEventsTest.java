@@ -138,4 +138,37 @@ class ApiEventsTest {
     // Looking again finds nothing new.
     assertThat(ApiService.changes(Optional.of(is), Optional.of(is), NOW)).isEmpty();
   }
+
+  @Test
+  void theEndCarriesTheAwardsOnce() {
+    SeasonState playing =
+        SeasonState.start(3, com.petepeterepeat.seasons.core.season.Stage.OPEN, Optional.of(NOW));
+    com.petepeterepeat.seasons.core.season.SeasonAwards awards =
+        new com.petepeterepeat.seasons.core.season.SeasonAwards(
+            3,
+            NOW,
+            List.of(
+                new com.petepeterepeat.seasons.core.season.SeasonAwards.Award(
+                    "most-dedicated",
+                    "play-time",
+                    7200,
+                    List.of(
+                        new com.petepeterepeat.seasons.core.season.SeasonAwards.Winner(
+                            alex, "Alex")))));
+    SeasonState ended = playing.withAwards(awards);
+
+    List<SeasonsEvent> got = ApiService.changes(Optional.of(playing), Optional.of(ended), NOW);
+    SeasonsEvent.SeasonEnded end =
+        got.stream()
+            .filter(SeasonsEvent.SeasonEnded.class::isInstance)
+            .map(SeasonsEvent.SeasonEnded.class::cast)
+            .findFirst()
+            .orElseThrow();
+    assertThat(end.season()).isEqualTo(3);
+    assertThat(end.awards().getFirst().id()).isEqualTo("most-dedicated");
+    assertThat(end.awards().getFirst().winners().getFirst().name()).isEqualTo("Alex");
+    // Once: the next look sees nothing new.
+    assertThat(ApiService.changes(Optional.of(ended), Optional.of(ended), NOW))
+        .noneMatch(SeasonsEvent.SeasonEnded.class::isInstance);
+  }
 }

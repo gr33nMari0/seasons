@@ -210,6 +210,7 @@ export function feedLine (app, type, d) {
     case 'countdown': return d.target === 'homecoming' ? app.t('feed.homecoming-countdown') : app.t('feed.countdown', { zone: d.target })
     case 'decorating': return app.t('feed.decorating', { season: d.season })
     case 'recaps': return app.t('feed.recaps', { season: d.season })
+    case 'season-ended': return app.t('feed.season-ended', { season: d.season, count: (d.awards ?? []).length })
     case 'egg': return app.t('feed.egg', { name, season: d.season })
     default: return null
   }

@@ -308,6 +308,28 @@ public final class ApiService {
       return out;
     }
     SeasonState was = before.get();
+    // The season's awards, worked out as its Intermission began (M15): the season ended.
+    boolean hadAwards = was.awards().stream().anyMatch(x -> x.season() == is.season());
+    if (!hadAwards) {
+      is.awards().stream()
+          .filter(x -> x.season() == is.season())
+          .findFirst()
+          .ifPresent(given ->
+              out.add(
+                  new SeasonsEvent.SeasonEnded(
+                      given.at(),
+                      is.season(),
+                      given.given().stream()
+                          .map(award ->
+                              new SeasonsEvent.Award(
+                                  award.id(),
+                                  award.measure(),
+                                  award.value(),
+                                  award.winners().stream()
+                                      .map(w -> new PlayerName(w.player().uuid(), w.name()))
+                                      .toList()))
+                          .toList())));
+    }
     // Zones unlocked on their own, a group once (1.8).
     Set<String> opened = new HashSet<>();
     for (Map.Entry<String, Boolean> zone : is.zones().unlocked().entrySet()) {

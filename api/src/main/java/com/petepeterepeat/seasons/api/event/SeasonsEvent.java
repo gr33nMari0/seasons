@@ -78,6 +78,32 @@ public sealed interface SeasonsEvent {
   /** The season's dragon egg became its slayer's, in hand or in their vault (since 1.8). */
   record EggHeld(Instant at, int season, PlayerName player) implements SeasonsEvent {}
 
+  /**
+   * A season ended (since 1.12): its Intermission began and its awards were worked out. New events
+   * are added in minor versions, so a {@code switch} over events needs a {@code default} branch.
+   *
+   * @param awards each award given, with its winners; ties share one
+   */
+  record SeasonEnded(Instant at, int season, java.util.List<Award> awards) implements SeasonsEvent {
+    public SeasonEnded {
+      awards = java.util.List.copyOf(awards);
+    }
+  }
+
+  /**
+   * One award at a season's end (since 1.12).
+   *
+   * @param id its id in config.yml, such as {@code most-dedicated}
+   * @param measure what it measures, such as {@code play-time}
+   * @param value the winning figure, in the measure's own unit
+   * @param winners who won it; more than one for a tie
+   */
+  record Award(String id, String measure, long value, java.util.List<PlayerName> winners) {
+    public Award {
+      winners = java.util.List.copyOf(winners);
+    }
+  }
+
   /** A finished season's summary was written for the first time, so its recaps are ready (1.9). */
   record RecapsReady(Instant at, int season) implements SeasonsEvent {}
 

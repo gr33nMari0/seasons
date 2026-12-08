@@ -576,6 +576,20 @@ final class Web implements AutoCloseable {
             o.add("player", Routes.player(e.player()));
             yield "egg";
           }
+          case SeasonsEvent.SeasonEnded e -> {
+            o.addProperty("season", e.season());
+            com.google.gson.JsonArray awards = new com.google.gson.JsonArray();
+            for (SeasonsEvent.Award award : e.awards()) {
+              JsonObject one = new JsonObject();
+              one.addProperty("id", award.id());
+              com.google.gson.JsonArray winners = new com.google.gson.JsonArray();
+              award.winners().forEach(w -> winners.add(Routes.player(w)));
+              one.add("winners", winners);
+              awards.add(one);
+            }
+            o.add("awards", awards);
+            yield "season-ended";
+          }
           case SeasonsEvent.RecapsReady e -> {
             o.addProperty("season", e.season());
             yield "recaps";
