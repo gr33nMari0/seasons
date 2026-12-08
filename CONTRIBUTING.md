@@ -33,10 +33,10 @@ site/                the public site and docs (Astro and Starlight), published b
 design/              the design shared by the site, the docs and the dashboard: tokens, fonts, icons, art
 testkit/             the test plugin and the Mineflayer scenario suite (testkit/bots)
 buildSrc/            the build logic that runs scenario shards
-docs/                spec, config reference, paper-api.md, questions.md, adr/
+docs/                spec, architecture.md, config reference, paper-api.md, questions.md, adr/
 ```
 
-The full design is in [docs/spec.md](docs/spec.md).
+The full design is in [docs/spec.md](docs/spec.md). [docs/architecture.md](docs/architecture.md) explains the seams that keep the core free of any one platform or map: the ports, what's agnostic and what isn't yet, how to add a map integration or a platform adapter, and which tests guard today's behaviour. `ArchitectureTest` keeps it in step with the code.
 
 ## How to work
 
