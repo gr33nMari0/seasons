@@ -4,6 +4,11 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+
+- Cells' contents move: `/hof cell contents swap` swaps two cells' blocks, containers and what's in them, decoration (item frames, armour stands, paintings, cushions, items on the floor), anchors and owners; `/hof cell contents move` moves one into an empty cell; `/hof gallery shift` moves a run along by one; `/hof gallery order <gallery> by rank|name|first-join` reorders a gallery's owned cells, the best nearest the hub. Doorways that face apart turn the contents. Each move is journalled and checked, and one a crash cut short is put back exactly at the next start. `/hof undo` and `/hof cell contents undo` put the last one back.
+- A gallery with `order: rank` is kept in rank order by itself, once a day at `cells.orderAt`, and when the decorating window opens and closes; never while it is open unless `cells.orderWhileDecorating` is on. `cells.moveEntities: false` refuses cells holding decoration entities.
+
 ## [1.10.1] - 2026-12-08
 
 ### Fixed

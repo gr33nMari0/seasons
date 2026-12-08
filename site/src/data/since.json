@@ -298,7 +298,12 @@
     "/season vote": "1.10.0",
     "/season vote cancel": "1.10.0",
     "/season vote close": "1.10.0",
-    "/season vote start": "1.10.0"
+    "/season vote start": "1.10.0",
+    "/hof cell contents swap": "1.11.0",
+    "/hof cell contents move": "1.11.0",
+    "/hof cell contents undo": "1.11.0",
+    "/hof gallery shift": "1.11.0",
+    "/hof gallery order by": "1.11.0"
   },
   "permissions": {
     "seasons.info": "1.0.0",
