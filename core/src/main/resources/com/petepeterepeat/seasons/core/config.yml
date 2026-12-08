@@ -235,6 +235,15 @@ hof:
     sit: [hub, hallways, own-cell, others-cells, locked-cells, museum]
     # Use a crafting table, stonecutter or loom with one's own items.
     craft: []
+  live:
+    figure: everyone
+    inventory: players
+    online: everyone
+    every: 5s
+    radius: 48
+    saveEvery: 5m
+  displays:
+    every: 30s
 
 # Hall links (/hof link): blocks, areas and floating text that take players to the Hall, a season's
 # spawn, a named point or another link. The links themselves live in links.yml.

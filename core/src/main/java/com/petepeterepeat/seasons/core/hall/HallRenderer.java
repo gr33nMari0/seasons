@@ -130,6 +130,15 @@ public final class HallRenderer implements DisplayRenderer {
             serverThread);
   }
 
+  /** What a live cell shows (M14), from {@link LiveHall#look}; empty for any other cell. */
+  private java.util.function.Function<HallService.CellRef, Optional<LiveHall.Look>> live =
+      ref -> Optional.empty();
+
+  public void bindLive(
+      java.util.function.Function<HallService.CellRef, Optional<LiveHall.Look>> next) {
+    live = next;
+  }
+
   /** What a cell shows while its owner isn't archived: their figure, bare, and a plaque. */
   List<Planned> planPlaceholder(HallService.CellRef ref, Optional<Skin> skin) {
     int season = ref.gallery().season();
@@ -150,6 +159,13 @@ public final class HallRenderer implements DisplayRenderer {
     boolean stand =
         ref.gallery().renderer() == FigureRenderer.ARMOUR_STAND
             || !platform.capabilities().has(Capability.MANNEQUINS);
+    Optional<LiveHall.Look> look = inProgress ? live.apply(ref) : Optional.empty();
+    List<Optional<NeutralItem>> wears =
+        new ArrayList<>(look.map(LiveHall.Look::equipment).orElse(List.of()));
+    if (stand && !wears.isEmpty()) {
+      // An armour stand wears the owner's head.
+      wears.set(0, Optional.empty());
+    }
     List<Planned> planned = new ArrayList<>();
     ref.cell()
         .anchor(AnchorType.FIGURE)
@@ -160,20 +176,22 @@ public final class HallRenderer implements DisplayRenderer {
                         HallService.standOn(anchor.at()),
                         messages.get("hof.figure-name", "name", name, "season", seasonText),
                         wearing,
-                        List.of(),
+                        wears,
                         tag(ref, season, DisplayTag.PLACEHOLDER),
                         stand ? Figure.Kind.ARMOUR_STAND : Figure.Kind.MANNEQUIN,
                         stand ? Optional.empty() : ref.cell().pose(),
                         owner))));
     Message plaque =
-        messages.get(
-            ref.cell().placeholder()
-                ? "hof.placeholder.kept"
-                : inProgress ? "hof.placeholder.in-progress" : "hof.placeholder.soon",
-            "name",
-            name,
-            "season",
-            seasonText);
+        look.map(LiveHall.Look::plaque)
+            .orElseGet(() ->
+                messages.get(
+                    ref.cell().placeholder()
+                        ? "hof.placeholder.kept"
+                        : inProgress ? "hof.placeholder.in-progress" : "hof.placeholder.soon",
+                    "name",
+                    name,
+                    "season",
+                    seasonText));
     ref.cell()
         .anchor(AnchorType.PLAQUE)
         .ifPresent(anchor ->

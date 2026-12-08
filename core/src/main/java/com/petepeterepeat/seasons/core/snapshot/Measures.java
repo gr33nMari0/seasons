@@ -126,6 +126,22 @@ public final class Measures {
     keep = next.isNegative() || next.isZero() ? Duration.ofSeconds(1) : next;
   }
 
+  /**
+   * Everyone who played a season, best first by a measure as written ({@code cells.rankBy}): the
+   * ranking ranked dealing and ordering use. Players hidden from the leaderboards are ranked too;
+   * anything that isn't a measure ranks by play time.
+   */
+  public CompletableFuture<List<PlayerId>> ranking(int season, String by) {
+    Measure measure =
+        Measure.parse(by).filter(this::available).orElse(Measure.parse("play-time").orElseThrow());
+    return onServer(() -> stateOnServer.get().map(SeasonState::season).orElse(0))
+        .thenCompose(current ->
+            board(
+                measure,
+                season == current ? new Measure.Span.This() : new Measure.Span.Past(season)))
+        .thenApply(board -> board.standings().stream().map(Standing::id).toList());
+  }
+
   /** Whether a measure can be worked out on this platform. */
   public boolean available(Measure measure) {
     return measure.kind() != Measure.Kind.TYPED

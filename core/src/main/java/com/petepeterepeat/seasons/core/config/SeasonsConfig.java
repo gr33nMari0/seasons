@@ -259,7 +259,52 @@ public record SeasonsConfig(
           Exchange exchange,
       @Comment(
               "Harmless interactions in the Hall: where players may do each kind, any of hub, hallways (a wing outside its cells), own-cell (their own, locked or not), others-cells (someone else's that can be decorated now), locked-cells (someone else's, locked or with no owner) and museum. Builders, and an owner decorating their own cell, do as they like. Whatever would move an item (jukeboxes, bookshelves, pots, stands and frames) and whatever sets a respawn point is never allowed.")
-          Interactions interactions) {
+          Interactions interactions,
+      @Comment(
+              "Live cells (cells.inProgressFigure: live): who sees what, and how often they redraw. Each player can turn their own down with /hof privacy, never up.")
+          Live live,
+      @Comment("Live displays in the Hall (/hof display): how often they may redraw.")
+          Displays displays) {
+    /** Who may see a live cell's part. */
+    public enum Audience {
+      /** Everyone. */
+      EVERYONE,
+      /** Players who played the season, and admins. */
+      PLAYERS,
+      /** The owner and admins. */
+      OWNER,
+      /** Nobody. */
+      NOBODY
+    }
+
+    /** Live cells (M14). */
+    @ConfigSerializable
+    public record Live(
+        @Comment(
+                "Who sees the gear a live figure wears: everyone, or nobody (the figure wears their skin only). A figure is seen by everyone who walks by, so players is read as nobody for the figure; the live view still follows inventory.")
+            Audience figure,
+        @Comment(
+                "Who may open a live cell's view of its owner's inventory and armour (never the ender chest or vault): everyone, players (who played the season), owner (and admins) or nobody.")
+            Audience inventory,
+        @Comment(
+                "Who sees whether a live cell's owner is online or when they were last seen: everyone or nobody.")
+            Audience online,
+        @Comment(
+                "At most how often a live cell redraws, and only when what it shows changed and someone is near.")
+            Duration every,
+        @Comment("How near, in blocks, someone must be for a live cell or a display to redraw.")
+            int radius,
+        @Comment(
+                "How often online players' live snapshots are saved, so their cells show them as they were after a crash.")
+            Duration saveEvery) {}
+
+    /** Live displays (M14). */
+    @ConfigSerializable
+    public record Displays(
+        @Comment(
+                "At most how often a display redraws, and only when its numbers changed and someone is near.")
+            Duration every) {}
+
     /** Where in the Hall something is. */
     public enum Place {
       HUB,

@@ -584,6 +584,15 @@ public final class HallService {
     record Move(String cell) implements UndoResult {}
   }
 
+  /**
+   * Opens a live cell's view instead of its archive, if the cell is live (M14); false if it isn't.
+   */
+  private java.util.function.BiPredicate<PlayerId, CellRef> liveView = (viewer, ref) -> false;
+
+  public void bindLiveView(java.util.function.BiPredicate<PlayerId, CellRef> next) {
+    liveView = next;
+  }
+
   /** Makes a move of cells' contents the source's last Hall edit, for {@code /hof undo}. */
   public void claimMoveUndo(
       com.petepeterepeat.seasons.core.command.CommandSource source, String cell) {
@@ -835,7 +844,8 @@ public final class HallService {
   public boolean inProgressShown(CellRef ref) {
     int season = ref.gallery().season();
     return ref.gallery().kind() == Gallery.Kind.SEASON
-        && config.get().config().cells().inProgressFigure() != SeasonsConfig.InProgressFigure.NONE
+        && ref.gallery().inProgressFigure(config.get().config())
+            != SeasonsConfig.InProgressFigure.NONE
         && !ref.cell().placeholder()
         && state.get().map(s -> s.season() == season && playing(s)).orElse(false)
         && ref.cell()
@@ -2020,6 +2030,7 @@ public final class HallService {
       PlayerId player = online.id();
       if (current.isPresent()) {
         handOutLate(player, current.get());
+        handOutAtFirstJoin(player, current.get());
       }
       GameMode mode = platform.players().gameMode(player);
       if (mode == GameMode.CREATIVE
@@ -2099,6 +2110,39 @@ public final class HallService {
             .map(r -> earnsCell(r, season) && late(r, current) && !waitsForFinal(r, current))
             .orElse(false)) {
       ensureCell(player, season);
+    }
+  }
+
+  /**
+   * With {@code cells.dealAt: first-join} (M14), a player who has played the season and has no cell
+   * is dealt one in a gallery that deals at first join, whether or not the window is open: at
+   * random, in order, or (ranked) the free cell nearest the Hall, as they come.
+   */
+  private void handOutAtFirstJoin(PlayerId player, SeasonState current) {
+    int season = current.season();
+    if (!playing(current)
+        || rankingFor == season
+        || heldFor == season
+        || cellOf(player, season).isPresent()) {
+      return;
+    }
+    List<CellRef> free =
+        freeCells(season).stream()
+            .filter(ref -> handsOut(ref.gallery()))
+            .filter(ref -> ref.gallery().showcase().isEmpty())
+            .filter(ref ->
+                ref.gallery().dealAt(config.get().config()) == SeasonsConfig.DealAt.FIRST_JOIN)
+            .toList();
+    if (free.isEmpty()
+        || isAlt(player)
+        || !players.find(player).map(r -> earnsCell(r, season)).orElse(false)) {
+      return;
+    }
+    CellRef assigned = assign(pick(free), season, Optional.of(player));
+    tell(player, season, assigned);
+    dealt.dealt(player, assigned, 0);
+    if (inProgressShown(assigned)) {
+      redraw.accept(player, season);
     }
   }
 
@@ -2248,6 +2292,11 @@ public final class HallService {
     Optional<DisplayTag> tag = DisplayTag.parse(use.tag());
     if (tag.isPresent() && tag.get().kind().equals(DisplayTag.PLACEHOLDER)) {
       Optional<Gallery> gallery = gallery(tag.get().gallery());
+      Optional<CellRef> clicked =
+          gallery.flatMap(g -> g.cell(tag.get().cell()).map(c -> new CellRef(g, c)));
+      if (clicked.isPresent() && liveView.test(use.player(), clicked.get())) {
+        return Optional.of(new Decision.Deny(Optional.empty()));
+      }
       gallery
           .flatMap(g -> g.cell(tag.get().cell()))
           .flatMap(c -> c.owner(gallery.orElseThrow().season()))
@@ -2308,6 +2357,9 @@ public final class HallService {
 
   /** Opens the archive view of a cell's owner for its gallery's season, at a page. */
   public void openArchive(PlayerId viewer, CellRef ref, int page) {
+    if (liveView.test(viewer, ref)) {
+      return;
+    }
     int season = ref.gallery().season();
     Optional<PlayerId> owner = ref.cell().owner(season);
     if (owner.isEmpty()) {
