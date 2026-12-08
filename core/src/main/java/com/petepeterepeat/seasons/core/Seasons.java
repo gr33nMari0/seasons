@@ -275,6 +275,14 @@ public final class Seasons implements SeasonsApi {
     offersSetup = true;
   }
 
+  /** Advisories for other plugins installed beside Seasons (M15), for /season setup check. */
+  private List<String> otherPlugins = List.of();
+
+  /** Other plugins installed that need a setting beside Seasons, as advisory ids; before start. */
+  public void otherPlugins(List<String> advisories) {
+    otherPlugins = List.copyOf(advisories);
+  }
+
   /** What placeholders and permission contexts read (M15); empty until started. */
   public Optional<com.petepeterepeat.seasons.core.reach.Reach> reach() {
     return Optional.ofNullable(reach);
@@ -1321,7 +1329,8 @@ public final class Seasons implements SeasonsApi {
                     maps.status() instanceof MapPublisher.Status.Published,
                     java.nio.file.Files.isDirectory(
                         platform.storage().configDirectory().resolveSibling("SeasonsWeb")),
-                    upgrading.lacking()));
+                    upgrading.lacking(),
+                    otherPlugins));
     SetupCommands setupCommands =
         new SetupCommands(
             platform,

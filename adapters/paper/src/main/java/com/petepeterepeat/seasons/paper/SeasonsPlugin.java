@@ -163,6 +163,13 @@ public final class SeasonsPlugin extends JavaPlugin {
             System.getenv(),
             new SerialWriter(),
             hooks);
+    java.util.List<String> others =
+        com.petepeterepeat.seasons.integrations.coexistence.Coexistence.advisories(
+            name -> getServer().getPluginManager().getPlugin(name) != null);
+    started.otherPlugins(others);
+    others.forEach(other ->
+        getSLF4JLogger()
+            .info("{} is installed beside Seasons: /season setup check says what to set", other));
     // A scenario server starts set up, as its scenarios expect; /season setup reopen goes back.
     if (hooks.isEmpty()) {
       started.offerSetup();

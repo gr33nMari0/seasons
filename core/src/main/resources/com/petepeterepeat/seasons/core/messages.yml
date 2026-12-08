@@ -1790,6 +1790,10 @@ setup:
     map: "A web map shows Seasons' markers."
     no-map: "No web map is connected: install BlueMap, squaremap or Pl3xMap to show zones and spawns."
     discord: "A Discord webhook is set."
+    # Other plugins installed beside Seasons (M15): what to set so they and Seasons get along.
+    other:
+      worldguard: "WorldGuard is installed. Leave the Hall out of its regions, or give the region over the Hall passthrough allow, and allow entry, exit and teleports there: Seasons protects the Hall itself, and a region that stops teleports stops /hof and links."
+      coreprotect: "CoreProtect is installed. Never roll back inside the Hall (exclude it with a radius or #hall world edits): a rollback over a cell that was moved, cleared or archived can bring back blocks, and in older galleries' chests, items Seasons already moved."
     no-discord: "No Discord webhook: put one in plugins/Seasons/secrets.yml to post there."
     web: "Seasons Web is installed: /web check checks it."
   finish:
