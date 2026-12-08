@@ -155,26 +155,20 @@ class ApiEventsTest {
                     List.of(
                         new com.petepeterepeat.seasons.core.season.SeasonAwards.Winner(
                             alex, "Alex")))));
-    SeasonState ended = playing.withAwards(awards);
+    java.util.Set<Integer> known = new java.util.HashSet<>();
+    assertThat(ApiService.ended(known, Optional.of(playing))).isEmpty();
 
-    List<SeasonsEvent> got = ApiService.changes(Optional.of(playing), Optional.of(ended), NOW);
-    SeasonsEvent.SeasonEnded end =
-        got.stream()
-            .filter(SeasonsEvent.SeasonEnded.class::isInstance)
-            .map(SeasonsEvent.SeasonEnded.class::cast)
-            .findFirst()
-            .orElseThrow();
-    assertThat(end.season()).isEqualTo(3);
-    assertThat(end.awards().getFirst().id()).isEqualTo("most-dedicated");
-    assertThat(end.awards().getFirst().winners().getFirst().name()).isEqualTo("Alex");
-    // Even when the state already names the next season.
+    // Even when the state already names the next season, as at the Intermission.
     SeasonState next =
         SeasonState.start(4, com.petepeterepeat.seasons.core.season.Stage.OPEN, Optional.of(NOW))
             .withAwards(awards);
-    assertThat(ApiService.changes(Optional.of(playing), Optional.of(next), NOW))
-        .anyMatch(e -> e instanceof SeasonsEvent.SeasonEnded end3 && end3.season() == 3);
-    // Once: the next look sees nothing new.
-    assertThat(ApiService.changes(Optional.of(ended), Optional.of(ended), NOW))
-        .noneMatch(SeasonsEvent.SeasonEnded.class::isInstance);
+    List<SeasonsEvent> got = ApiService.ended(known, Optional.of(next));
+    assertThat(got).hasSize(1);
+    SeasonsEvent.SeasonEnded end = (SeasonsEvent.SeasonEnded) got.getFirst();
+    assertThat(end.season()).isEqualTo(3);
+    assertThat(end.awards().getFirst().id()).isEqualTo("most-dedicated");
+    assertThat(end.awards().getFirst().winners().getFirst().name()).isEqualTo("Alex");
+    // Once.
+    assertThat(ApiService.ended(known, Optional.of(next))).isEmpty();
   }
 }

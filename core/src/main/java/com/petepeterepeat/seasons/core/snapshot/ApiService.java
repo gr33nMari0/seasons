@@ -187,6 +187,16 @@ public final class ApiService {
     }
     changes(seen, now, clock.instant(), id -> names.getOrDefault(id, id.replace('-', ' ')))
         .forEach(events::publish);
+    // Seasons whose awards were worked out since the last look: those seasons ended (M15). The
+    // first look only learns which were already there.
+    Set<Integer> known = endedKnown;
+    if (known == null) {
+      Set<Integer> first = new HashSet<>();
+      now.ifPresent(st -> st.awards().forEach(x -> first.add(x.season())));
+      endedKnown = first;
+    } else {
+      ended(known, now).forEach(events::publish);
+    }
     seen = now;
     Instant at = clock.instant();
     if (!at.isBefore(nextCatalogue)) {
@@ -240,6 +250,38 @@ public final class ApiService {
     }
     list.sort(java.util.Comparator.comparing(OnlinePlayer::name, String.CASE_INSENSITIVE_ORDER));
     online = List.copyOf(list);
+  }
+
+  /** Seasons whose end was already told, once the first look has been taken (M15). */
+  private @Nullable Set<Integer> endedKnown;
+
+  /**
+   * {@code SeasonEnded} for each season whose awards are in the state but not yet in {@code known},
+   * which it adds them to (M15). Compared by season, whatever season the state names by then.
+   */
+  static List<SeasonsEvent> ended(Set<Integer> known, Optional<SeasonState> now) {
+    List<SeasonsEvent> out = new ArrayList<>();
+    for (com.petepeterepeat.seasons.core.season.SeasonAwards given :
+        now.map(SeasonState::awards).orElse(List.of())) {
+      if (!known.add(given.season())) {
+        continue;
+      }
+      out.add(
+          new SeasonsEvent.SeasonEnded(
+              given.at(),
+              given.season(),
+              given.given().stream()
+                  .map(award ->
+                      new SeasonsEvent.Award(
+                          award.id(),
+                          award.measure(),
+                          award.value(),
+                          award.winners().stream()
+                              .map(w -> new PlayerName(w.player().uuid(), w.name()))
+                              .toList()))
+                  .toList()));
+    }
+    return out;
   }
 
   /**
@@ -303,31 +345,6 @@ public final class ApiService {
       out.add(
           new SeasonsEvent.DragonSlain(
               k.at(), is.season(), k.slayer().map(p -> new PlayerName(p.uuid(), k.name()))));
-    }
-    // A season's awards, worked out as its Intermission began (M15): that season ended. Compared by
-    // season, since the state may already name the next season by then.
-    if (before.isPresent()) {
-      Set<Integer> had = new HashSet<>();
-      before.get().awards().forEach(x -> had.add(x.season()));
-      for (com.petepeterepeat.seasons.core.season.SeasonAwards given : is.awards()) {
-        if (had.contains(given.season())) {
-          continue;
-        }
-        out.add(
-            new SeasonsEvent.SeasonEnded(
-                given.at(),
-                given.season(),
-                given.given().stream()
-                    .map(award ->
-                        new SeasonsEvent.Award(
-                            award.id(),
-                            award.measure(),
-                            award.value(),
-                            award.winners().stream()
-                                .map(w -> new PlayerName(w.player().uuid(), w.name()))
-                                .toList()))
-                    .toList()));
-      }
     }
     if (!sameSeason || before.isEmpty()) {
       return out;
