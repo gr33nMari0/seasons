@@ -3,9 +3,12 @@
 //   /pick            the player view: the map, what's at any spot, pins and votes, on any device
 //   /screen/picker   the presenter view for a stream: large, dark, no controls, a QR code to join
 //   /admin/picker    the moderator panel, kept on another screen or a phone
-// Everything is computed by Seasons on the server; the seed never reaches this page. With BlueMap,
-// the map can be BlueMap itself, framed here: Seasons' addon there tells this page where it was
-// clicked, only ever posting to this page's address, and this page only listens to the map's.
+// Everything is computed by Seasons on the server; the seed never reaches this page.
+//
+// Maps: the dashboard's own map always works, with any map plugin or none. When the map the
+// dashboard frames speaks the picker's bridge (bridge.mjs; Seasons' BlueMap addon does), the page
+// offers it as the richer 3D map and switches to it, unless the player has already started on the
+// dashboard's own. A framed map that never says hello is a map without the picker: it isn't shown.
 import { get, send } from './api.mjs'
 import { el, replace } from './dom.mjs'
 import { countdown } from './format.mjs'
@@ -62,25 +65,32 @@ function verdictNode (app, v) {
     v.warnings.length > 1 ? el('ul', { class: 'warnings' }, v.warnings.slice(1).map((w) => el('li', {}, '⚠ ', w))) : null)
 }
 
+/** How long a framed map has to say hello before the page decides it has no picker. */
+const HELLO_WAIT_MS = 45_000
+
 /**
- * BlueMap in a frame, when the dashboard has a map that frames. Seasons' addon draws the picker
- * inside it, and this page answers its requests with this viewer's login, for the picker's own
- * paths only (bridge.mjs).
+ * The richer map, when the dashboard frames a map that speaks the picker's bridge: BlueMap with
+ * Seasons' addon, which draws the picker in 3D. It loads out of sight; `onReady` is called when its
+ * addon says hello, and `onAbsent` if it never does, after which the frame is gone. This page
+ * answers the addon's requests with this viewer's login, for the picker's own paths only.
  */
-function blueMap (app, { onClick = () => {}, mode = 'player' } = {}) {
+function richMap (app, { onClick = () => {}, onReady = () => {}, onAbsent = () => {}, mode = 'player' } = {}) {
   const m = app.config.map
   if (!m || m.framing === 'blocked' || m.framing === 'unreachable') return null
   const origin = originOf(m.url)
-  const frame = el('iframe', { class: 'pickmap-frame', src: m.url, title: m.label || app.t('map.title'), referrerpolicy: 'no-referrer', allow: 'fullscreen' })
+  if (!origin) return null
+  const frame = el('iframe', { class: ['pickmap-frame', 'waiting'], src: m.url, title: m.label || app.t('map.title'), referrerpolicy: 'no-referrer', allow: 'fullscreen', tabindex: '-1', 'aria-hidden': 'true' })
   let ready = false
   const post = (type, data) => { if (frame.contentWindow) frame.contentWindow.postMessage(toAddon(type, data), origin) }
   const listener = async (event) => {
     if (!fromAddon(event, frame, origin)) return
     const msg = event.data
     if (msg.type === 'hello') {
+      const first = !ready
       ready = true
       const v = app.viewer()
       post('welcome', { mode, viewer: { kind: v.kind, name: v.name ?? null } })
+      if (first) onReady()
     } else if (msg.type === 'request' && Number.isInteger(msg.id)) {
       if (!allowedRequest(msg.method, msg.path)) {
         post('response', { id: msg.id, status: 403, json: { error: 'not-allowed' } })
@@ -93,14 +103,26 @@ function blueMap (app, { onClick = () => {}, mode = 'player' } = {}) {
     }
   }
   window.addEventListener('message', listener)
+  const stop = () => window.removeEventListener('message', listener)
+  setTimeout(() => {
+    if (ready) return
+    stop()
+    frame.remove()
+    onAbsent()
+  }, HELLO_WAIT_MS)
   return {
     node: frame,
     ready: () => ready,
+    /** Shows the richer map in place of the dashboard's own, or hides it again, kept loaded. */
+    shown (on) {
+      frame.classList.toggle('waiting', !on)
+      if (on) { frame.removeAttribute('tabindex'); frame.removeAttribute('aria-hidden') } else { frame.setAttribute('tabindex', '-1'); frame.setAttribute('aria-hidden', 'true') }
+    },
     fly: (x, z, distance) => post('fly', { x, z, distance }),
     view: (view) => post('view', { view }),
     focus: (pin) => post('focus', { pin }),
     changed: () => post('changed', {}),
-    stop: () => window.removeEventListener('message', listener)
+    stop
   }
 }
 
@@ -117,22 +139,26 @@ export function pickPage (app) {
     el('label', {}, 'x ', el('input', { name: 'x', inputmode: 'numeric', size: '7', required: true })),
     el('label', {}, 'z ', el('input', { name: 'z', inputmode: 'numeric', size: '7', required: true })),
     el('button', { type: 'submit', class: 'button small' }, app.t('picker.check')))
-  let mapSwitch = null
   let chosen = null
   let ranking = []
-  const map = pickMap(app, { onTap: (x, z) => ask(x, z), onLongPress: (x, z) => { ask(x, z).then(() => pinAt(x, z, '')) } })
-  const frame = blueMap(app, { onClick: (x, z) => map.mark(x, z) })
-  const mapBox = el('div', { class: 'picker-map' }, frame ? frame.node : map.node)
-  if (frame) {
-    let flat = false
-    mapSwitch = el('button', { type: 'button', class: 'button small', 'aria-pressed': 'true', data: { action: 'bluemap' } }, app.t('picker.bluemap'))
-    mapSwitch.addEventListener('click', () => {
-      flat = !flat
-      mapSwitch.setAttribute('aria-pressed', String(!flat))
-      replace(mapBox, flat ? map.node : frame.node)
-      if (flat) map.redraw()
-    })
+  // The player started on the dashboard's own map: the richer one is offered, not switched to.
+  let started = false
+  const map = pickMap(app, { onTap: (x, z) => { started = true; ask(x, z) }, onLongPress: (x, z) => { ask(x, z).then(() => pinAt(x, z, '')) } })
+  const mapSwitch = el('button', { type: 'button', class: 'button small', hidden: true, 'aria-pressed': 'false', data: { action: 'bluemap' } }, app.t('picker.bluemap'))
+  const showRich = (on) => {
+    mapSwitch.setAttribute('aria-pressed', String(on))
+    map.node.hidden = on
+    frame.shown(on)
+    if (!on) map.redraw()
   }
+  const frame = richMap(app, {
+    onClick: (x, z) => map.mark(x, z),
+    onReady: () => { mapSwitch.hidden = false; if (!started) showRich(true) },
+    onAbsent: () => mapSwitch.remove()
+  })
+  const mapBox = el('div', { class: 'picker-map' }, map.node, frame ? frame.node : null)
+  mapSwitch.addEventListener('click', () => showRich(mapSwitch.getAttribute('aria-pressed') !== 'true'))
+  typed.addEventListener('submit', () => { started = true })
   const node = el('section', { class: ['widget', 'widget-picker-page'], data: { widget: 'pick' } },
     el('h2', {}, app.t('picker.title')),
     status,
@@ -261,8 +287,17 @@ export function presenterPage (app) {
   const voters = el('p', { class: 'presenter-voters' })
   const heading = el('h2', { class: 'presenter-title' }, app.t('picker.title'))
   const map = pickMap(app, { large: true })
-  const frame = blueMap(app, { mode: 'presenter' })
-  const mapBox = el('div', { class: 'presenter-map' }, map.node)
+  let lastView = 'flat'
+  // 3D only once the framed map's addon is there; until then, and without one, the flat map.
+  const showView = () => {
+    const rich = lastView === 'perspective' && frame?.ready()
+    map.node.hidden = Boolean(rich)
+    if (frame) frame.shown(Boolean(rich))
+    if (!rich) map.redraw()
+    if (frame?.ready()) frame.view(lastView)
+  }
+  const frame = richMap(app, { mode: 'presenter', onReady: showView })
+  const mapBox = el('div', { class: 'presenter-map' }, map.node, frame ? frame.node : null)
   const node = el('section', { class: ['widget', 'widget-presenter'], data: { widget: 'presenter' } },
     heading,
     el('div', { class: 'presenter-layout' },
@@ -274,7 +309,6 @@ export function presenterPage (app) {
         el('div', { class: 'presenter-join' }, code, el('p', {}, app.t('picker.join')), el('p', { class: 'presenter-link' }, link.replace(/^https?:\/\//, ''))))))
   const { s, refresh } = picking(app, draw)
   let turn = 0
-  let lastView = 'flat'
 
   function draw () {
     const v = s.view
@@ -298,10 +332,9 @@ export function presenterPage (app) {
       el('span', { class: 'presenter-count' }, String(counts[p.id] ?? 0)))))
     replace(voters, round ? app.t('picker.voting', { names: round.voters.join(', ') || '—' }) : '')
     tick()
-    if (frame && v.presenterView !== lastView) {
+    if (v.presenterView !== lastView) {
       lastView = v.presenterView
-      replace(mapBox, lastView === 'perspective' ? frame.node : map.node)
-      frame.view(lastView)
+      showView()
     }
   }
 

@@ -11,6 +11,10 @@ Each season starts at a fresh spawn in land nobody has explored. The **season pi
 
 The map is drawn by Seasons on your server from what the world's generator says. It never uses the seed, and the seed never leaves your server, so nobody can look up your world's structures and ores. That's also why Seasons doesn't use Chunkbase, which needs the seed in the browser.
 
+:::tip[BlueMap is recommended]
+The picker works with no map plugin at all: the dashboard draws its own flat map of the land, and players can pin and vote in game. With [BlueMap](https://bluemap.bluecolored.de/) 5.24 or newer framed in your dashboard, it gets much better: players pick and vote inside BlueMap, flying over the real terrain in 3D, and the previews of each suggestion are there to look at. That's why it's recommended. Other map plugins can still be framed on the dashboard; the picker uses its own map beside them.
+:::
+
 ## Before the night
 
 Do these in order:
@@ -42,7 +46,7 @@ Tapping anywhere shows what's there: the biome, the nearest stronghold, the near
 
 ### Picking inside BlueMap
 
-With BlueMap, the whole picker is also inside BlueMap, in flat or 3D. On `/pick`, **BlueMap 3D** switches the dashboard's map to BlueMap; or open your map's own address, such as `https://map.example.com`, and choose **Season picker** in its corner.
+With BlueMap, the whole picker is also inside BlueMap, in flat or 3D. `/pick` opens on the dashboard's own map and switches to BlueMap as soon as BlueMap has loaded, unless you've already started tapping; **BlueMap 3D** switches between the two. You can also open your map's own address, such as `https://map.example.com`, and choose **Season picker** in its corner.
 
 - The land, biomes, ring and strongholds are drawn in BlueMap's own scene, so they scale and tilt with the map. The **Layers** in the panel turn each on or off.
 - Click anywhere on the map to see what's there, even where BlueMap hasn't drawn the land yet, then **Pin here**.
@@ -50,6 +54,19 @@ With BlueMap, the whole picker is also inside BlueMap, in flat or 3D. On `/pick`
 - The panel lists the pins, the round and its countdown, and has **Flat**, **3D**, **Fly** and **Whole ring**.
 
 Framed in the dashboard, BlueMap uses the dashboard's login. Opened on its own, **Log in** in the panel shows a code to type in Minecraft, `/web link ABCD-1234`, the same as the dashboard's. That login only reaches the picker and votes, appears in the dashboard's list of your sessions as *Season picker on BlueMap*, and **Log out** in the panel ends it. Moderating stays on the dashboard.
+
+### Without BlueMap
+
+Everything above the BlueMap section works without it, so nobody is left out:
+
+| Your server has | Players pick on |
+| --- | --- |
+| BlueMap framed in the dashboard | BlueMap in 3D, inside the dashboard or on its own; the dashboard's flat map a button away |
+| Another map plugin framed in the dashboard | The dashboard's flat map. Your map stays in its own widget |
+| BlueMap without Seasons Web | In game, with `/season pick`; BlueMap shows a **Season picker** marker set with the land, strongholds and pins |
+| No map at all | The dashboard's flat map, and in game |
+
+The dashboard waits up to 45 seconds for the framed map to say it can show the picker. If it doesn't, the dashboard stops loading it and keeps its own map. The presenter's 3D view works the same way: without BlueMap it stays on the flat map.
 
 Players who'd rather stay in Minecraft:
 

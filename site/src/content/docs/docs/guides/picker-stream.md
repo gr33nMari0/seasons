@@ -22,7 +22,7 @@ The season picker works best as an event: you share your screen on a Discord str
 1. Show the presenter view. Its QR code and short link take players to **/pick**.
 2. Give everyone a few minutes to explore and pin. The presenter view lists the pins as they arrive, with their verdicts.
 3. On the panel, start a shortlist round with a timer. The presenter view counts it down and shows who has voted, by name, never what they chose.
-4. End it (or let the timer). The shortlisted pins render in 3D; with BlueMap, switch the presenter to **3D map** on the panel and **Focus** a pin to fly over it. **Follow every pin** goes back to touring them all.
+4. End it (or let the timer). The shortlisted pins render in 3D; with BlueMap, switch the presenter to **3D map** on the panel (without it, the presenter stays on the flat map) and **Focus** a pin to fly over it. **Follow every pin** goes back to touring them all.
 5. Start the final, ranked if you like. Close it; the winner shows on the presenter view and goes to Discord.
 6. In game, accept it: `/season pick accept`, then `/season pick accept --confirm`.
 7. Afterwards: check the drafted zone, and plan pruning the losing previews with `/season prune candidates --dry-run`.

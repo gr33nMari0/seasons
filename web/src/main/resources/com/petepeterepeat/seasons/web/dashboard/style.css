@@ -960,6 +960,8 @@ body.screen .next-bar { font-size: 1.4rem; }
 .pickmap-tools button { min-width: var(--touch); min-height: var(--touch); background: var(--surface); color: var(--text); }
 .pickmap-frame { display: block; width: 100%; height: min(70vh, 560px); border: var(--border-width) solid var(--border); }
 .presenter-map .pickmap-frame { height: calc(100vh - 180px); }
+/* The richer map loads out of sight until its addon says hello (picker.mjs). */
+.pickmap-frame.waiting { position: absolute; inset: 0; height: 100%; visibility: hidden; pointer-events: none; }
 .picker-maptools { display: flex; flex-wrap: wrap; gap: var(--gutter); align-items: center; margin-top: var(--step); }
 .picker-legend { display: flex; flex-wrap: wrap; gap: calc(var(--step) * 3); list-style: none; padding: 0; margin: 0; font-size: 0.875rem; }
 .picker-legend .swatch { display: inline-block; width: 12px; height: 12px; margin-right: var(--step); border: 1px solid var(--border); }

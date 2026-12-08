@@ -10,14 +10,14 @@ import java.util.regex.Pattern;
 
 /**
  * The season picker's BlueMap web addon (M13): a script and a stylesheet Seasons writes into
- * BlueMap's web root. The script tells the dashboard framing the map where it was clicked, only
- * ever posting to the dashboard's own address, and takes messages only from there: fly to a spot,
- * switch between flat and 3D, show a verdict in a popup. The message format is in {@code
- * site/.../picker-messages} and {@code MESSAGES} below, and tested from both sides.
+ * BlueMap's web root. The script draws the season picker in BlueMap's own scene, flat or 3D, and
+ * talks only to the dashboard's address: through the dashboard's page when framed there (the
+ * bridge, {@code bridge.mjs}), or to its API with a picker-only login when opened on its own.
+ * Without Seasons Web, or with no picker open, it shows nothing and BlueMap keeps the marker set.
  */
 final class Addon {
   /** The format's version, sent with every message. */
-  static final int VERSION = 1;
+  static final int VERSION = 2;
 
   /** Where the dashboard's address goes in the script. */
   static final String ORIGIN_MARK = "__SEASONS_DASHBOARD_ORIGIN__";

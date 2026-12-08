@@ -6,8 +6,10 @@
 // there with a /web link code, the picker's land and pins are drawn in BlueMap's scene, clicking
 // the map asks what's there and pins it, clicking a pin selects it, the player votes from the
 // panel, and the view switches between flat and 3D. The token it holds reaches the picker only.
+// On the dashboard's /pick, the framed BlueMap's addon says hello and the page switches to it from
+// its own map, which stays a button away (without BlueMap, a116 picks on the dashboard's map).
 import { MINUTE, SECOND, assert } from '../lib/context.mjs'
-import { dashboard, openPage } from '../lib/browser.mjs'
+import { dashboard, loginOnPage, openPage } from '../lib/browser.mjs'
 import { bluemap } from '../lib/map.mjs'
 import { openPicker, player, twoSeasons, until } from '../lib/picker.mjs'
 import { startBlueMap } from '../lib/tunnel.mjs'
@@ -105,6 +107,19 @@ export default {
     await page.page.locator('.sp-panel button', { hasText: 'Flat' }).click()
     await until(ctx, () => page.page.evaluate(() => window.bluemap.appState.controls.state === 'flat'), 10 * SECOND, 'flat')
     assert(page.errors.length === 0, `no script errors: ${page.errors}`)
+
+    // The dashboard's /pick: its own map first, then BlueMap once the addon there says hello.
+    const pick = await openPage(ctx, origin, '/pick', { webgl: true, frames: [new URL(map).origin], viewport: { width: 1280, height: 900 } })
+    await loginOnPage(ctx, pick, alex)
+    await pick.page.locator('.picker-map .pickmap-frame:not(.waiting)').waitFor({ timeout: 60 * SECOND })
+    const toggleMap = pick.page.locator('[data-action="bluemap"]')
+    assert(await toggleMap.getAttribute('aria-pressed') === 'true', 'the page switched to BlueMap')
+    assert(await pick.page.locator('.picker-map .pickmap').isHidden(), 'the dashboard\'s own map is out of the way')
+    await pick.page.frameLocator('.pickmap-frame').locator('.sp-toggle').waitFor({ state: 'attached', timeout: 30 * SECOND })
+    await toggleMap.click()
+    await pick.page.locator('.picker-map .pickmap-canvas').waitFor({ state: 'visible', timeout: 10 * SECOND })
+    assert(await pick.page.locator('.picker-map .pickmap-frame.waiting').count() === 1, 'BlueMap kept, out of sight')
+    pick.check('the picker with BlueMap')
 
     await ctx.command(admin, '/season pick close', /is closed/)
     await until(ctx, async () => !(await bluemap(ctx, admin)).markers.some((m) => m.set === 'seasons-picker'), 30 * SECOND, 'the picker gone from BlueMap')
