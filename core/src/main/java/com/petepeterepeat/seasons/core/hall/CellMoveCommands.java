@@ -159,6 +159,7 @@ public final class CellMoveCommands {
                     "turn",
                     Integer.toString(done.turn() * 90)));
         if (!done.dryRun()) {
+          hall.claimMoveUndo(source, done.a().key());
           source.reply(messages().get("hof.move.undo-offer"));
         }
       }
@@ -168,6 +169,23 @@ public final class CellMoveCommands {
   private void refusedReply(CommandSource source, CellMoves.Result.Refused refused) {
     source.reply(
         messages().get("hof.move." + refused.key(), refused.placeholders().toArray(String[]::new)));
+  }
+
+  /** {@code /hof undo} after a move: the move that cell was last in, put back. */
+  public void undoFor(CommandSource source, String cell) {
+    var _ =
+        moves
+            .undo(Optional.of(cell), actor(source), source.player(), false)
+            .thenAccept(result -> undoReply(source, result));
+  }
+
+  private void undoReply(CommandSource source, CellMoves.Result result) {
+    switch (result) {
+      case CellMoves.Result.Refused refused -> refusedReply(source, refused);
+      case CellMoves.Result.Done done ->
+          source.reply(
+              messages().get("hof.move.undone", "cell", done.a().key(), "other", done.b().key()));
+    }
   }
 
   void undo(CommandSource source, Arguments arguments) {

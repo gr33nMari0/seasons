@@ -10,6 +10,8 @@ import com.petepeterepeat.seasons.core.port.Platform;
 import com.petepeterepeat.seasons.core.port.PlayerId;
 import com.petepeterepeat.seasons.core.port.PlayerRef;
 import com.petepeterepeat.seasons.core.port.Position;
+import com.petepeterepeat.seasons.core.scenario.CrashPoint;
+import com.petepeterepeat.seasons.core.scenario.CrashPoints;
 import com.petepeterepeat.seasons.core.store.AtomicFiles;
 import com.petepeterepeat.seasons.core.store.Journal;
 import com.petepeterepeat.seasons.core.store.JournalKind;
@@ -73,6 +75,7 @@ public final class CellMoves {
   private final AtomicInteger counter = new AtomicInteger();
   private Consumer<HallService.CellRef> redraw = ref -> {};
   private Optional<Dealer> dealer = Optional.empty();
+  private CrashPoints crash = CrashPoints.NONE;
 
   /** Cells a move is under way in, by key; server thread only. */
   private final java.util.Set<String> busy = new java.util.HashSet<>();
@@ -102,6 +105,11 @@ public final class CellMoves {
   /** What draws a cell's displays again once its contents moved. */
   public void bindRedraw(Consumer<HallService.CellRef> next) {
     redraw = next;
+  }
+
+  /** Where a scenario server may stop dead mid-move (docs/adr/0003-scenario-hooks.md). */
+  public void bindCrash(CrashPoints next) {
+    crash = next;
   }
 
   /** Where dealt cells are written down, so a dealt cell's record follows its contents. */
@@ -344,6 +352,10 @@ public final class CellMoves {
             serverThread)
         .thenApplyAsync(
             saved -> {
+              player.ifPresent(p -> crash.reached(CrashPoint.CELL_MOVE_WRITTEN, p));
+              if (crash.halted()) {
+                throw new IllegalStateException("halted at a crash point");
+              }
               HallService.CellRef nowA = current(a);
               HallService.CellRef nowB = current(b);
               dealer.ifPresent(d -> d.swapped(nowA, heldA, nowB, heldB));

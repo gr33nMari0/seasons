@@ -190,6 +190,12 @@ class CellMovesTest {
     assertThat(hof("/hof cell contents undo").getFirst()).contains("changed after the move");
     assertThat(hof("/hof cell contents undo --force").getFirst()).contains("back where they were");
     assertThat(owner("c1")).contains("Alex");
+
+    // /hof undo puts back the last move too.
+    hof("/hof cell contents swap c1 c2");
+    assertThat(owner("c1")).contains("Sam");
+    assertThat(hof("/hof undo").getFirst()).contains("back where they were");
+    assertThat(owner("c1")).contains("Alex");
   }
 
   @Test
@@ -305,6 +311,50 @@ class CellMovesTest {
     assertThat(fake.blockAt(Position.of(WORLD, 11, 64, 5))).isEqualTo(BlockInfo.AIR);
   }
 
+  @Test
+  void aGalleryKeptInRankOrderIsOrderedDailyButNeverWhileDecoratingIsOpen() throws IOException {
+    join("Zed");
+    join("Amy");
+    join("Max");
+    hof("/hof cell assign c1 Zed");
+    hof("/hof cell assign c2 Amy");
+    hof("/hof cell assign c3 Max");
+    playTime("Zed", 90);
+    playTime("Max", 50);
+    playTime("Amy", 10);
+    Path file = dir.resolve("world/seasons/galleries/season-3.yml");
+    Files.writeString(
+        file, Files.readString(file).replace("season: 3\n", "season: 3\norder: rank\n"));
+    run("/season reload");
+    // The fake clock stands at 12:00.
+    run("/season config set cells.orderAt 11:59");
+    // Today's ordering already ran (with nothing to order) as the commands above ticked.
+    fake.clock.advance(java.time.Duration.ofDays(1));
+    fake.tick();
+    settleUntil(() -> "Amy".equals(owner("c1").orElse("")));
+
+    // Best nearest the hub (east): Zed, Max, Amy.
+    assertThat(owner("c3")).contains("Zed");
+    assertThat(owner("c2")).contains("Max");
+    assertThat(owner("c1")).contains("Amy");
+
+    // Once the window is open, out-of-order cells stay put the next day.
+    run("/season decorate open");
+    settle();
+    hof("/hof cell contents swap c3 c1");
+    fake.clock.advance(java.time.Duration.ofDays(1));
+    fake.tick();
+    settle();
+    assertThat(owner("c3")).contains("Amy");
+
+    // With cells.orderWhileDecorating, they're ordered the next day all the same.
+    run("/season config set cells.orderWhileDecorating true");
+    fake.clock.advance(java.time.Duration.ofDays(1));
+    fake.tick();
+    settleUntil(() -> "Amy".equals(owner("c1").orElse("")));
+    assertThat(owner("c3")).contains("Zed");
+  }
+
   // Helpers
 
   /** Alex owns c1 with a chest of diamonds and bread; Sam owns c2 with an item frame and stone. */
@@ -317,6 +367,23 @@ class CellMovesTest {
     fake.containers.put(List.of(5, 64, 5), List.of(Optional.of(DIAMONDS), Optional.of(BREAD)));
     fake.keptEntities.put(List.of(13, 65, 7), "minecraft:item_frame");
     fake.setBlock(12, 66, 6, FakePlatform.STONE);
+  }
+
+  private void playTime(String name, long minutes) {
+    fake.player(players.get(name)).statistics.put("minecraft:play_time", 20L * 60 * minutes);
+  }
+
+  /** Settles until a condition holds, or 5 seconds pass. */
+  private void settleUntil(IoCheck check) throws IOException {
+    long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < until && !check.holds()) {
+      settle();
+    }
+  }
+
+  @FunctionalInterface
+  private interface IoCheck {
+    boolean holds() throws IOException;
   }
 
   private void join(String name) {

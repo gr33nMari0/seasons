@@ -528,6 +528,9 @@ public final class HallService {
 
     /** A cell's blocks laid out or cleared (1.8.2), put back from its snapshot. */
     record OfCell(String cell) implements Undo {}
+
+    /** Two cells' contents swapped or moved (M14), put back by swapping them again. */
+    record OfMove(String cell) implements Undo {}
   }
 
   private final Map<String, Undo> undos = new HashMap<>();
@@ -576,6 +579,15 @@ public final class HallService {
 
     /** The last edit laid out or cleared a cell (1.8.2): its snapshot puts it back. */
     record Cell(String cell) implements UndoResult {}
+
+    /** The last edit moved cells' contents (M14): swapping them again puts them back. */
+    record Move(String cell) implements UndoResult {}
+  }
+
+  /** Makes a move of cells' contents the source's last Hall edit, for {@code /hof undo}. */
+  public void claimMoveUndo(
+      com.petepeterepeat.seasons.core.command.CommandSource source, String cell) {
+    undos.put(undoKey(source), new Undo.OfMove(cell));
   }
 
   /** Makes a cell's layout or clear the source's last Hall edit, for {@code /hof undo}. */
@@ -607,6 +619,10 @@ public final class HallService {
       case Undo.OfCell(String cell) -> {
         undos.remove(undoKey(source));
         yield new UndoResult.Cell(cell);
+      }
+      case Undo.OfMove(String cell) -> {
+        undos.remove(undoKey(source));
+        yield new UndoResult.Move(cell);
       }
       case Undo.OfHall(HallLayout before, HallLayout after) -> {
         String name = linksChanged(before, after) ? "links.yml" : "hall.yml";

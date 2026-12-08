@@ -551,6 +551,7 @@ public final class Seasons implements SeasonsApi {
               var _ = renderer.render(owner, ref.gallery().season());
             });
       });
+      moving.bindCrash(crash);
       replay.register(Operation.CELL_MOVE, moving.recovery());
       cellMoves = Optional.of(moving);
       curation = curating;
@@ -1444,9 +1445,10 @@ public final class Seasons implements SeasonsApi {
       halls.bindWindow(ordering::windowChanged);
       ordering.start();
       galleryOrder = Optional.of(ordering);
-      hof =
-          hof.merge(
-              new CellMoveCommands(platform, config, halls, cellMoves.get(), ordering).root());
+      CellMoveCommands moveCommands =
+          new CellMoveCommands(platform, config, halls, cellMoves.get(), ordering);
+      hallCommands.bindMoveUndo(moveCommands::undoFor);
+      hof = hof.merge(moveCommands.root());
     }
     if (curation != null) {
       List<CommandNode> children = new ArrayList<>(hof.children());

@@ -290,12 +290,11 @@ public final class GalleryOrder {
       return;
     }
     ZonedDateTime now = ZonedDateTime.now(clock.withZone(ZoneId.systemDefault()));
-    LocalTime at;
-    try {
-      at = LocalTime.parse(config.get().config().cells().orderAt());
-    } catch (java.time.format.DateTimeParseException e) {
+    Optional<LocalTime> parsed = timeOfDay(config.get().config().cells().orderAt());
+    if (parsed.isEmpty()) {
       return;
     }
+    LocalTime at = parsed.get();
     if (now.toLocalTime().isBefore(at) || orderedOn.filter(now.toLocalDate()::equals).isPresent()) {
       return;
     }
@@ -304,6 +303,25 @@ public final class GalleryOrder {
       return;
     }
     orderAll(state.get(), "daily");
+  }
+
+  /**
+   * A time of day written {@code HH:MM}; YAML 1.1 reads an unquoted {@code 05:00} as the number of
+   * minutes, 300, so that is taken too.
+   */
+  static Optional<LocalTime> timeOfDay(String text) {
+    String t = text.strip();
+    try {
+      if (t.matches("\\d+")) {
+        int minutes = Integer.parseInt(t);
+        return minutes < 24 * 60
+            ? Optional.of(LocalTime.of(minutes / 60, minutes % 60))
+            : Optional.empty();
+      }
+      return Optional.of(LocalTime.parse(t.length() == 4 ? "0" + t : t));
+    } catch (java.time.format.DateTimeParseException | NumberFormatException e) {
+      return Optional.empty();
+    }
   }
 
   /** The window opened or closed: galleries with {@code order: rank} are ordered now. */
