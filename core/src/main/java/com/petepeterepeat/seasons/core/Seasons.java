@@ -2445,6 +2445,16 @@ public final class Seasons implements SeasonsApi {
     return Optional.ofNullable(votes);
   }
 
+  /** The messages in force (M15: for placeholders, which a platform's integration answers). */
+  public com.petepeterepeat.seasons.core.message.Messages messages() {
+    return config.get().messages();
+  }
+
+  /** What placeholders may show (M15). */
+  public com.petepeterepeat.seasons.core.config.SeasonsConfig.Placeholders placeholderSettings() {
+    return config.get().config().placeholders();
+  }
+
   /** The files in force, for tests. */
   ConfigSnapshot configSnapshot() {
     return config.get();

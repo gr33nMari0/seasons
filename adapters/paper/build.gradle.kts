@@ -14,6 +14,11 @@ base.archivesName = "seasons-adapter-paper"
 
 dependencies {
     compileOnly(libs.paper.api)
+    // Only to hand each its integration when installed (PaperReach, PaperMaps); never shipped.
+    compileOnly(libs.placeholderapi) { isTransitive = false }
+    compileOnly(libs.luckperms.api)
+    compileOnly(libs.squaremap.api)
+    compileOnly(libs.pl3xmap) { isTransitive = false }
     implementation(project(":core"))
     implementation(project(":integrations"))
     implementation(libs.configurate.yaml)

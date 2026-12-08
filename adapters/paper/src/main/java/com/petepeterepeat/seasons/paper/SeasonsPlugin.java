@@ -46,6 +46,7 @@ public final class SeasonsPlugin extends JavaPlugin {
 
   private @Nullable ExecutorService async;
   private @Nullable Seasons seasons;
+  private @Nullable PaperReach reach;
   private @Nullable PaperMetrics metrics;
 
   @Override
@@ -168,6 +169,7 @@ public final class SeasonsPlugin extends JavaPlugin {
     }
     started.start();
     seasons = started;
+    reach = PaperReach.start(getServer(), started, clock, getSLF4JLogger());
     getServer()
         .getServicesManager()
         .register(SeasonsApi.class, started, this, ServicePriority.Normal);
@@ -184,6 +186,11 @@ public final class SeasonsPlugin extends JavaPlugin {
       Clock clock,
       Optional<ScenarioHooks> hooks,
       Runnable whileStopped) {
+    PaperReach reaching = reach;
+    if (reaching != null) {
+      reaching.close();
+      reach = null;
+    }
     Seasons running = seasons;
     if (running != null) {
       getServer().getServicesManager().unregister(SeasonsApi.class, running);
@@ -216,6 +223,11 @@ public final class SeasonsPlugin extends JavaPlugin {
     if (running != null) {
       running.stop();
       metrics = null;
+    }
+    PaperReach reaching = reach;
+    if (reaching != null) {
+      reaching.close();
+      reach = null;
     }
     Seasons started = seasons;
     if (started != null) {
