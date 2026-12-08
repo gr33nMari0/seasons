@@ -4,6 +4,7 @@ package com.petepeterepeat.seasons.core.picker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.petepeterepeat.seasons.core.map.MapPublisher;
 import com.petepeterepeat.seasons.core.store.nbt.Nbt;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -101,7 +102,7 @@ class PruneTest {
       wanted.add(Pruner.key(x, 0));
     }
     PrunePlan plan =
-        new Pruner(null, null, clock, null, null, null, dir, "x")
+        new Pruner(null, null, clock, null, null, null, MapPublisher.NONE, dir, "x")
             .scan(folder, wanted, Map.of(), 6000, 2, "Admin");
     assertThat(plan.kept()).containsEntry("built", 1).containsEntry("margin", 2);
     assertThat(plan.chunks()).hasSize(17);
@@ -113,7 +114,7 @@ class PruneTest {
       wanted.add(Pruner.key(x, 0));
     }
     wanted.add(Pruner.key(31, 0));
-    Pruner pruner = new Pruner(null, null, clock, null, null, null, dir, "x");
+    Pruner pruner = new Pruner(null, null, clock, null, null, null, MapPublisher.NONE, dir, "x");
     return pruner.scan(folder, wanted, Map.of(), 5 * 60 * 20, 2, "Admin");
   }
 
@@ -188,5 +189,66 @@ class PruneTest {
     assertThat(Files.readAllBytes(seasons.resolve(result.backup()).resolve("region/r.0.0.mca")))
         .isEqualTo(original);
     assertThat(RegionFiles.raw(folder.resolve("region"), 1, 0)).isEmpty();
+  }
+
+  @Test
+  void aCrashWhileBackingUpNeverPutsAPartialCopyOverTheWorld() throws IOException {
+    Path folder = world();
+    Path entities = folder.resolve("entities/r.0.0.mca");
+    Map<Integer, byte[]> none = new LinkedHashMap<>();
+    none.put(0, chunk(0, "minecraft:air"));
+    region(entities, none);
+    Path seasons = dir.resolve("world/seasons");
+    plan(folder).confirmedNow().write(seasons.resolve("data/prune.json"));
+    byte[] original = Files.readAllBytes(folder.resolve("region/r.0.0.mca"));
+    assertThatThrownBy(() ->
+            PruneRunner.run(
+                seasons,
+                clock,
+                line -> {},
+                new PruneRunner.Crash() {
+                  @Override
+                  public void after(int cleared) {}
+
+                  @Override
+                  public void copied(int files) throws IOException {
+                    throw new IOException("crash");
+                  }
+                }))
+        .hasMessage("crash");
+    PruneRunner.Open open =
+        PruneRunner.openBackup(seasons.resolve("data/prune.journal")).orElseThrow();
+    assertThat(open.backedUp()).isFalse();
+    // As a power cut might leave it: the one copy made, cut short.
+    Path copy = seasons.resolve(open.backup()).resolve("region/r.0.0.mca");
+    if (Files.exists(copy)) {
+      Files.write(copy, new byte[100]);
+    }
+    assertThat(Files.readAllBytes(folder.resolve("region/r.0.0.mca"))).isEqualTo(original);
+
+    PrunePlan.Result result = PruneRunner.run(seasons, clock, line -> {}).orElseThrow();
+    assertThat(result.pruned()).isEqualTo(6);
+    // The new backup holds the whole original, and the partial one is kept aside, never used.
+    assertThat(Files.readAllBytes(seasons.resolve(result.backup()).resolve("region/r.0.0.mca")))
+        .isEqualTo(original);
+    assertThat(seasons.resolve(open.backup() + "-partial")).isDirectory();
+    assertThat(RegionFiles.raw(folder.resolve("region"), 1, 0)).isEmpty();
+  }
+
+  @Test
+  void aPruneThatFinishedButWasntRecordedAsDoneIsNotPutBack() throws IOException {
+    Path folder = world();
+    Path seasons = dir.resolve("world/seasons");
+    plan(folder).confirmedNow().write(seasons.resolve("data/prune.json"));
+    var _ = PruneRunner.run(seasons, clock, line -> {}).orElseThrow();
+    // The power went between writing the result and journalling PRUNE_DONE.
+    Path journal = seasons.resolve("data/prune.journal");
+    List<String> lines = Files.readAllLines(journal);
+    Files.write(journal, lines.subList(0, lines.size() - 1));
+    assertThat(PruneRunner.openBackup(journal).orElseThrow().backedUp()).isTrue();
+
+    assertThat(PruneRunner.run(seasons, clock, line -> {})).isEmpty();
+    assertThat(RegionFiles.raw(folder.resolve("region"), 1, 0)).isEmpty();
+    assertThat(PruneRunner.openBackup(journal)).isEmpty();
   }
 }

@@ -747,6 +747,7 @@ public final class Seasons implements SeasonsApi {
             audit,
             announcer,
             picking,
+            maps,
             world,
             SeasonService.ADMIN_PERMISSION);
     pruner = pruning;

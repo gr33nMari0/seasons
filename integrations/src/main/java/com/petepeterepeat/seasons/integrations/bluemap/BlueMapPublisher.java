@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package com.petepeterepeat.seasons.integrations.bluemap;
 
+import com.flowpowered.math.vector.Vector2i;
 import com.petepeterepeat.seasons.core.log.DebugArea;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.map.MapModel;
@@ -139,6 +140,52 @@ public final class BlueMapPublisher implements MapPublisher {
         }
       });
     }
+  }
+
+  /**
+   * BlueMap renders only what changes while the server runs, so after a prune it's asked, through
+   * its render manager, to update the regions each area touches, on every map of that world.
+   */
+  @Override
+  public void redraw(String dimension, List<MapPublisher.Bounds> areas) {
+    Optional<Object> world = worlds.apply(dimension);
+    if (world.isEmpty() || areas.isEmpty()) {
+      return;
+    }
+    List<Vector2i> regions = regions(areas);
+    try {
+      executor.execute(() -> {
+        BlueMapAPI current = api;
+        if (current == null) {
+          return;
+        }
+        try {
+          Optional<BlueMapWorld> found = current.getWorld(world.get());
+          if (found.isPresent()) {
+            for (BlueMapMap map : found.get().getMaps()) {
+              var _ = current.getRenderManager().scheduleMapUpdateTask(map, regions, true);
+            }
+          }
+        } catch (RuntimeException e) {
+          LOG.debug("BlueMap couldn't schedule the update: {}", e.getMessage());
+        }
+      });
+    } catch (java.util.concurrent.RejectedExecutionException e) {
+      // Stopping: nothing to redraw.
+    }
+  }
+
+  /** The game's regions (512 blocks a side) the areas touch, each once. */
+  static List<Vector2i> regions(List<MapPublisher.Bounds> areas) {
+    java.util.LinkedHashSet<Vector2i> out = new java.util.LinkedHashSet<>();
+    for (MapPublisher.Bounds a : areas) {
+      for (int x = Math.floorDiv(a.minX(), 512); x <= Math.floorDiv(a.maxX(), 512); x++) {
+        for (int z = Math.floorDiv(a.minZ(), 512); z <= Math.floorDiv(a.maxZ(), 512); z++) {
+          out.add(new Vector2i(x, z));
+        }
+      }
+    }
+    return List.copyOf(out);
   }
 
   @Override

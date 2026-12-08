@@ -36,6 +36,17 @@ public interface MapPublisher extends AutoCloseable {
    */
   default void addon(java.util.Optional<String> dashboardOrigin) {}
 
+  /**
+   * Asks the web map to draw areas of a dimension again, after Seasons changed the world's files
+   * itself, such as a prune at startup (1.10.1). How is the web map's own business: BlueMap
+   * schedules an update of those regions. On the server thread; returns at once. A web map that
+   * redraws by itself, or none, does nothing.
+   */
+  default void redraw(String dimension, java.util.List<Bounds> areas) {}
+
+  /** A rectangle of blocks to draw again, its edges included. */
+  record Bounds(int minX, int minZ, int maxX, int maxZ) {}
+
   /** What is published now, for {@code /season status}. */
   Status status();
 

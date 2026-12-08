@@ -53,6 +53,28 @@ public final class AtomicFiles {
   }
 
   /**
+   * Copies {@code from} over {@code to} so that, after a crash or power cut at any point, {@code
+   * to} is either as it was or a complete, flushed copy: never a part of one (1.10.1). Creates
+   * parent directories as needed and keeps the file's times.
+   */
+  public static void copy(Path from, Path to) throws IOException {
+    Path target = to.toAbsolutePath();
+    Path dir = Objects.requireNonNull(target.getParent(), "a file has a parent directory");
+    Files.createDirectories(dir);
+    Path temp = Files.createTempFile(dir, "." + target.getFileName(), ".tmp");
+    try {
+      Files.copy(from, temp, REPLACE_EXISTING, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
+      try (FileChannel channel = FileChannel.open(temp, WRITE)) {
+        channel.force(true);
+      }
+      Files.move(temp, target, ATOMIC_MOVE, REPLACE_EXISTING);
+    } finally {
+      Files.deleteIfExists(temp);
+    }
+    syncDirectory(dir);
+  }
+
+  /**
    * Like {@link #write}, first copying the current file into {@code backupDir} and keeping only the
    * newest {@link #BACKUPS_KEPT} copies there.
    */
