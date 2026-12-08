@@ -185,6 +185,12 @@ final class ScenarioCommands implements BasicCommand, Listener {
   /** Players {@code /scenario move} is putting where their client would have gone. */
   private final Set<UUID> clientMoving = new HashSet<>();
 
+  /** Seasons API events a scenario watches for, as another plugin would see them (M15). */
+  private final List<String> events =
+      java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
+  private boolean watching;
+
   ScenarioCommands(
       Plugin plugin, Supplier<CompletableFuture<List<String>>> reset, ScenarioPerf perf) {
     this.plugin = plugin;
@@ -364,6 +370,7 @@ final class ScenarioCommands implements BasicCommand, Listener {
             sender.sendMessage("Usage: /scenario web reload|sample");
           }
         }
+        case "events" -> events(sender, args);
         case "sync" -> sync(sender, args);
         case "perf" -> perf.run(sender, hooks, args);
         case "bluemap" -> {
@@ -970,6 +977,54 @@ final class ScenarioCommands implements BasicCommand, Listener {
     }
     block.setType(Material.FIRE);
     sender.sendMessage("Lit " + describe(block.getLocation()));
+  }
+
+  /**
+   * {@code /scenario events watch} subscribes to Seasons API as another plugin would; {@code
+   * /scenario events ended} prints each {@code SeasonEnded} seen since, with its awards (M15).
+   */
+  private void events(CommandSender sender, String[] args) {
+    if (args.length > 1 && args[1].equals("watch")) {
+      if (!watching) {
+        var api =
+            plugin
+                .getServer()
+                .getServicesManager()
+                .load(com.petepeterepeat.seasons.api.SeasonsApi.class);
+        if (api == null) {
+          sender.sendMessage("No Seasons API");
+          return;
+        }
+        var _ =
+            api.subscribe(event -> {
+              if (event
+                  instanceof com.petepeterepeat.seasons.api.event.SeasonsEvent.SeasonEnded e) {
+                StringBuilder line = new StringBuilder("Season " + e.season() + " ended:");
+                for (var award : e.awards()) {
+                  line.append(' ')
+                      .append(award.id())
+                      .append('=')
+                      .append(
+                          String.join(
+                              "+",
+                              award.winners().stream()
+                                  .map(com.petepeterepeat.seasons.api.PlayerName::name)
+                                  .toList()));
+                }
+                events.add(line.toString());
+              }
+            });
+        watching = true;
+      }
+      sender.sendMessage("Watching Seasons API events");
+      return;
+    }
+    synchronized (events) {
+      if (events.isEmpty()) {
+        sender.sendMessage("No season has ended");
+      }
+      events.forEach(sender::sendMessage);
+    }
   }
 
   /**

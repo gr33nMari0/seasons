@@ -237,7 +237,13 @@ public abstract class ScenarioShard implements WorkAction<ShardParameters> {
       if (jar == null) {
         throw new IllegalStateException("No jar for the optional plugin " + name);
       }
-      command.add("-add-plugin=" + jar);
+      // An optional plugin may bring another it needs, such as WorldEdit for WorldGuard (M15).
+      for (String one : jar.split(java.util.regex.Pattern.quote(File.pathSeparator))) {
+        command.add("-add-plugin=" + one);
+      }
+    }
+    if (optional.contains("squaremap") || optional.contains("pl3xmap")) {
+      configureFlatMaps(run);
     }
     if (optional.contains("bluemap")) {
       configureBlueMap(
@@ -345,6 +351,27 @@ public abstract class ScenarioShard implements WorkAction<ShardParameters> {
     }
   }
 
+  /**
+   * squaremap's and Pl3xMap's settings for a scenario server (M15): their own web servers off, so
+   * shards side by side never fight over one port. Each fills in the rest of its file itself.
+   */
+  private static void configureFlatMaps(Path run) {
+    try {
+      Path squaremap = run.resolve("plugins/squaremap");
+      Files.createDirectories(squaremap);
+      Files.writeString(
+          squaremap.resolve("config.yml"),
+          "settings:\n  internal-webserver:\n    enabled: false\n");
+      Path pl3xmap = run.resolve("plugins/Pl3xMap");
+      Files.createDirectories(pl3xmap);
+      Files.writeString(
+          pl3xmap.resolve("config.yml"),
+          "settings:\n  internal-webserver:\n    enabled: false\n");
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   /** How far above the shard's dashboard port its BlueMap's web server listens (M13). */
   static final int BLUEMAP_PORT_OFFSET = 1000;
 
@@ -422,6 +449,11 @@ public abstract class ScenarioShard implements WorkAction<ShardParameters> {
     // An optional plugin's files, which the next boot may not have it for.
     deleteTree(run.resolve("plugins/BlueMap"));
     deleteTree(run.resolve("bluemap"));
+    for (String other :
+        List.of(
+            "PlaceholderAPI", "LuckPerms", "squaremap", "Pl3xMap", "WorldGuard", "WorldEdit")) {
+      deleteTree(run.resolve("plugins/" + other));
+    }
     deleteTree(state);
   }
 

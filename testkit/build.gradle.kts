@@ -182,7 +182,26 @@ val optionalPlugins = mapOf(
             modrinth("bluemap", libs.versions.bluemap.plugin.get())
         }
     },
-)
+) + mapOf(
+    // M15's integrations (docs/adr/0014 to 0016): each is installed only for its own scenario.
+    "placeholderapi" to Pair("placeholderapi", libs.versions.placeholderapi.plugin),
+    "luckperms" to Pair("luckperms", libs.versions.luckperms.plugin),
+    "squaremap" to Pair("squaremap", libs.versions.squaremap.plugin),
+    "pl3xmap" to Pair("pl3xmap", libs.versions.pl3xmap.plugin),
+    "worldguard" to Pair("worldguard", libs.versions.worldguard.plugin),
+).mapValues { (name, project) ->
+    tasks.register<RunServer>("scenario${name.replaceFirstChar { it.uppercase() }}") {
+        group = "verification"
+        description = "Runs a plain Paper server with $name; the scenarios that ask for it use its jar."
+        minecraftVersion(minecraftVersions.last())
+        runDirectory(layout.buildDirectory.dir("scenario/$name").get().asFile)
+        downloadPlugins {
+            modrinth(project.first, project.second.get())
+            // WorldGuard needs WorldEdit beside it.
+            if (name == "worldguard") modrinth("worldedit", libs.versions.worldedit.plugin.get())
+        }
+    }
+}
 check(allScenarios.all { s -> optionalPlugins.keys.containsAll(s.plugins) }) {
     "A scenario asks for a plugin optionalPlugins doesn't have: " +
         allScenarios.filterNot { s -> optionalPlugins.keys.containsAll(s.plugins) }.joinToString { "${it.name} ${it.plugins}" }
@@ -263,7 +282,8 @@ val scenarioRuns = minecraftVersions.map { version ->
                 .filterKeys { name -> selectedScenarios.any { name in it.plugins } }
                 .mapValues { (_, task) ->
                     val t = task.get()
-                    t.downloadPlugins.downloads.map { t.pluginDownloadService.get().resolvePlugin(progress, it) }.single().toString()
+                    t.downloadPlugins.downloads.map { t.pluginDownloadService.get().resolvePlugin(progress, it).toString() }
+                        .joinToString(File.pathSeparator)
                 }
             val java = javaLauncher.get().executablePath.asFile.path
             // Paperclip unpacks Paper and its libraries once, into a folder every shard shares.
