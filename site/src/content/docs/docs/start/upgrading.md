@@ -16,6 +16,11 @@ sidebar:
 
 Every Seasons file records its format version, so a newer Seasons reads older files. Archives store items as vanilla item data, which the game upgrades when it loads them, so they survive game updates too. Updating Seasons and the game separately is safest: one change at a time.
 
+## From 1.10 to 1.11
+
+- **Owned cells show their owners as they are now** while the season is played: their gear, whether they're online, and a view of what they carry to players who played the season. If your `config.yml` already says `cells.inProgressFigure: skin`, nothing changes until you set `live`; `/season config upgrade` adds the new settings with their explanations. See [The live Hall](/docs/owners/live-hall/) for who sees what, and `hof.live` to change it.
+- **Moving a cell's contents saves the world to disk** before the move is marked done, as stamping and importing already did; nothing to do.
+
 ## From 1.8 to 1.8.2
 
 - **`/hof` works from anywhere after Homecoming.** The new `hof.entry.anywhere` defaults to `after-homecoming`: once the old world is open, everyone skips the bed, monster and damage checks, as ops do. Set it to `never` to keep the checks.

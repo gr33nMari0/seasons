@@ -298,7 +298,23 @@
     "/season vote": "1.10.0",
     "/season vote cancel": "1.10.0",
     "/season vote close": "1.10.0",
-    "/season vote start": "1.10.0"
+    "/season vote start": "1.10.0",
+    "/hof cell contents swap": "1.11.0",
+    "/hof cell contents move": "1.11.0",
+    "/hof cell contents undo": "1.11.0",
+    "/hof gallery shift": "1.11.0",
+    "/hof gallery order by": "1.11.0",
+    "/hof gallery showcase": "1.11.0",
+    "/hof privacy": "1.11.0",
+    "/hof display add": "1.11.0",
+    "/hof display move": "1.11.0",
+    "/hof display turn": "1.11.0",
+    "/hof display remove": "1.11.0",
+    "/hof display list": "1.11.0",
+    "/hof display info": "1.11.0",
+    "/hof area add": "1.11.0",
+    "/hof area remove": "1.11.0",
+    "/hof area list": "1.11.0"
   },
   "permissions": {
     "seasons.info": "1.0.0",
@@ -344,6 +360,7 @@
     "seasons.picker.moderate": "1.10.0",
     "seasons.vote": "1.10.0",
     "seasons.vote.run": "1.10.0",
-    "seasons.web.admin.picker": "1.10.0"
+    "seasons.web.admin.picker": "1.10.0",
+    "seasons.hof.live.hide": "1.11.0"
   }
 }

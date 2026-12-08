@@ -202,7 +202,7 @@ export async function buildSeasonOneCell (ctx, admin, { x, z, head, chests = 3 }
 
 /** The /data text of a block's items, or null for an empty container. */
 export async function blockItems (ctx, admin, pos) {
-  const line = await ctx.command(admin, `/data get block ${pos.x} ${pos.y} ${pos.z} Items`, /(has the following block data: |^Found no elements matching )/)
+  const line = await ctx.command(admin, `/data get block ${pos.x} ${pos.y} ${pos.z} Items`, /(has the following block data: |^Found no elements matching |is not a block entity)/)
   const marker = 'has the following block data: '
   const i = line.indexOf(marker)
   const text = i < 0 ? null : line.slice(i + marker.length)

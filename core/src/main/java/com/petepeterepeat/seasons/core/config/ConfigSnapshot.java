@@ -143,7 +143,9 @@ public record ConfigSnapshot(
 
   /** Whether a position is in the Hall: inside the hub or any gallery's bounds. */
   public boolean inHall(Position position) {
-    return hall.inHub(position) || galleries.values().stream().anyMatch(g -> g.contains(position));
+    return hall.inHub(position)
+        || hall.inDisplayArea(position)
+        || galleries.values().stream().anyMatch(g -> g.contains(position));
   }
 
   /** The same files with hall.yml's parts replaced, as a {@code /hof hall} command leaves them. */

@@ -31,6 +31,7 @@
     {"node": "seasons.curate.*", "plugin": "Seasons", "default": "op", "description": "Every curation node, for a curator group", "children": ["seasons.curate.view", "seasons.curate.museum", "seasons.curate.return", "seasons.curate.take", "seasons.curate.destroy"]},
     {"node": "seasons.zone.bypass", "plugin": "Seasons", "default": "false", "description": "Ignore old-world zones. Never granted by default", "children": []},
     {"node": "seasons.hof.bypass", "plugin": "Seasons", "default": "false", "description": "Ignore Hall of Fame protection. Never granted by default", "children": []},
+    {"node": "seasons.hof.live.hide", "plugin": "Seasons", "default": "false", "description": "Show as away in live Hall cells and leave no live view, as if vanished", "children": []},
     {"node": "seasons.hof.anywhere", "plugin": "Seasons", "default": "op", "description": "Use /hof with no bed near and skip its other entry checks but the rate limit", "children": []},
     {"node": "seasons.hof.roam", "plugin": "Seasons", "default": "op", "description": "Leave the Hall of Fame by any route, the Intermission included", "children": []},
     {"node": "seasons.web", "plugin": "Seasons Web", "default": "true", "description": "/web link, sessions, logout, privacy and recap", "children": []},

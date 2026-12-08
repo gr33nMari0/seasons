@@ -64,5 +64,10 @@ public enum CrashPoint {
    * Every copy is placed, its markers air and the dimension saved; the gallery file and {@code
    * STAMP_DONE} aren't written. Armed by who stamps.
    */
-  STAMP_PLACED
+  STAMP_PLACED,
+  /**
+   * A cell move's two cells are written and saved (M14); the world isn't saved to disk and {@code
+   * CELL_MOVE_DONE} isn't written. Armed by who moves.
+   */
+  CELL_MOVE_WRITTEN
 }

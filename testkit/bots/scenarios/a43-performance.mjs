@@ -2,7 +2,8 @@
 // @isolated it measures ticks, so nothing else may share its server, and the tick meter wraps Seasons' listeners for the rest of the server's life
 // A43. With 20 bots online, 30 zones and a full rollover, the average tick time Seasons adds stays
 // under 1 ms, and rendering displays never adds more than 5 ms to a single tick. Seasons' server
-// log stays within a small budget of lines over the whole run.
+// log stays within a small budget of lines over the whole run. Since M14 the Frontier runs with a
+// live gallery of 20 cells dealt at first join and ten Hall displays in the hub, everyone near.
 //
 // The scenario hooks' tick meter (docs/adr/0003) times, on the server thread and tick by tick,
 // every task Seasons schedules, every one of its event listeners and every display it draws or
@@ -69,7 +70,7 @@ function zones () {
 
 export default {
   name: 'a43-performance',
-  timeoutMs: 240 * SECOND,
+  timeoutMs: 420 * SECOND,
   async run (ctx) {
     const admin = await ctx.admin()
     const bots = []
@@ -123,7 +124,20 @@ export default {
     await ctx.command(admin, '/season zone add perf-ring difference perf-square minus perf-hole --now', /^Added zone perf-ring: /)
     await ctx.command(admin, '/season zone discard perf-hole', /^Dropped draft perf-hole\.$/)
     await ctx.command(admin, '/season zone discard perf-square', /^Dropped draft perf-square\.$/)
+    // M14: a live gallery for Season 3, its cells dealt at first join, and a hub with ten displays.
+    await buildGallery(ctx, admin, { id: 'season-3', season: 3, cells: PLAYERS + 2, z: 40 })
+    await ctx.command(admin, '/season config set cells.dealAt first-join', /cells\.dealAt/)
+    await ctx.command(admin, `/hof hall hub 20 ${FLOOR - 1} 52 80 ${FLOOR + 10} 62`, /^The Hall's hub now spans /)
+    const kinds = ['podium play-time', 'leaderboard play-time', 'leaderboard deaths', 'counter diamonds', 'counter players', 'race advancements', 'leaderboard travelled', 'firsts', 'clock', 'podium mob-kills']
+    for (const [i, kind] of kinds.entries()) {
+      await ctx.command(admin, `/hof display add perf-${i + 1} ${kind} --at ${24 + 5 * i} ${FLOOR - 1} 57`, new RegExp(`^Added the \\w+ perf-${i + 1}`))
+    }
     await ctx.command(admin, '/season launch', /^Season 3 has begun!$/, 60 * SECOND)
+    // Everyone in the hub, beside the live gallery and the displays, for the Frontier stretch.
+    for (const [i, bot] of bots.entries()) {
+      await standAt(ctx, admin, bot.username, { x: 22 + 2 * i, y: FLOOR, z: 54 + (i % 2) * 4 })
+    }
+    await standAt(ctx, admin, admin.username, { x: 50, y: FLOOR, z: 58 })
     // A sync answers within ten seconds, so the minute goes by in steps.
     for (let ticks = 0; ticks < FRONTIER_TICKS; ticks += 100) {
       await ctx.sync(admin, [], 100)
@@ -140,6 +154,9 @@ export default {
     assert(perf.ticks >= FRONTIER_TICKS, `the meter watched the whole stretch: ${perf.line}`)
     assert(perf.tasks > 0 && perf.listeners > 0, `the meter timed Seasons' tasks and listeners: ${perf.line}`)
     assert(perf.displayTicks > 0, `the meter timed displays being drawn: ${perf.line}`)
+    // M14: the live cells and the hub's displays were drawn during the Frontier.
+    const figures = await ctx.command(admin, `/execute if entity @e[type=minecraft:mannequin,x=20,y=${FLOOR - 2},z=40,dx=140,dy=12,dz=22]`, /^Test (passed|failed)/)
+    assert(/count: ([2-9]\d|\d{3,})/i.test(figures), `live figures and podiums stand in the Season 3 gallery and hub: ${figures}`)
     assert(perf.average < AVERAGE_LIMIT, `Seasons adds under 1 ms a tick on average: ${perf.line}`)
     assert(perf.displayMax <= DISPLAY_LIMIT, `drawing displays never adds more than 5 ms to a tick: ${perf.line}`)
     const lines = seasonsLines(ctx)

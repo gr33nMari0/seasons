@@ -173,6 +173,12 @@ public final class FakePlatform {
     }
   }
 
+  /** The block each player looks at, for commands that take it (M14's displays). */
+  public final Map<PlayerId, Position> lookingAtBlock = new HashMap<>();
+
+  /** Players holding seasons.hof.live.hide, which nobody holds by default (M14). */
+  public final Set<PlayerId> hiding = new java.util.HashSet<>();
+
   /** Permission nodes taken away from a player, beyond the bypass and admin rules below. */
   public final Map<PlayerId, Set<String>> denied = new HashMap<>();
 
@@ -219,8 +225,12 @@ public final class FakePlatform {
 
   public record Copy(PlayerId viewer, Message title, List<Optional<NeutralItem>> items) {}
 
-  /** Seasons' displays in the world, by id. */
-  public final Map<java.util.UUID, Drawn> displays = new java.util.LinkedHashMap<>();
+  /**
+   * Seasons' displays in the world, by id. Synchronised: work a worker thread finishes runs "on the
+   * server thread" here on that worker (M14's measures), so it may draw while a test reads.
+   */
+  public final Map<java.util.UUID, Drawn> displays =
+      java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
 
   /**
    * One display.
@@ -395,6 +405,127 @@ public final class FakePlatform {
     }
   }
 
+  /** How many whole-box placements to allow before the next throws, as a crash would; -1 never. */
+  public int placesBeforeCrash = -1;
+
+  /**
+   * A box taken whole (M14): lines of {@code B dx dy dz type solid passable}, {@code C dx dy dz
+   * slot,slot,…} (each slot an item's bytes in base64, or {@code -}) and {@code E dx dy dz type}.
+   */
+  byte[] captureWhole(Position min, Position max) {
+    StringBuilder out = new StringBuilder();
+    out.append(max.blockX() - min.blockX() + 1)
+        .append(' ')
+        .append(max.blockY() - min.blockY() + 1)
+        .append(' ')
+        .append(max.blockZ() - min.blockZ() + 1)
+        .append('\n');
+    java.util.Base64.Encoder base64 = java.util.Base64.getEncoder();
+    for (int x = min.blockX(); x <= max.blockX(); x++) {
+      for (int y = min.blockY(); y <= max.blockY(); y++) {
+        for (int z = min.blockZ(); z <= max.blockZ(); z++) {
+          String rel = (x - min.blockX()) + " " + (y - min.blockY()) + " " + (z - min.blockZ());
+          BlockInfo block = blockAt(Position.of(min.dimension(), x, y, z));
+          out.append("B ")
+              .append(rel)
+              .append(' ')
+              .append(block.type())
+              .append(' ')
+              .append(block.solid())
+              .append(' ')
+              .append(block.passable())
+              .append('\n');
+          List<Optional<NeutralItem>> slots = containers.get(List.of(x, y, z));
+          if (slots != null) {
+            out.append("C ").append(rel).append(' ');
+            out.append(
+                String.join(
+                    ",",
+                    slots.stream()
+                        .map(slot -> slot.map(i -> base64.encodeToString(i.nbt())).orElse("-"))
+                        .toList()));
+            out.append('\n');
+          }
+          String entity = keptEntities.get(List.of(x, y, z));
+          if (entity != null) {
+            out.append("E ").append(rel).append(' ').append(entity).append('\n');
+          }
+        }
+      }
+    }
+    return out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+  }
+
+  /**
+   * Puts a {@link #captureWhole} snapshot into a box, turned clockwise, as Paper's adapter does.
+   */
+  void placeWhole(byte[] snapshot, Position min, Position max, int quarterTurns) {
+    if (placesBeforeCrash == 0) {
+      placesBeforeCrash = -1;
+      throw new IllegalStateException("crashed while placing");
+    }
+    if (placesBeforeCrash > 0) {
+      placesBeforeCrash--;
+    }
+    List<String> lines =
+        new String(snapshot, java.nio.charset.StandardCharsets.UTF_8).lines().toList();
+    String[] size = lines.getFirst().split(" ", -1);
+    int sx = Integer.parseInt(size[0]);
+    int sz = Integer.parseInt(size[2]);
+    keptEntities.keySet().removeIf(at -> within(at, min, max));
+    containers.keySet().removeIf(at -> within(at, min, max));
+    java.util.Base64.Decoder base64 = java.util.Base64.getDecoder();
+    for (int i = 1; i < lines.size(); i++) {
+      String[] part = lines.get(i).split(" ", 6);
+      int rx = Integer.parseInt(part[1]);
+      int ry = Integer.parseInt(part[2]);
+      int rz = Integer.parseInt(part[3]);
+      int nx;
+      int nz;
+      switch (Math.floorMod(quarterTurns, 4)) {
+        case 1 -> {
+          nx = sz - 1 - rz;
+          nz = rx;
+        }
+        case 2 -> {
+          nx = sx - 1 - rx;
+          nz = sz - 1 - rz;
+        }
+        case 3 -> {
+          nx = rz;
+          nz = sx - 1 - rx;
+        }
+        default -> {
+          nx = rx;
+          nz = rz;
+        }
+      }
+      List<Integer> at = List.of(min.blockX() + nx, min.blockY() + ry, min.blockZ() + nz);
+      switch (part[0]) {
+        case "B" -> {
+          String[] rest = (part[4] + (part.length > 5 ? " " + part[5] : "")).split(" ", -1);
+          setBlock(
+              at.get(0),
+              at.get(1),
+              at.get(2),
+              new BlockInfo(
+                  rest[0], Boolean.parseBoolean(rest[1]), Boolean.parseBoolean(rest[2]), false));
+        }
+        case "C" -> {
+          List<Optional<NeutralItem>> slots = new ArrayList<>();
+          for (String slot : part[4].split(",", -1)) {
+            slots.add(
+                slot.equals("-")
+                    ? Optional.empty()
+                    : Optional.of(new NeutralItem(base64.decode(slot))));
+          }
+          containers.put(at, slots);
+        }
+        default -> keptEntities.put(at, part[4]);
+      }
+    }
+  }
+
   /** Items a test says carry the {@code seasons:archived} tag. */
   public final Set<NeutralItem> archivedItems = new java.util.HashSet<>();
 
@@ -405,6 +536,10 @@ public final class FakePlatform {
   public static final Position EXIT_PORTAL = Position.of("minecraft:the_end", 0, 65, 0);
 
   public final List<Position> eggs = new ArrayList<>();
+
+  /** Offline players' typed statistics as their stats files hold them (M14). */
+  public final Map<PlayerId, Map<String, Long>> storedTyped = new HashMap<>();
+
   public final List<Position> eggsRemoved = new ArrayList<>();
 
   /** Whether Seasons has frozen the egg on the portal, so nobody can move it. */
@@ -442,6 +577,10 @@ public final class FakePlatform {
     public Experience experience = new Experience(5, 0.5f, 100);
     public Map<String, Map<String, Instant>> advancements = new HashMap<>();
     public Map<String, Long> statistics = new HashMap<>();
+
+    /** Typed statistics, keyed {@code kind:key} such as {@code mined:minecraft:diamond_ore}. */
+    public Map<String, Long> typed = new HashMap<>();
+
     public boolean survival = false;
     public GameMode gameMode = GameMode.SURVIVAL;
     public int saves;
@@ -685,7 +824,7 @@ public final class FakePlatform {
 
           @Override
           public Optional<Position> targetBlock(PlayerId id, int range) {
-            return Optional.empty();
+            return Optional.ofNullable(lookingAtBlock.get(id));
           }
 
           @Override
@@ -1005,6 +1144,37 @@ public final class FakePlatform {
           }
 
           @Override
+          public byte[] captureWhole(Position min, Position max) {
+            return FakePlatform.this.captureWhole(min, max);
+          }
+
+          @Override
+          public void placeWhole(byte[] snapshot, Position min, Position max, int quarterTurns) {
+            FakePlatform.this.placeWhole(snapshot, min, max, quarterTurns);
+          }
+
+          @Override
+          public void emptyForMove(Position min, Position max) {
+            keptEntities.keySet().removeIf(at -> within(at, min, max));
+            containers.replaceAll((at, slots) ->
+                within(at, min, max)
+                    ? java.util.Collections.nCopies(slots.size(), Optional.<NeutralItem>empty())
+                    : slots);
+          }
+
+          @Override
+          public List<String> decorationIn(Position min, Position max) {
+            List<String> found = new ArrayList<>();
+            for (Map.Entry<List<Integer>, String> each : keptEntities.entrySet()) {
+              if (within(each.getKey(), min, max)) {
+                found.add(each.getValue() + " at " + xyz(each.getKey()));
+              }
+            }
+            java.util.Collections.sort(found);
+            return found;
+          }
+
+          @Override
           public int minHeight(String dimension) {
             return dimension.equals("minecraft:overworld") ? -64 : 0;
           }
@@ -1254,10 +1424,12 @@ public final class FakePlatform {
 
           @Override
           public List<Displays.Shown> tagged(Position min, Position max) {
-            return displays.entrySet().stream()
-                .filter(e -> within(e.getValue().at(), min, max))
-                .map(e -> new Displays.Shown(e.getKey(), e.getValue().tag(), e.getValue().at()))
-                .toList();
+            synchronized (displays) {
+              return displays.entrySet().stream()
+                  .filter(e -> within(e.getValue().at(), min, max))
+                  .map(e -> new Displays.Shown(e.getKey(), e.getValue().tag(), e.getValue().at()))
+                  .toList();
+            }
           }
 
           @Override
@@ -1278,15 +1450,17 @@ public final class FakePlatform {
 
           @Override
           public int removeTagged(Position min, Position max, String tagPrefix) {
-            List<java.util.UUID> gone =
-                displays.entrySet().stream()
-                    .filter(e ->
-                        within(e.getValue().at(), min, max)
-                            && e.getValue().tag().startsWith(tagPrefix))
-                    .map(Map.Entry::getKey)
-                    .toList();
-            gone.forEach(displays::remove);
-            return gone.size();
+            synchronized (displays) {
+              List<java.util.UUID> gone =
+                  displays.entrySet().stream()
+                      .filter(e ->
+                          within(e.getValue().at(), min, max)
+                              && e.getValue().tag().startsWith(tagPrefix))
+                      .map(Map.Entry::getKey)
+                      .toList();
+              gone.forEach(displays::remove);
+              return gone.size();
+            }
           }
 
           @Override
@@ -1364,6 +1538,16 @@ public final class FakePlatform {
           public Map<String, Long> counts(PlayerId player) {
             return Map.copyOf(state(player).counts);
           }
+
+          @Override
+          public long typed(PlayerId player, String kind, String key) {
+            return state(player).typed.getOrDefault(kind + ":" + key, 0L);
+          }
+
+          @Override
+          public Optional<Map<String, Long>> storedTyped(PlayerId player) {
+            return Optional.ofNullable(storedTyped.get(player));
+          }
         };
     Scheduler scheduler =
         new Scheduler() {
@@ -1427,7 +1611,9 @@ public final class FakePlatform {
             (!node.endsWith(".bypass") || bypassing.contains(player))
                 && (!ADMIN_CONVENIENCES.contains(node) || conveniences.contains(player))
                 && !(node.startsWith("seasons.admin.") && withoutAdmin.contains(player))
-                && !denied.getOrDefault(player, Set.of()).contains(node),
+                && !denied.getOrDefault(player, Set.of()).contains(node)
+                // Never granted by default (M14): only players a test names show as away.
+                && (!node.equals("seasons.hof.live.hide") || hiding.contains(player)),
         events,
         scheduler,
         dragon,

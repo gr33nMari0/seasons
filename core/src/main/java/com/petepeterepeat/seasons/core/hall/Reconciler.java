@@ -100,6 +100,15 @@ public final class Reconciler {
     this.serverThread = platform.scheduler()::runGlobal;
   }
 
+  /** Who each showcase cell shows now (M14). */
+  private java.util.function.Function<HallService.CellRef, Optional<PlayerId>> showcase =
+      ref -> Optional.empty();
+
+  public void bindShowcase(
+      java.util.function.Function<HallService.CellRef, Optional<PlayerId>> next) {
+    showcase = next;
+  }
+
   public void start() {
     tasks.add(platform.scheduler().runGlobalRepeating(TICK, this::work));
     tasks.add(platform.scheduler().runGlobalRepeating(EVERY, this::sweep));
@@ -282,6 +291,18 @@ public final class Reconciler {
       return museum.plan(ref);
     }
     int season = ref.gallery().season();
+    if (ref.gallery().showcase().isPresent()) {
+      // A showcase cell shows whoever leads now (M14), drawn as if they owned it.
+      Optional<PlayerId> leader = showcase.apply(ref);
+      return CompletableFuture.completedFuture(
+          leader
+              .map(p ->
+                  renderer.planPlaceholder(
+                      new HallService.CellRef(
+                          ref.gallery(), ref.cell().withOwner(season, Optional.of(p))),
+                      Optional.empty()))
+              .orElse(List.of()));
+    }
     Optional<PlayerId> owner = ref.cell().owner(season);
     if (owner.isEmpty()) {
       return CompletableFuture.completedFuture(List.of());

@@ -528,6 +528,12 @@ public final class HallService {
 
     /** A cell's blocks laid out or cleared (1.8.2), put back from its snapshot. */
     record OfCell(String cell) implements Undo {}
+
+    /** Two cells' contents swapped or moved (M14), put back by swapping them again. */
+    record OfMove(String cell) implements Undo {}
+
+    /** A Hall display added, moved, turned or removed (M14). */
+    record OfDisplays() implements Undo {}
   }
 
   private final Map<String, Undo> undos = new HashMap<>();
@@ -576,6 +582,32 @@ public final class HallService {
 
     /** The last edit laid out or cleared a cell (1.8.2): its snapshot puts it back. */
     record Cell(String cell) implements UndoResult {}
+
+    /** The last edit moved cells' contents (M14): swapping them again puts them back. */
+    record Move(String cell) implements UndoResult {}
+
+    /** The last edit changed a Hall display (M14). */
+    record Displays() implements UndoResult {}
+  }
+
+  /** Makes a change to the Hall's displays the source's last Hall edit, for {@code /hof undo}. */
+  public void claimDisplayUndo(com.petepeterepeat.seasons.core.command.CommandSource source) {
+    undos.put(undoKey(source), new Undo.OfDisplays());
+  }
+
+  /**
+   * Opens a live cell's view instead of its archive, if the cell is live (M14); false if it isn't.
+   */
+  private java.util.function.BiPredicate<PlayerId, CellRef> liveView = (viewer, ref) -> false;
+
+  public void bindLiveView(java.util.function.BiPredicate<PlayerId, CellRef> next) {
+    liveView = next;
+  }
+
+  /** Makes a move of cells' contents the source's last Hall edit, for {@code /hof undo}. */
+  public void claimMoveUndo(
+      com.petepeterepeat.seasons.core.command.CommandSource source, String cell) {
+    undos.put(undoKey(source), new Undo.OfMove(cell));
   }
 
   /** Makes a cell's layout or clear the source's last Hall edit, for {@code /hof undo}. */
@@ -607,6 +639,14 @@ public final class HallService {
       case Undo.OfCell(String cell) -> {
         undos.remove(undoKey(source));
         yield new UndoResult.Cell(cell);
+      }
+      case Undo.OfMove(String cell) -> {
+        undos.remove(undoKey(source));
+        yield new UndoResult.Move(cell);
+      }
+      case Undo.OfDisplays() -> {
+        undos.remove(undoKey(source));
+        yield new UndoResult.Displays();
       }
       case Undo.OfHall(HallLayout before, HallLayout after) -> {
         String name = linksChanged(before, after) ? "links.yml" : "hall.yml";
@@ -819,7 +859,8 @@ public final class HallService {
   public boolean inProgressShown(CellRef ref) {
     int season = ref.gallery().season();
     return ref.gallery().kind() == Gallery.Kind.SEASON
-        && config.get().config().cells().inProgressFigure() == SeasonsConfig.InProgressFigure.SKIN
+        && ref.gallery().inProgressFigure(config.get().config())
+            != SeasonsConfig.InProgressFigure.NONE
         && !ref.cell().placeholder()
         && state.get().map(s -> s.season() == season && playing(s)).orElse(false)
         && ref.cell()
@@ -1353,6 +1394,10 @@ public final class HallService {
 
   /** Whether a gallery hands its cells out by itself: random, ordered or ranked assignment. */
   private boolean handsOut(Gallery gallery) {
+    if (gallery.showcase().isPresent()) {
+      // A showcase's cells follow the ranking until the season ends (M14).
+      return false;
+    }
     SeasonsConfig.CellAssignment strategy = gallery.assignment(config.get().config());
     return strategy == SeasonsConfig.CellAssignment.RANDOM
         || strategy == SeasonsConfig.CellAssignment.ORDERED
@@ -1402,6 +1447,33 @@ public final class HallService {
       }
     }
     return Optional.ofNullable(best);
+  }
+
+  /**
+   * Cells nearest the Hall first (M14), by the distance {@link #nearestHub} uses; ties keep the
+   * order given.
+   */
+  public List<CellRef> nearestFirst(List<CellRef> cells) {
+    Optional<double[]> origin = hubCentre();
+    if (origin.isEmpty()) {
+      return List.copyOf(cells);
+    }
+    double[] o = origin.get();
+    return cells.stream()
+        .sorted(
+            java.util.Comparator.comparingDouble(ref ->
+                middle(ref.cell())
+                    .map(m -> Math.hypot(m[0] - o[0], m[1] - o[1]))
+                    .orElse(Double.MAX_VALUE / 2)))
+        .toList();
+  }
+
+  /**
+   * Everyone who played a season, best first by a measure such as {@code play-time} (M14): the
+   * ranking {@code ranked} dealing uses, worked out off the server thread.
+   */
+  public CompletableFuture<List<PlayerId>> rankedBy(int season, String by) {
+    return ranking.apply(season, by);
   }
 
   /** The hub's centre, or the Hall spawn without a hub, as x and z. */
@@ -1509,6 +1581,7 @@ public final class HallService {
                     }
                     if (stillOpen.getAsBoolean()) {
                       afterAssigning(season);
+                      windowChange.accept("opened");
                     }
                   },
                   platform.scheduler()::runGlobal);
@@ -1524,6 +1597,7 @@ public final class HallService {
                 .count();
     rememberWalls(season);
     afterAssigning(season);
+    windowChange.accept("opened");
     return new OpenResult.Opened(owners);
   }
 
@@ -1735,7 +1809,15 @@ public final class HallService {
     }
     decorating.accept(Decorating::closed);
     lockOwnersStandingInCells();
+    windowChange.accept("closed");
     return true;
+  }
+
+  /** Told when the decorating window opens (once its cells are dealt) or closes (M14). */
+  private Consumer<String> windowChange = why -> {};
+
+  public void bindWindow(Consumer<String> next) {
+    windowChange = next;
   }
 
   /** Runs as the season's cells lock, before anyone is archived. */
@@ -1967,6 +2049,7 @@ public final class HallService {
       PlayerId player = online.id();
       if (current.isPresent()) {
         handOutLate(player, current.get());
+        handOutAtFirstJoin(player, current.get());
       }
       GameMode mode = platform.players().gameMode(player);
       if (mode == GameMode.CREATIVE
@@ -2046,6 +2129,39 @@ public final class HallService {
             .map(r -> earnsCell(r, season) && late(r, current) && !waitsForFinal(r, current))
             .orElse(false)) {
       ensureCell(player, season);
+    }
+  }
+
+  /**
+   * With {@code cells.dealAt: first-join} (M14), a player who has played the season and has no cell
+   * is dealt one in a gallery that deals at first join, whether or not the window is open: at
+   * random, in order, or (ranked) the free cell nearest the Hall, as they come.
+   */
+  private void handOutAtFirstJoin(PlayerId player, SeasonState current) {
+    int season = current.season();
+    if (!playing(current)
+        || rankingFor == season
+        || heldFor == season
+        || cellOf(player, season).isPresent()) {
+      return;
+    }
+    List<CellRef> free =
+        freeCells(season).stream()
+            .filter(ref -> handsOut(ref.gallery()))
+            .filter(ref -> ref.gallery().showcase().isEmpty())
+            .filter(ref ->
+                ref.gallery().dealAt(config.get().config()) == SeasonsConfig.DealAt.FIRST_JOIN)
+            .toList();
+    if (free.isEmpty()
+        || isAlt(player)
+        || !players.find(player).map(r -> earnsCell(r, season)).orElse(false)) {
+      return;
+    }
+    CellRef assigned = assign(pick(free), season, Optional.of(player));
+    tell(player, season, assigned);
+    dealt.dealt(player, assigned, 0);
+    if (inProgressShown(assigned)) {
+      redraw.accept(player, season);
     }
   }
 
@@ -2195,6 +2311,11 @@ public final class HallService {
     Optional<DisplayTag> tag = DisplayTag.parse(use.tag());
     if (tag.isPresent() && tag.get().kind().equals(DisplayTag.PLACEHOLDER)) {
       Optional<Gallery> gallery = gallery(tag.get().gallery());
+      Optional<CellRef> clicked =
+          gallery.flatMap(g -> g.cell(tag.get().cell()).map(c -> new CellRef(g, c)));
+      if (clicked.isPresent() && liveView.test(use.player(), clicked.get())) {
+        return Optional.of(new Decision.Deny(Optional.empty()));
+      }
       gallery
           .flatMap(g -> g.cell(tag.get().cell()))
           .flatMap(c -> c.owner(gallery.orElseThrow().season()))
@@ -2255,6 +2376,9 @@ public final class HallService {
 
   /** Opens the archive view of a cell's owner for its gallery's season, at a page. */
   public void openArchive(PlayerId viewer, CellRef ref, int page) {
+    if (liveView.test(viewer, ref)) {
+      return;
+    }
     int season = ref.gallery().season();
     Optional<PlayerId> owner = ref.cell().owner(season);
     if (owner.isEmpty()) {

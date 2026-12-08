@@ -46,16 +46,20 @@ import com.petepeterepeat.seasons.core.hall.CellFixes;
 import com.petepeterepeat.seasons.core.hall.CellKit;
 import com.petepeterepeat.seasons.core.hall.CellLayoutCommands;
 import com.petepeterepeat.seasons.core.hall.CellLayouts;
+import com.petepeterepeat.seasons.core.hall.CellMoveCommands;
+import com.petepeterepeat.seasons.core.hall.CellMoves;
 import com.petepeterepeat.seasons.core.hall.CellRows;
 import com.petepeterepeat.seasons.core.hall.CellShrink;
 import com.petepeterepeat.seasons.core.hall.Dealer;
 import com.petepeterepeat.seasons.core.hall.Exchange;
 import com.petepeterepeat.seasons.core.hall.Gallery;
+import com.petepeterepeat.seasons.core.hall.GalleryOrder;
 import com.petepeterepeat.seasons.core.hall.Gates;
 import com.petepeterepeat.seasons.core.hall.Hall;
 import com.petepeterepeat.seasons.core.hall.HallAudit;
 import com.petepeterepeat.seasons.core.hall.HallCheck;
 import com.petepeterepeat.seasons.core.hall.HallCommands;
+import com.petepeterepeat.seasons.core.hall.HallDisplays;
 import com.petepeterepeat.seasons.core.hall.HallImporter;
 import com.petepeterepeat.seasons.core.hall.HallLists;
 import com.petepeterepeat.seasons.core.hall.HallOutlines;
@@ -69,6 +73,7 @@ import com.petepeterepeat.seasons.core.hall.LinkCommands;
 import com.petepeterepeat.seasons.core.hall.LinkEditor;
 import com.petepeterepeat.seasons.core.hall.LinkService;
 import com.petepeterepeat.seasons.core.hall.LinkWorld;
+import com.petepeterepeat.seasons.core.hall.LiveHall;
 import com.petepeterepeat.seasons.core.hall.Museum;
 import com.petepeterepeat.seasons.core.hall.MuseumCommands;
 import com.petepeterepeat.seasons.core.hall.MuseumFiles;
@@ -115,6 +120,7 @@ import com.petepeterepeat.seasons.core.setup.SetupCommands;
 import com.petepeterepeat.seasons.core.setup.SetupWizard;
 import com.petepeterepeat.seasons.core.snapshot.ApiEvents;
 import com.petepeterepeat.seasons.core.snapshot.ApiService;
+import com.petepeterepeat.seasons.core.snapshot.Measures;
 import com.petepeterepeat.seasons.core.store.Journal;
 import com.petepeterepeat.seasons.core.store.JournalRecovery;
 import com.petepeterepeat.seasons.core.store.Operation;
@@ -195,6 +201,7 @@ public final class Seasons implements SeasonsApi {
   private @Nullable LinkWorld linkWorld;
   private @Nullable HallVisits visits;
   private @Nullable Reconciler reconciler;
+  private Optional<GalleryOrder> galleryOrder = Optional.empty();
   private @Nullable HallRenderer hallRenderer;
   private @Nullable Gates gates;
   private @Nullable HallRules rules;
@@ -208,6 +215,9 @@ public final class Seasons implements SeasonsApi {
   private @Nullable Zones zones;
   private @Nullable MapService map;
   private @Nullable ApiService api;
+  private @Nullable LiveHall live;
+  private @Nullable HallDisplays hallDisplays;
+  private @Nullable Measures measures;
   private com.petepeterepeat.seasons.core.history.@Nullable HistoryService history;
   private final com.petepeterepeat.seasons.core.picker.SeedSecret seed =
       new com.petepeterepeat.seasons.core.picker.SeedSecret();
@@ -262,6 +272,11 @@ public final class Seasons implements SeasonsApi {
   /** Lets a fresh install start in Setup, before {@link #start}. Not on a scenario server. */
   public void offerSetup() {
     offersSetup = true;
+  }
+
+  /** Everyone's numbers by a measure (M14), once started. */
+  public Optional<Measures> measures() {
+    return Optional.ofNullable(measures);
   }
 
   /**
@@ -418,6 +433,7 @@ public final class Seasons implements SeasonsApi {
     wand = wanding;
     Optional<Stamper> stamper = Optional.empty();
     Optional<CellLayouts> layouts = Optional.empty();
+    Optional<CellMoves> cellMoves = Optional.empty();
 
     Optional<Archiver> archiver = Optional.empty();
     Optional<Unarchiver> unarchiver = Optional.empty();
@@ -527,6 +543,28 @@ public final class Seasons implements SeasonsApi {
       });
       replay.register(Operation.CELL_CLEAR, laying.recovery());
       layouts = Optional.of(laying);
+      CellMoves moving =
+          new CellMoves(
+              platform,
+              config,
+              halls,
+              journal,
+              writer,
+              audit,
+              world.resolve("data/cells/moves"),
+              clock,
+              laying);
+      moving.bindRedraw(ref -> {
+        renderer.clear(ref);
+        ref.cell()
+            .owner(ref.gallery().season())
+            .ifPresent(owner -> {
+              var _ = renderer.render(owner, ref.gallery().season());
+            });
+      });
+      moving.bindCrash(crash);
+      replay.register(Operation.CELL_MOVE, moving.recovery());
+      cellMoves = Optional.of(moving);
       curation = curating;
       vault = Optional.of(vaulting);
       vaultService = vaulting;
@@ -629,7 +667,35 @@ public final class Seasons implements SeasonsApi {
             audit,
             writer);
     apiService.exclude(roster::isAlt);
-    halls.bindRanking(apiService::ranking);
+    Measures measuring =
+        new Measures(
+            platform,
+            players,
+            apiService,
+            seasons::state,
+            apiWorker,
+            writer,
+            world.resolve("data/typed-baselines.json"),
+            clock);
+    measuring.exclude(roster::isAlt);
+    measuring.keepFor(config.get().config().hof().displays().every());
+    measures = measuring;
+    entry.bindBaselined(measuring::entered);
+    halls.bindRanking(measuring::ranking);
+    LiveHall living =
+        new LiveHall(
+            platform, config, halls, players, renderer, writer, world.resolve("data/live"), clock);
+    live = living;
+    living.bindBlocked(zoning::blocks);
+    renderer.bindLive(living::look);
+    halls.bindLiveView((viewer, ref) -> {
+      if (!living.live(ref)) {
+        return false;
+      }
+      // A tick later, as the archive view opens: not inside the click that asked for it.
+      platform.scheduler().runGlobal(() -> living.openView(viewer, ref));
+      return true;
+    });
     Dealer dealer =
         new Dealer(
             halls,
@@ -642,7 +708,24 @@ public final class Seasons implements SeasonsApi {
             serverThread);
     dealer.load();
     halls.bindDealt(dealer::dealt);
+    cellMoves.ifPresent(m -> m.bindDealer(dealer));
     halls.bindPrepare(dealer::needsPreparing, dealer::prepare);
+    HallDisplays showing =
+        new HallDisplays(
+            platform,
+            config,
+            halls,
+            measuring,
+            living,
+            renderer,
+            writer,
+            world.resolve("displays.yml"),
+            clock);
+    hallDisplays = showing;
+    showing.bindSelection(wanding::selection);
+    reconciling.bindShowcase(showing::shownIn);
+    // Before the end's deal: showcase cells go to the players they show (M14).
+    seasons.onEnding(showing::seasonEnding);
     seasons.onEnding(halls::prepareForEnd);
     zoning.bindBeforeHomecoming(() -> {
       for (Map.Entry<String, List<String>> problem : dealer.problems()) {
@@ -706,8 +789,11 @@ public final class Seasons implements SeasonsApi {
           awarding.archived(player, season);
           apiService.archived(player, season);
           summarising.archived(player, season);
+          living.archived(player);
         }));
     seasons.onIntermission(awarding::intermission);
+    // M14: an absent owner's live figure becomes the bare placeholder as the season ends.
+    seasons.onIntermission(living::ended);
     // The season picker, votes, versions, pruning and scheduled announcements (M13).
     com.petepeterepeat.seasons.core.picker.PickerService picking =
         new com.petepeterepeat.seasons.core.picker.PickerService(
@@ -964,6 +1050,7 @@ public final class Seasons implements SeasonsApi {
           ? zoned
           : ruled.or(() -> zoned);
     });
+    Optional<CellMoves> movingCells = cellMoves;
     platform
         .events()
         .handle(
@@ -972,7 +1059,9 @@ public final class Seasons implements SeasonsApi {
                 immunity,
                 furthest,
                 intent ->
-                    (kit == null ? Optional.<Decision>empty() : kit.decide(intent))
+                    movingCells
+                        .flatMap(m -> m.decide(intent))
+                        .or(() -> kit == null ? Optional.<Decision>empty() : kit.decide(intent))
                         .or(() -> wanding.decide(intent))
                         .or(() ->
                             plaqueScale == null ? Optional.empty() : plaqueScale.decide(intent))
@@ -1401,6 +1490,38 @@ public final class Seasons implements SeasonsApi {
             .merge(rows.root())
             .merge(shrinking.root())
             .merge(plaques.root());
+    LiveHall livingCells = live;
+    if (livingCells != null) {
+      hof = hof.merge(livingCells.root());
+      livingCells.start();
+    }
+    HallDisplays drawingDisplays = hallDisplays;
+    if (drawingDisplays != null) {
+      hof = hof.merge(drawingDisplays.root());
+      hallCommands.bindDisplayUndo(drawingDisplays::undo);
+      drawingDisplays.start();
+    }
+    if (cellMoves.isPresent()) {
+      GalleryOrder ordering =
+          new GalleryOrder(platform, config, halls, players, cellMoves.get(), clock);
+      ordering.bindNotice((gallery, done, total, why) ->
+          announcer.admins(
+              HallCommands.PERMISSION_ADMIN,
+              "hof.move.auto",
+              "gallery",
+              gallery,
+              "done",
+              Integer.toString(done),
+              "count",
+              Integer.toString(total)));
+      halls.bindWindow(ordering::windowChanged);
+      ordering.start();
+      galleryOrder = Optional.of(ordering);
+      CellMoveCommands moveCommands =
+          new CellMoveCommands(platform, config, halls, cellMoves.get(), ordering);
+      hallCommands.bindMoveUndo(moveCommands::undoFor);
+      hof = hof.merge(moveCommands.root());
+    }
     if (curation != null) {
       List<CommandNode> children = new ArrayList<>(hof.children());
       children.add(curation.command());
@@ -1750,6 +1871,9 @@ public final class Seasons implements SeasonsApi {
         if (api != null) {
           api.left(player);
         }
+        if (live != null) {
+          live.left(player);
+        }
         if (wand != null) {
           wand.left(player);
         }
@@ -1856,6 +1980,13 @@ public final class Seasons implements SeasonsApi {
     }
     if (reconciler != null) {
       reconciler.stop();
+    }
+    galleryOrder.ifPresent(GalleryOrder::stop);
+    if (live != null) {
+      live.stop();
+    }
+    if (hallDisplays != null) {
+      hallDisplays.stop();
     }
     // Cells still queued to be drawn would otherwise go on being drawn by a stopped Seasons.
     if (hallRenderer != null) {

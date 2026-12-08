@@ -80,6 +80,15 @@ public final class HallFiles {
     }
     // hall.yml's links are 1.1's: they become links.yml's at the upgrade, and stay here as they
     // were, frozen, so the previous Seasons still reads them (M8).
+    Map<String, Bounds> displayAreas = new java.util.LinkedHashMap<>();
+    for (Map.Entry<Object, ? extends ConfigurationNode> entry :
+        node.node("displayAreas").childrenMap().entrySet()) {
+      String id = String.valueOf(entry.getKey());
+      Optional<Bounds> box = GalleryFiles.bounds(entry.getValue(), dimension, "displayAreas." + id);
+      if (box.isPresent()) {
+        displayAreas.put(id, box.get());
+      }
+    }
     return new HallLayout(
         dimension,
         hub,
@@ -89,7 +98,8 @@ public final class HallFiles {
         new Gallery.Areas(spawnArea, exitAreas),
         Map.of(),
         links,
-        Optional.empty());
+        Optional.empty(),
+        displayAreas);
   }
 
   private static Optional<HallLayout.Target> target(
@@ -136,6 +146,9 @@ public final class HallFiles {
       GalleryFiles.setPoint(node.node("spawn"), hall.spawn().get(), hall.areas().entry());
     }
     GalleryFiles.writeExits(node.node("exits"), hall.exits(), hall.areas().exits());
+    for (Map.Entry<String, Bounds> area : hall.displayAreas().entrySet()) {
+      GalleryFiles.setBounds(node.node("displayAreas", area.getKey()), area.getValue());
+    }
     // Only the frozen 1.1 links, exactly as they were read: links.yml holds the live ones (M8).
     for (HallLayout.Link link : hall.frozen().values()) {
       ConfigurationNode at = node.node("links", link.id());

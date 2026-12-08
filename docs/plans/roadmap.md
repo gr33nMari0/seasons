@@ -88,7 +88,7 @@ Each milestone should move at least one of these forward and must not set back t
 | **M12** | 1.9.0 | Season recaps, history and export (done) | 2 |
 | **M13** | 1.10.0 | Votes, events, notifications and the season picker (a seed-safe map to choose the next spawn together) (done) | 2, 1, 3 |
 | **Patch** | 1.10.1 | Review of M13: prune crash safety, notifications only to push services, BlueMap behind `MapPublisher`, `docs/architecture.md` and `ArchitectureTest` (done) | 3, 4, 5 |
-| **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays | 2, 3 |
+| **M14** | 1.11.0 | The live Hall: live galleries, cells that move, live displays (built; its dashboard part comes next) | 2, 3 |
 | M15 | 1.12.0 | Reach: integrations, translations, more map plugins (API events largely done) | 4 |
 | M16 | 2.0.0 | Admin web console, with the link manager (authenticated writes, opt-in) | 1, 3 |
 | M17 | ongoing | Platforms: new drops, Folia, Fabric, NeoForge, Geyser | 4 |
@@ -175,7 +175,7 @@ See `docs/plans/m13-votes-and-season-picker.md`; what was built is in `docs/prog
 - **Events and notifications:** an events calendar with an `.ics` feed, scheduled announcements, Web Push from an installable dashboard (an ADR is needed), and Discord vote posts and login.
 - **Pins and ballots are the dashboard's first writes,** limited to a player's own choices. World changes stay in game until M16.
 
-### M14: The live Hall (1.11.0)
+### M14: The live Hall (1.11.0, built 2026-12-08)
 
 See `docs/plans/m14-live-hall.md`.
 

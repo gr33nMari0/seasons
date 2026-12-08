@@ -4,6 +4,22 @@ Every behaviour change gets an entry. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-08
+
+### Changed
+
+- The world is saved to disk, and the save waited for, before an import, a stamp or a cell move is journalled as done.
+
+### Added
+
+- Cells' contents move: `/hof cell contents swap` swaps two cells' blocks, containers and what's in them, decoration (item frames, armour stands, paintings, cushions, items on the floor), anchors and owners; `/hof cell contents move` moves one into an empty cell; `/hof gallery shift` moves a run along by one; `/hof gallery order <gallery> by rank|name|first-join` reorders a gallery's owned cells, the best nearest the hub. Doorways that face apart turn the contents. Each move is journalled and checked, and one a crash cut short is put back exactly at the next start. `/hof undo` and `/hof cell contents undo` put the last one back.
+- Live cells: while a season is played, an owned cell shows its owner as they are now, in their current gear, with a plaque saying whether they're online or when they were last seen, their play time and firsts, and a view-only copy of what they carry. It is the new default figure (`cells.inProgressFigure: live`). `hof.live.figure`, `inventory` and `online` say who sees what, and each player turns their own down with `/hof privacy`; `seasons.hof.live.hide`, vanish and locked land show a player as away.
+- `cells.dealAt: first-join` gives each player a cell when they first play the season, rather than when decorating opens.
+- Hall displays: `/hof display add` puts a podium of the top three as figures, a leaderboard, a counter, a race, a firsts board or a season clock in the hub, a gallery, a museum or a display area (`/hof area add`, which counts as Hall). They measure play time, deaths, distance, mob kills, any General-tab statistic, diamonds and debris, typed statistics such as `mined:diamond_ore` or `killed:zombie`, firsts, awards and advancements, for this season, all seasons or a finished one, and leave players hidden from the leaderboards off.
+- Showcase galleries: `/hof gallery showcase <gallery> <measure>` makes a gallery's cells show the season's leaders as live figures, nearest the hub first; at the season's end each cell is dealt to the player it shows.
+- `cells.rankBy` takes every measure the displays do.
+- A gallery with `order: rank` is kept in rank order by itself, once a day at `cells.orderAt`, and when the decorating window opens and closes; never while it is open unless `cells.orderWhileOpen` is on. `cells.moveEntities: false` refuses cells holding decoration entities.
+
 ## [1.10.1] - 2026-12-08
 
 ### Fixed

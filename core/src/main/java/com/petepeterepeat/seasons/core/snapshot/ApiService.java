@@ -928,6 +928,25 @@ public final class ApiService {
         worker);
   }
 
+  /**
+   * Each player's season difference of the General-tab statistics (and Seasons' counts, once
+   * archived) for one season, by player (M14): as the leaderboards have them.
+   */
+  CompletableFuture<Map<PlayerId, Map<String, Long>>> seasonStatistics(
+      Collection<PlayerRecord> records, int seasonNumber) {
+    return statistics(records, List.of(seasonNumber))
+        .thenApply(stats -> {
+          Map<PlayerId, Map<String, Long>> out = new HashMap<>();
+          stats.forEach((key, value) -> out.put(key.player(), value));
+          return out;
+        });
+  }
+
+  /** The season state as the snapshot has it (M14). */
+  Optional<SeasonState> stateNow() {
+    return state;
+  }
+
   /** The season now and online players' statistics, as the server thread read them. */
   private record Live(int season, Map<PlayerId, Map<String, Long>> general) {}
 

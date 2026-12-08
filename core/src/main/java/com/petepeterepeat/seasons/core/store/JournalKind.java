@@ -43,6 +43,12 @@ public enum JournalKind {
   CELL_CLEAR_STARTED,
   CELL_CLEAR_DONE,
   /**
+   * Two cells' contents about to be swapped, or one's moved into an empty one (M14). Its id, with
+   * both cells' snapshots saved under {@code data/cells/moves/}.
+   */
+  CELL_MOVE_STARTED,
+  CELL_MOVE_DONE,
+  /**
    * {@code /season reset} confirmed, before its first change to the world (questions 283). Needs no
    * recovery from the journal, which the reset deletes: {@code plugins/Seasons/reset-pending}
    * finishes an interrupted reset at the next start.

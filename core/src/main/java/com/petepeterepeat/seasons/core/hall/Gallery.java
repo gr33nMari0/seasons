@@ -84,7 +84,11 @@ public record Gallery(
       Optional<FigureRenderer> renderer,
       Optional<Boolean> lockAtEnd,
       Optional<Duration> afterArchive,
-      Optional<Double> plaqueScale) {
+      Optional<Double> plaqueScale,
+      Optional<SeasonsConfig.InProgressFigure> inProgressFigure,
+      Optional<SeasonsConfig.DealAt> dealAt,
+      Optional<String> order,
+      Optional<String> showcase) {
     /** Everything from config.yml. */
     public static final Settings NONE =
         new Settings(
@@ -100,12 +104,57 @@ public record Gallery(
         Optional<SeasonsConfig.CellAccess> access,
         Optional<FigureRenderer> renderer,
         Optional<Boolean> lockAtEnd,
+        Optional<Duration> afterArchive,
+        Optional<Double> plaqueScale) {
+      this(
+          assignment,
+          access,
+          renderer,
+          lockAtEnd,
+          afterArchive,
+          plaqueScale,
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty());
+    }
+
+    public Settings(
+        Optional<SeasonsConfig.CellAssignment> assignment,
+        Optional<SeasonsConfig.CellAccess> access,
+        Optional<FigureRenderer> renderer,
+        Optional<Boolean> lockAtEnd,
         Optional<Duration> afterArchive) {
       this(assignment, access, renderer, lockAtEnd, afterArchive, Optional.empty());
     }
 
     public Settings withPlaqueScale(Optional<Double> next) {
-      return new Settings(assignment, access, renderer, lockAtEnd, afterArchive, next);
+      return new Settings(
+          assignment,
+          access,
+          renderer,
+          lockAtEnd,
+          afterArchive,
+          next,
+          inProgressFigure,
+          dealAt,
+          order,
+          showcase);
+    }
+
+    /** With a showcase measure, or none (M14). */
+    public Settings withShowcase(Optional<String> next) {
+      return new Settings(
+          assignment,
+          access,
+          renderer,
+          lockAtEnd,
+          afterArchive,
+          plaqueScale,
+          inProgressFigure,
+          dealAt,
+          order,
+          next);
     }
   }
 
@@ -132,6 +181,21 @@ public record Gallery(
 
   public SeasonsConfig.CellAssignment assignment(SeasonsConfig config) {
     return settings.assignment().orElse(config.cells().assignment());
+  }
+
+  /** What an owned cell shows while its season is played: the gallery's own, else config.yml's. */
+  public SeasonsConfig.InProgressFigure inProgressFigure(SeasonsConfig config) {
+    return settings.inProgressFigure().orElse(config.cells().inProgressFigure());
+  }
+
+  /** When this gallery's cells are dealt: its own, else config.yml's (M14). */
+  public SeasonsConfig.DealAt dealAt(SeasonsConfig config) {
+    return settings.dealAt().orElse(config.cells().dealAt());
+  }
+
+  /** The measure a showcase gallery's cells follow, if it is one (M14). */
+  public Optional<String> showcase() {
+    return settings.showcase();
   }
 
   public SeasonsConfig.CellAccess access(SeasonsConfig config) {

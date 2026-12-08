@@ -40,7 +40,12 @@ public enum Operation {
    * A cell's blocks laid out, cleared or put back (1.8.2): snapshotted, then changed. Rolled back
    * from the snapshot if it didn't finish. The player is who asked, if a player did.
    */
-  CELL_CLEAR(JournalKind.CELL_CLEAR_STARTED, JournalKind.CELL_CLEAR_DONE);
+  CELL_CLEAR(JournalKind.CELL_CLEAR_STARTED, JournalKind.CELL_CLEAR_DONE),
+  /**
+   * Two cells' contents swapped, or one's moved into an empty cell (M14): both snapshotted, then
+   * written. Rolled back from both snapshots if it didn't finish. The player is who asked, if any.
+   */
+  CELL_MOVE(JournalKind.CELL_MOVE_STARTED, JournalKind.CELL_MOVE_DONE);
 
   /**
    * What tells two of this operation for the same player and season apart: a vault withdrawal's,
@@ -54,6 +59,7 @@ public enum Operation {
             || this == CURATE
             || this == STAMP
             || this == CELL_CLEAR
+            || this == CELL_MOVE
         ? entry.payloadHash().split("/", 2)[0]
         : "";
   }
@@ -94,6 +100,7 @@ public enum Operation {
       case MUSEUM_STARTED, MUSEUM_DONE -> Optional.of(MUSEUM);
       case STAMP_STARTED, STAMP_DONE -> Optional.of(STAMP);
       case CELL_CLEAR_STARTED, CELL_CLEAR_DONE -> Optional.of(CELL_CLEAR);
+      case CELL_MOVE_STARTED, CELL_MOVE_DONE -> Optional.of(CELL_MOVE);
       case EGG_DELIVERED, PET_TRAVELLED, GATE_SET, RESET_STARTED -> Optional.empty();
     };
   }

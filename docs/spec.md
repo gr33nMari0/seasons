@@ -292,6 +292,7 @@ All four ways write the same gallery file.
 - **`ranked`** (1.8.0, TheRanch). Players are ranked by `cells.rankBy` in the season (`play-time` by default; `deaths`, `travelled`, `mob-kills` or any General-tab statistic id), the same numbers as the dashboard's leaderboards, ties to whoever played the season first. The best gets the free cell nearest the hub (straight-line, from the hub's centre, or the Hall spawn without a hub, to the cell's middle), across the season's galleries, the next best the next nearest. Ranking reads statistics off the server thread, so the cells go out a moment after the window opens, and no other path hands out a ranked cell meanwhile. A player first playing later gets the nearest free one. Players hidden from the leaderboards are still ranked.
 - **Enough cells.** `/season status` warns while more players have played than there are free cells; admins are alerted if anyone is left without one when the window opens.
 - **Chosen cells.** `/hof cell assign` before the window opens keeps those cells out of the draw, such as cells near the hub for the server's leaders; everyone else is dealt the rest.
+- **Dealing at first join (M14).** `cells.dealAt: window` (default) deals cells when the decorating window opens, as above. `first-join` (in `config.yml` or a gallery file) gives each player a cell when they first play the season, by the gallery's assignment, so a live gallery fills as the season goes: `random` and `ordered` as usual; `claim` and `manual` don't deal at join; `ranked` deals in arrival order, and the gallery is ordered by rank when the window opens (see Moving cells), before anyone has decorated. `decorating.lateCells` applies only to `window`.
 - Any play time at all earns a cell (`minPlaytime`, default 0).
 - With no free cell left, the player is archived without displays and admins are alerted. `/season end --dry-run` reports any shortfall in advance.
 - **The default layout (1.8.2).** Just before cells are dealt (when the window opens, by `/season decorate deal`, and during the end countdown), every unowned cell without a figure anchor, in a gallery that deals cells, is brought up to `cells.defaultLayout`. A cell with a figure is dealt as it was built; `/hof cell layout` adds the anchors it lacks.
@@ -325,7 +326,8 @@ All four ways write the same gallery file.
 
 - **Figure, default mannequin:** a profile with the skin textures captured at archive time, named "Peter · Season 2", standing pose (configurable per cell), immovable, invulnerable, no gravity, silent.
 - **Figure fallback, armour stand:** arms shown, all equipment slots disabled, invulnerable, wearing the player head. Used on game versions without mannequins, or by config.
-- **In progress (1.8.2):** while its season is played, an owned cell shows its owner's figure in their skin with no gear, and a plaque saying the season is in progress and that the cell is finished when the season ends and their things are archived (`cells.inProgressFigure: skin`; `none` shows nothing until they are archived). It moves with its anchors. The archive replaces it in the same cell, and an owner not yet archived when the season ends gets the placeholder below. M14 adds `live` and makes it the default; `skin` stays an option.
+- **In progress (1.8.2):** while its season is played, an owned cell shows its owner's figure in their skin with no gear, and a plaque saying the season is in progress and that the cell is finished when the season ends and their things are archived (`cells.inProgressFigure: skin`; `none` shows nothing until they are archived). It moves with its anchors. The archive replaces it in the same cell, and an owner not yet archived when the season ends gets the placeholder below. `skin` is one of three values since M14; `live`, below, is the default.
+- **Live (M14, the default `cells.inProgressFigure: live`; a gallery file may set its own).** While its season is played, an owned cell shows its owner as they are now: their mannequin in their current skin, armour, main hand and off hand (tagged copies, as an archive's); a plaque with their name, "Online now" or "Last seen 2 hours ago", their play time this season and their firsts and awards so far; and, at the archive anchor and on the figure, a view-only copy of their inventory and armour as they are now (never the ender chest or the vault), with every click refused as in the archive view. An offline owner's cell shows them as they left, from a snapshot taken when they leave (`data/live/`, deleted once they're archived). Someone in a blocked zone, vanished, or holding `seasons.hof.live.hide` shows as "Away", with no inventory. Nothing ever shows where a player is. Who sees what is set by `hof.live.figure` (gear: `everyone` by default, or `players` who played the season, or `nobody`), `hof.live.inventory` (`players` by default, or `everyone`, `owner` and admins, `nobody`) and `hof.live.online` (`everyone` or `nobody`); each player turns their own down, never up, with `/hof privacy`, or on the dashboard's My season. A live cell redraws only while someone is within `hof.live.radius` (48 blocks), at most every `hof.live.every` (5 s), and only when what it shows changed. At season end the archive replaces it in the same cell, as it replaces the skin-only figure.
 - **Placeholder:** once a season has ended, the cell of an owner who isn't archived yet shows a figure in their skin with no gear and a plaque saying they are arriving soon (`cells.placeholder: true`, M11). Their login catch-up replaces it in the same step. `/hof cell placeholder` shows one for a player who will never return, and `/hof cell card` writes on an imported or placeholder cell's plaque and card.
 - **Absent players:** `/hof cell placeholder` also takes a player Seasons has no record of, by a name the server remembers or their UUID, so a wing is complete before everyone is back (1.6.2).
 - **Alts:** `/season alt add <alt> <main>` links a person's other account to their main one (1.6.2). An alt's items, archive, vault and pets stay its own, and the rules of zones and rollover are everyone's. It earns no cell, award, first or place on the leaderboards; its archives open from the main account's cells, after the main's pages. Links are an admin's alone: nothing is guessed from addresses or anything else.
@@ -341,6 +343,32 @@ All four ways write the same gallery file.
 - Built from a throwaway copy. Every item is tagged `seasons:archived`, and all clicks are refused (see Security and integrity).
 
 **Archive anchor block.** Use a real chest, barrel or any block the builder likes as the archive anchor. It opens like a chest, and hovering shows full tooltips: names, enchantments, lore, trims, durability, shulker box contents. No real container sits behind it, so nothing can be taken, hoppered out, broken open or exploded. Figures and trophy displays cannot show hover tooltips in the world, which is why the figure opens the same view.
+
+### Moving cells (M14)
+
+A cell's contents can be lifted and set down in another cell, so a Hall can be reordered without rebuilding it. What moves is the cell's **interior, its bounds**: every block with its state and block entity (a container's contents included), the decoration entities inside (item frames and their items, armour stands and their gear, paintings, cushions, items on the floor; `cells.moveEntities: true`, or `false` to refuse a cell holding one), its anchors, its owner, card, placeholder and dealt flags, and Seasons' displays, redrawn rather than moved. Players never move, and walls, floor and roof lie outside the bounds and stay.
+
+- **Commands** (`seasons.admin.hof`, each with `--dry-run`): `/hof cell contents swap <a> <b>` swaps two cells' contents and owners; `/hof cell contents move <cell> <to>` moves one into an empty cell (no owner and nothing but air inside); `/hof gallery shift <gallery> <from> <to>` moves the run of cells from `from` to `to` along by one in the gallery's cell order, `to` being empty; `/hof gallery order <gallery> by rank|name|first-join` reorders a gallery's owned cells, `rank` by `cells.rankBy` with the best nearest the hub, as `ranked` deals. An ordering is a list of swaps, each its own transaction. `/hof cell contents undo [cell] [--force]` and `/hof undo` put back the last move if neither cell changed since.
+- **Which cells.** The same size and dimension; a turn of 90°, 180° or 270° is made when the doorways face differently (the gate's side, else the doorway the default layout finds), and blocks, entities and anchors turn with it. Refused, with what and where: different sizes, a player inside, a cell being decorated by its owner, a block entity or entity of another plugin's. Any kind of cell moves: legacy, imported, archived, live, empty.
+- **Ordering by itself.** A gallery file's `order: rank` keeps the gallery in rank order: during a season, at most once a day at `cells.orderAt` (05:00, server time), and never while the decorating window is open unless `cells.orderWhileOpen: true` (then a cell its owner is in is skipped); also once when the window opens and once when it closes, before the cells lock. A cell someone is in is skipped until next time.
+- **Nothing lost or doubled.** Each swap or move is journalled: both cells are snapshotted (blocks, block entities, entities, anchors and owners) and saved under `data/cells/`, then `CELL_MOVE_STARTED`; the cells are written from the snapshots, the destination checked against its snapshot, the anchors and owners saved, the world saved to disk, then `CELL_MOVE_DONE`. A move a crash cut short is rolled back at the next start: both cells are written wholly from their snapshots, so it never matters which chunks the game had saved. Every move is audited.
+
+### Displays in the Hall (M14)
+
+Live displays show "this server, now" in the Hall, drawn as display entities and mannequins like figures, never real items.
+
+| Display | Shows |
+| --- | --- |
+| `podium` | The top three by a measure as mannequins on the anchor, first in the middle, in their gear (or skin only, by `hof.live.figure` and each player's own setting), each with name and number |
+| `leaderboard` | The top N (5 by default) by a measure as text; a viewer on it sees their own line marked, and one below it sees their own line added, for them alone |
+| `counter` | One number with a label: a measure's total over everyone, or the count of players, deaths or firsts claimed |
+| `race` | A bar each for the top N towards a goal, such as "Advancements: Alex 61 / 122" |
+| `firsts` | The season's firsts, claimed and still up for grabs |
+| `clock` | Days into the season, and the next thing coming |
+
+- **Placing.** `/hof display add <id> <kind> [measure] [--top N] [--season this|all|<n>] [--goal N] [--at x y z]` at the block an admin looks at (or the one typed), facing them; `/hof display move <id> [position]`, `turn <id>`, `remove <id>`, `list`, `info <id>`, each undone by `/hof undo`. Displays live in `displays.yml`. A display must be in the hub, a gallery, a museum or a **display area**: `/hof area add <id>` (the wand's selection), `remove <id>`, `list`, kept in `hall.yml`. A display area is Hall for protection, as a museum is, and may not overlap the hub, a gallery or another area.
+- **A showcase gallery.** A season gallery's `showcase: <measure>` (`/hof gallery showcase <gallery> <measure>|off`) binds its cells to ranks: the cell nearest the hub shows whoever is first by the measure as a live figure with their plaque, the next nearest second, and so on. Cells change hands as the ranking does, redrawn, never moved; nobody decorates them and they aren't dealt during the season. When the season ends the ranking is fixed, each cell is dealt to the player it shows, and they are archived there as usual.
+- **Privacy and load.** Players hidden from the leaderboards (`/web privacy`) aren't shown on podiums, leaderboards, races or showcases, and the next moves up; alts are left out; a counter names nobody. A display redraws only while someone is within `hof.live.radius`, at most every `hof.displays.every` (30 s), and only when its numbers changed. Numbers come from one cache, worked out off the server thread.
 
 ### Importing Season 1's cells
 
@@ -612,6 +640,8 @@ Each winner gets a trophy item display in their cell and a line on the museum's 
 6. Their cell, and the server's season together.
 
 Recaps are **shared by default**: logged-in players see each other's on the dashboard and with `/season recap`. `/web recap private` keeps a player's recaps, and their figures in yearbooks, to themselves and the admins; `/web recap public` shares them again. A player always sees their own. In game the recap opens as a book (`Players#openBook`): nothing is given, so nothing lands in an inventory that was just archived. The season card gets one line from it on a page of its own, such as "Recap: 1st for distance travelled · 2 firsts". `recaps.openBook` and `recaps.announce` turn the book at the Intermission and the announcement off.
+
+**Measures (M14).** Ranked dealing, the leaderboards, gallery ordering, showcases and Hall displays rank by one model, a measure: `play-time`, `deaths`, `travelled`, `mob-kills`, a General-tab id such as `minecraft:jump`; Seasons' counts `diamonds`, `debris`, `blocks-placed`, `blocks-mined`; typed statistics written `<kind>:<key>` for the game's `mined`, `crafted`, `used`, `broken`, `picked_up`, `dropped`, `killed` and `killed_by`, such as `mined:diamond_ore` or `killed:zombie`; and `firsts`, `awards` and `advancements`. A measure covers this season (the default), all seasons (the game's own totals), or a finished season (`--season 2`, from the General-tab statistics and counts each archive recorded; not typed statistics or advancements). This season's typed statistics count from a baseline taken for each typed measure in use: at season entry, or, for a measure first used mid-season, for everyone at that moment, and its displays then say since when.
 
 **Deaths display**
 
@@ -980,11 +1010,17 @@ Admin dashboard widgets need `seasons.web.admin`, which is never granted by defa
 | `/hof cell layout <cell\|gallery> [--dry-run]` / `confirm` / `cancel` | Bring a cell, or every free cell of a gallery, up to the default layout, shown as outlines first (1.8.2) |
 | `/hof cell clear <cell> [--keep-anchors] [--owned] [--dry-run]` / `clear undo [cell] [--force]` | Clear a cell's inside to air, refused if anything there holds items; put a cell back as it was before its last layout or clear (1.8.2) |
 | `/hof gallery render <gallery>` | Draw every owned cell of a gallery now (1.8.2) |
+| `/hof cell contents swap <a> <b>` / `move <cell> <to>` / `undo [cell] [--force]` | Swap two cells' contents and owners, move one cell's into an empty one, or put the last move back (M14) |
+| `/hof gallery shift <gallery> <from> <to>` / `order <gallery> by rank\|name\|first-join` / `showcase <gallery> <measure>\|off` | Move a run of cells along by one; reorder a gallery's owned cells; make a gallery a showcase of a measure's leaders (M14) |
+| `/hof display add <id> <kind> [measure] [--top N] [--season this\|all\|<n>] [--goal N]` / `move` / `turn` / `remove` / `list` / `info` | Podiums, leaderboards, counters, races, firsts boards and season clocks in the Hall (M14) |
+| `/hof area add <id>` / `remove <id>` / `list` | Display areas: boxes outside the hub and galleries that count as Hall, for displays (M14) |
 | `/hof reconcile [gallery]` | Check and repair displays now |
 | `/hof restore <player> <season>` | Re-render one player's displays |
 | `/museum add <anchor> [label] [--season <n>] [--credit <name>]` / `remove <anchor>` / `story <anchor> [text]` | Manage museum trophies, egg plinths and their stories |
 | `/hof museum create <id>` / `plinth add <museum> [position]` / `plinth egg <museum> <season> [position]` / `board <museum> <season> [position\|none]` / `tour <museum> [plinths\|off]` | Set up a museum (M11) |
 | `/hof gallery kind <gallery> season\|museum\|legacy [season]` | Convert a gallery; refused while it has owned cells (M11) |
+
+**Live Hall privacy** (everyone): `/hof privacy [figure|inventory|online] [on|off]` shows or turns down what your live cell shows (M14). `seasons.hof.live.hide` (never granted by default) shows its holder as "Away" in live cells and on displays.
 
 **Curation** (`seasons.curate.*`: never granted to players; ops by default)
 
@@ -1090,7 +1126,11 @@ cells:
   gates: open                    # open (shut only on purpose) or auto (shut while the cell is locked)
   moveOut: false                 # never move anyone out of a cell
   showVault: never               # never, owner, everyone: the sealed ender chest in a cell's archive view
-  inProgressFigure: skin         # skin or none: an owned cell's figure while its season is played (1.8.2)
+  inProgressFigure: live         # live, skin or none: an owned cell's figure while its season is played (1.8.2; live since M14)
+  dealAt: window                 # window or first-join: when cells are dealt (M14)
+  moveEntities: true             # decoration entities move with a cell's contents; false refuses a cell holding one (M14)
+  orderAt: "05:00"               # when galleries with order: rank are put in order, once a day (M14)
+  orderWhileOpen: false    # true orders them while the window is open too, skipping cells their owners are in (M14)
   defaultLayout: auto            # auto, a template name or none: what a cell is brought up to before it is dealt (1.8.2)
 decorating:
   opens: before-end              # before-end, homecoming or manual (TheRanch: homecoming)
@@ -1113,6 +1153,8 @@ hof:
   leaveWithoutSpot: season-spawn # season-spawn or refuse
   links: { returnToLink: true }
   creativeBuilds: true
+  live: { figure: everyone, inventory: players, online: everyone, every: 5s, radius: 48, saveEvery: 5m }  # M14
+  displays: { every: 30s }       # how often Hall displays may redraw (M14)
   exchange: never               # or after-homecoming, always (M11)
   interactions:                 # the places each harmless kind is allowed in (M11)
     doors: [hub, hallways, own-cell, others-cells, locked-cells, museum]
@@ -1948,9 +1990,18 @@ These are the behaviours the finished product must show. Each is an end-to-end t
 - A109. `/hof cell clear` on a cell with a filled chest is refused and names the chest; clearing an empty cell and `/hof cell clear undo` put it back block for block; the clear a deal made on its own is put back the same way (1.8.2).
 - A103. The dashboard's banner counts down to the End opening by date; the Rules and zones widget lists the End with its dimension and countdown and Homecoming waiting for the dragon; Server at a glance doesn't say no Homecoming is planned; a toast says the End is open when it opens; the Hall page opens on the season being played, its plan flat with the hub marked, under the Hall map (1.8.0).
 
+- A135. With `dealAt: first-join`, a player's first join gives them a cell in the season's gallery; their live figure shows their armour and held item within 5 s of a change while someone stands near; their plaque says online, then "Last seen" after they leave, still in the gear they left in; at season end the cell becomes their archive (M14).
+- A136. The live view shows the owner's inventory to a player who played the season, nothing to one who didn't, and nothing to anyone after `/hof privacy inventory off`; every click is refused (M14).
+- A137. `/hof cell contents swap c1 c4` swaps two decorated cells exactly (blocks, a chest's contents, an item frame's item, an armour stand's gear, owners and anchors); `/hof undo` swaps them back (M14).
+- A138. A crash after a move's destination is written and before `CELL_MOVE_DONE`, then a start, leaves both cells exactly as before the move, every item once (M14).
+- A139. `/hof gallery order season-3 by rank --dry-run` lists the moves; without it the best player's cell ends nearest the hub; `order: rank` orders at `orderAt` and not while the window is open (M14).
+- A140. A play-time podium in the hub shows the top three as mannequins in order and redraws within 30 s when the third passes the second; a player hidden from the leaderboards is left off; a mob-kills leaderboard lists the top five (M14).
+- A141. A counter of diamonds mined this season goes up by exactly the diamond ore mined; a podium in a display area can't be broken (M14).
+- A142. A `showcase: play-time` gallery shows the top three's live figures in its three nearest cells and follows the ranking with no block changed; at season end each is dealt the cell that showed them (M14).
+
 **Performance**
 
-- A43. With 20 bots online, 30 zones and a full rollover, the average tick time Seasons adds stays under 1 ms (measured with spark), and rendering displays never adds more than 5 ms to a single tick.
+- A43. With 20 bots online, 30 zones and a full rollover, the average tick time Seasons adds stays under 1 ms (measured with spark), and rendering displays never adds more than 5 ms to a single tick. Since M14 it runs with a live gallery of 20 cells and ten displays in the hub, the bots nearby.
 
 **Edge cases to handle**
 
@@ -2140,6 +2191,9 @@ Player feedback so far. Q numbers refer to the questionnaire.
 | Seasons never upgrades the game. It generates only small, budgeted previews, records their version, and warns when the version changes before launch (M13) | Peter |
 | Candidate land nobody chose is pruned, the one exception to "no trimming": only untouched chunks, on an admin's confirmation, at startup before worlds load, journalled, with a backup (M13, 2026-12-05) | Peter |
 | Ballots and pins are the dashboard's first writes, a player's own choices; a passed vote offers its command and never runs it (M13) | Peter |
+| The live Hall (M14, 2026-12-08): live figures are the default in-progress figure; by default everyone sees a live figure's gear and online status and players who played the season see its inventory, each player turning theirs down; live views and displays honour `/web privacy` and leave alts out | Peter |
+| Cells are still dealt when the window opens by default; dealing at first join is a setting (`cells.dealAt`) (M14) | Peter |
+| Cells' contents move whole, decoration entities included (`cells.moveEntities`), in journalled transactions that roll back from snapshots; automatic ordering never runs while decorating is open unless `cells.orderWhileOpen` is on (M14) | Peter |
 
 ## Sources
 

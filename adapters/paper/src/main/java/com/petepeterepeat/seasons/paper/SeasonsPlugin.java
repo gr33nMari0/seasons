@@ -40,7 +40,9 @@ public final class SeasonsPlugin extends JavaPlugin {
           EnumSet.of(
               Capability.MANNEQUINS,
               Capability.PER_PLAYER_WORLD_BORDER,
-              Capability.FULL_PROTECTION_COVERAGE));
+              Capability.FULL_PROTECTION_COVERAGE,
+              Capability.CELL_MOVES,
+              Capability.TYPED_STATISTICS));
 
   private @Nullable ExecutorService async;
   private @Nullable Seasons seasons;

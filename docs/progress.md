@@ -33,6 +33,7 @@ Where each milestone stands. A milestone is done when its acceptance scenarios p
 | 1.8.4 Free play | Released as 1.8.4 (plan in `docs/plans/patch-1.8.4-free-play.md`; readings in `docs/questions.md` 437 to 444): late players wait for final decorating, free play's welcome and status, exits from the selection, the named dragon egg and `/season egg give` | A129 to A131 (`a129-free-play`, `a130-final-decorating`, `a131-exit-from-selection`), A39 updated; unit: `CellDealTest`, `DragonTest`, `MuseumTest` |
 | M12 Season recaps, history and export | Released as 1.9.0 (#75; plan in `docs/plans/m12-recaps-and-history.md`) | A132 to A134; see M12, below |
 | M13 Votes, events and the season picker | Released as 1.10.0 (#76; plan in `docs/plans/m13-votes-and-season-picker.md`; readings 453 to 474) | A115 to A123; see M13, below |
+| M14 The live Hall | Built for 1.11.0 (plan in `docs/plans/m14-live-hall.md`; readings 476 to 482) | A135 to A142, A43 widened; see M14, below |
 | 1.10.1 Review of M13, and the seams | Released as 1.10.1 (plan and findings in `docs/plans/patch-1.10.1-review.md`; reading 475): prunes safe against a crash while backing up, notifications only to browsers' push services, BlueMap's redraw behind `MapPublisher`, `docs/architecture.md` | unit: `PruneTest`, `PushTest`, `BlueMapPublisherTest`, `WebTest`, `ArchitectureTest`; `m10-biomes` made race-free |
 
 Before the first beta, branch `m3-finish` built what was left within M0 to M3 scope (see Finishing M0 to M3, below; readings in `docs/questions.md` 165 to 177).
@@ -801,3 +802,24 @@ Plan: `docs/plans/m13-votes-and-season-picker.md`, built on the owner's go-ahead
 Built: `core/picker/` (`SeedSecret`, `PickerState`, `PickerMap`, `Survey`, `Suggestions`, `Previews`, `Tally`, `PickerService`, `PickerCommands`, `Votes`, `Versions`, `RegionFiles`, `PrunePlan`, `Pruner`, `PruneRunner`), `Announcements`, `PickerLayer` and the world port's picker calls, the Paper bootstrap (`SeasonsBootstrap`), the BlueMap picker set and web addon (`Addon`, `seasons-picker.js`), Seasons API 1.10, and in Seasons Web `PickerRoutes`, `Push`, `Calendar`, CSRF tokens, request bodies for writes, the dashboard's `picker.mjs`, `pickmap.mjs`, `qr.mjs`, `bridge.mjs`, `votes.mjs`, `notify.mjs`, `sw.js` and the app manifest.
 
 Different from the plan: Discord login moves to M16 (questions 465); the coarse biome map is drawn on the dashboard's own map rather than as an image on BlueMap (457); Seasons generates previews itself and uses Chunky only for the accepted spawn (456); the presenter's 2D/3D and focus are moderator cues kept in memory (469). Scenario servers can say where strongholds are (`scenario-strongholds.txt`), since their flat world has none.
+
+## M14
+
+The live Hall, for 1.11.0 (plan in `docs/plans/m14-live-hall.md`; readings in `docs/questions.md` 476 to 482).
+
+| Scenario | Test |
+| --- | --- |
+| A135 dealt at first join, the live figure in the owner's gear within 5 s, online then last seen, the archive at the end | `a135-live-gallery.mjs`; unit: `LiveHallTest` |
+| A136 the live view for a player who played the season, nothing after `/hof privacy inventory off` or while away, nothing taken | `a136-live-view.mjs`; unit: `LiveHallTest#theLiveViewFollowsPrivacy` |
+| A137 contents swapped exactly (a chest's items, an armour stand's gear, an item frame's item), owners too, `/hof undo` back | `a137-swap-contents.mjs`; unit: `CellMovesTest` |
+| A138 a crash after both cells are written and before `CELL_MOVE_DONE`: both as before, every item once | `a138-move-crash.mjs` (two sessions, `CELL_MOVE_WRITTEN`); unit: `CellMovesTest#aMoveACrashCutShortIsRolledBackFromBothSnapshots` |
+| A139 `/hof gallery order … by rank`, its dry run, and no ordering by itself while the window is open | `a139-order-by-rank.mjs`; unit: `CellMovesTest#aGalleryKeptInRankOrderIsOrderedDailyButNeverWhileDecoratingIsOpen` |
+| A140 a podium in order, redrawn when the third passes the second, a hidden player left off; a mob-kills leaderboard | `a140-podium-and-leaderboard.mjs`; unit: `HallDisplaysTest` |
+| A141 a counter of diamonds mined; a display area protects its podium's block | `a141-counter-and-area.mjs`; unit: `HallDisplaysTest` |
+| A142 a showcase follows the ranking with no block changed and deals its cells at the end | `a142-showcase.mjs`; unit: `HallDisplaysTest#aShowcaseShowsTheLeadersAndDealsThemItsCellsAtTheEnd` |
+| A43 widened: a live gallery of 22 cells dealt at first join and ten displays in the hub, every bot near | `a43-performance.mjs` |
+
+Built: `CellMoves` (whole-cell snapshots with entities, the journalled swap, the check against the snapshots, the world saved before `CELL_MOVE_DONE`, recovery from both snapshots, undo), `GalleryOrder` (ordering, shifting, `order: rank` daily and at the window's opening and closing), `LiveHall` (live figures, plaques and views, snapshots at quit, privacy, away), `Measures` (one measure model with typed statistics and their baselines), `HallDisplays` (six kinds of display, display areas, showcases), the `World` and `Statistics` port methods behind `CELL_MOVES` and `TYPED_STATISTICS`, and their Paper implementations.
+
+Found while building, on Paper: a structure placed over a filled chest's position dropped the chest's items, and a moved cell's armour stand was cancelled by Seasons' own Hall spawn guard. The move's check against its snapshots caught both and put the cells back; both cells are now emptied before either is written, and the guard lets a move's own placement through.
+

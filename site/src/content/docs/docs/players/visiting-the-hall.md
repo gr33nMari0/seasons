@@ -22,6 +22,7 @@ If `/hof` is refused, the message says why: a monster nearby, recent damage, fal
 - Click a figure or an archive chest to see everything that player carried, with full names, enchantments, trims and durability. You can look, never take.
 - Inside the Hall you're in adventure mode: no dropping or picking up items, no ender pearls. Your server may let you trade in the hub, ring bells or use a crafting table there; if it doesn't, you're told when you try.
 - A figure with no gear marked "Arriving soon" is someone who hasn't logged in since the season ended.
+- During the season, a cell shows its owner as they are now: their gear, whether they're online, and, if they allow it, what they carry. See what yours shows with `/hof privacy`, and turn parts off with `/hof privacy inventory off`, `figure off` or `online off`. Podiums, leaderboards and counters in the hub show the season so far.
 - Click links in the hub to go to a season's spawn or anywhere else your server offers.
 
 ## Getting back
