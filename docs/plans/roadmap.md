@@ -2,7 +2,7 @@
 
 Status: **approved**, 2026-11-27; **reordered** 2026-12-05 by the owner (see "Renumbered"). Nothing here changes a decision in `docs/spec.md` until the owner approves it. Where a milestone needs a spec change, the plan lists it under "Spec amendments", and the spec changes only once that milestone's plan is approved.
 
-Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` and `docs/plans/m12-recaps-and-history.md` (done); `docs/plans/m13-votes-and-season-picker.md` (done), `docs/plans/m14-live-hall.md` (next), `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M15 and M17 are outlined here and get a full plan when they are next.
+Detailed plans: `docs/plans/m10-rich-dashboard.md` and `docs/plans/m11-setup-and-hall.md` (done); `docs/plans/patch-1.8.1-link-ops.md` and `docs/plans/m12-recaps-and-history.md` (done); `docs/plans/m13-votes-and-season-picker.md` (done), `docs/plans/m14-live-hall.md` (done), `docs/plans/m15-reach.md` (next, approved), `docs/plans/m16-admin-web-console.md` and `docs/plans/m18-worlds.md`. M17 is outlined here and gets a full plan when it is next.
 
 ## Renumbered (2026-12-05)
 
@@ -185,6 +185,9 @@ See `docs/plans/m14-live-hall.md`.
 - **Typed statistics** (mined, killed, used) become measures everywhere.
 
 ### M15: Reach (1.12.0)
+
+See `docs/plans/m15-reach.md` (approved 2026-12-08).
+
 
 - **PlaceholderAPI** expansion: phase, countdowns, firsts, cell and stats. This is one of the most common plugin integrations.
 - **LuckPerms contexts**: `seasons-phase`, `seasons-stage` and `seasons-zone`, so permissions can depend on the season.
