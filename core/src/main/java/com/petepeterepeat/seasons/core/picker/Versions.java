@@ -121,8 +121,10 @@ public final class Versions {
       Optional<com.petepeterepeat.seasons.core.command.CommandSource> by) {
     Path file = loader.seasonFile(number);
     if (by.isEmpty()) {
-      // Found by itself: written and every file loaded again in one turn of the writer, so nothing
-      // older than an edit made meanwhile is swapped in. Not a config change anyone made.
+      // Found by itself: written and loaded again in one turn of the writer, and only this
+      // season's file is taken from that load into the snapshot as it is now, so nothing changed
+      // meanwhile (a links upgrade at the same start, say) is undone. Not a config change anyone
+      // made.
       var _ =
           writer
               .submit(() -> {
@@ -133,15 +135,20 @@ public final class Versions {
                   platform
                       .scheduler()
                       .runGlobal(() -> {
-                        if (failure != null || result == null || result.snapshot().isEmpty()) {
+                        Optional<SeasonFile> loaded =
+                            failure != null || result == null
+                                ? Optional.empty()
+                                : result.snapshot().flatMap(sn -> sn.season(number));
+                        if (loaded.isEmpty()) {
                           LOG.error(
                               "Can't record season {}'s game versions: {}",
                               number,
                               failure == null ? "the files don't load" : failure.getMessage());
                           return;
                         }
-                        config.set(result.snapshot().get());
-                        reloaded.accept(result.snapshot().get());
+                        var next = config.get().withSeason(number, loaded.get());
+                        config.set(next);
+                        reloaded.accept(next);
                       }));
       return;
     }
