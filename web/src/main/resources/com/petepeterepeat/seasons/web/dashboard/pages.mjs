@@ -62,6 +62,13 @@ export function hall (app, { season } = {}) {
       return
     }
     const plan = await get(`/api/v1/hall/${shown}/plan`)
+    // Live cells (M15): what each one's plaque says of its owner, as in the Hall.
+    const live = new Map()
+    if (plan.status === 200) {
+      for (const w of plan.json.wings) {
+        for (const c of w.cells) if (c.live) live.set(`${w.gallery}:${c.cell}`, c.live)
+      }
+    }
     replace(body,
       plan.status === 200 ? plan.json.wings.map((w) => floorPlan(app, w, plan.json.hub)) : null,
       el('ul', { class: 'cells' }, r.json.cells.map((c) => el('li', { class: c.owner ? 'cell' : 'cell vacant' },
@@ -69,9 +76,22 @@ export function hall (app, { season } = {}) {
         c.owner
           ? link(`/player/${c.owner.uuid}`, head(null, c.owner.name), c.owner.name)
           : el('span', { class: 'quiet' }, app.t('hall.empty-cell')),
+        c.owner && live.has(`${c.gallery}:${c.cell}`) ? liveStatus(app, live.get(`${c.gallery}:${c.cell}`)) : null,
         c.awards.length ? el('span', { class: 'awards' }, icon('trophy'), awardList(app, c.awards)) : null))))
   }
   return { node, refresh }
+}
+
+/** A live cell's owner as its plaque says (M15): online, away, or when they were last seen. */
+function liveStatus (app, live) {
+  let text
+  switch (live.status) {
+    case 'online': text = app.t('hall.live-online'); break
+    case 'away': text = app.t('hall.live-away'); break
+    case 'seen': text = app.t('hall.live-seen', { ago: duration(Math.max(60, Math.round((Date.now() - Date.parse(live.lastSeen)) / 1000))) }); break
+    default: return null
+  }
+  return el('span', { class: ['live-status', `live-${live.status}`] }, text)
 }
 
 /**
@@ -154,7 +174,10 @@ function drawMarker (app, m, W, H, pad, scale) {
 export function hallMap (app, map, shown) {
   const placed = map.galleries.filter((g) => g.area)
   if (placed.length === 0) return null
-  const boxes = placed.map((g) => g.area).concat(map.hub ? [map.hub] : [])
+  // Display areas and displays (M15), placed as galleries are.
+  const areas = (map.displayAreas ?? []).filter((a) => a.area)
+  const displays = (map.displays ?? []).filter((d) => d.at)
+  const boxes = placed.map((g) => g.area).concat(map.hub ? [map.hub] : [], areas.map((a) => a.area))
   const minX = Math.min(...boxes.map((b) => b.x))
   const minZ = Math.min(...boxes.map((b) => b.z))
   const maxX = Math.max(...boxes.map((b) => b.x + b.w))
@@ -179,9 +202,20 @@ export function hallMap (app, map, shown) {
   return el('figure', { class: 'hall-map' },
     svg('svg', { class: 'map-svg', viewBox: `${minX - margin} ${minZ - margin} ${maxX - minX + 2 * margin} ${maxZ - minZ + 2 * margin}`, role: 'img', 'aria-label': app.t('hall.map'), focusable: 'false' },
       map.hub ? svg('g', {}, svg('rect', { class: 'map-hub', x: map.hub.x, y: map.hub.z, width: map.hub.w, height: map.hub.d }), label(app.t('hall.hub'), map.hub)) : null,
-      placed.map(shape)),
-    el('figcaption', { class: 'quiet small' }, app.t('hall.map')),
-    el('ul', { class: 'sr-only' }, placed.map((g) => el('li', {}, app.t('hall.map-list', { gallery: name(g), cells: g.cells.length })))))
+      placed.map(shape),
+      areas.map((a) => svg('g', {}, svg('rect', { class: 'map-area', x: a.area.x, y: a.area.z, width: a.area.w, height: a.area.d }), label(a.id, a.area))),
+      displays.map((d) => svg('circle', { class: 'map-display', cx: d.at.x + 0.5, cy: d.at.z + 0.5, r: Math.max(1, size / 2) },
+        svg('title', {}, displayName(app, d))))),
+    el('figcaption', { class: 'quiet small' }, app.t('hall.map'), displays.length ? [' · ', app.t('hall.map-displays')] : null),
+    el('ul', { class: 'sr-only' },
+      placed.map((g) => el('li', {}, app.t('hall.map-list', { gallery: name(g), cells: g.cells.length }))),
+      displays.map((d) => el('li', {}, displayName(app, d)))))
+}
+
+/** A Hall display in words: "Podium: play time (Season 3 gallery)". */
+export function displayName (app, d) {
+  const kind = app.has(`hall.display-${d.kind}`) ? app.t(`hall.display-${d.kind}`) : d.kind
+  return app.t('hall.display', { kind, measure: d.measure ? words(d.measure.replace(/^[a-z_]+:/, '')) : '', box: d.box })
 }
 
 /** Awards in words, each with a tip saying how it's won when messages.yml has one. */

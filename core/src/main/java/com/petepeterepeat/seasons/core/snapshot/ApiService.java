@@ -427,6 +427,11 @@ public final class ApiService {
     events.publish(new SeasonsEvent.PlayerArchived(clock.instant(), season, name(player)));
   }
 
+  /** A player's name as the API gives it. */
+  public PlayerName playerName(PlayerId player) {
+    return name(player);
+  }
+
   private PlayerName name(PlayerId player) {
     return new PlayerName(
         player.uuid(),
@@ -817,6 +822,53 @@ public final class ApiService {
     com.petepeterepeat.seasons.core.hall.HallLayout hall = config.get().hall();
     List<Gallery> all = List.copyOf(config.get().allGalleries());
     return CompletableFuture.supplyAsync(() -> Plans.map(all, this::name, hall), worker);
+  }
+
+  /**
+   * The Hall's displays and display areas (M15), placed relative to the hub as {@link #hallMap}
+   * places galleries, each with what holds it and the command that takes a player there.
+   */
+  public com.petepeterepeat.seasons.api.HallDisplayView hallDisplays(
+      java.util.Collection<com.petepeterepeat.seasons.core.hall.HallDisplays.Display> displays) {
+    com.petepeterepeat.seasons.core.hall.HallLayout hall = config.get().hall();
+    List<Gallery> galleries = List.copyOf(config.get().allGalleries());
+    List<com.petepeterepeat.seasons.api.HallDisplayView.Area> areas = new ArrayList<>();
+    hall.displayAreas()
+        .forEach((id, box) ->
+            areas.add(
+                new com.petepeterepeat.seasons.api.HallDisplayView.Area(
+                    id, Plans.place(hall, box))));
+    List<com.petepeterepeat.seasons.api.HallDisplayView.Display> out = new ArrayList<>();
+    for (com.petepeterepeat.seasons.core.hall.HallDisplays.Display d : displays) {
+      com.petepeterepeat.seasons.core.port.Position at = d.at();
+      String box = "hub";
+      String visit = "/hof";
+      for (Gallery g : galleries) {
+        if (g.bounds().map(b -> b.contains(at)).orElse(false)) {
+          box = g.id();
+          visit = g.kind() == Gallery.Kind.MUSEUM ? "/museum " + g.id() : "/hof " + g.season();
+        }
+      }
+      for (Map.Entry<String, com.petepeterepeat.seasons.core.hall.Bounds> area :
+          hall.displayAreas().entrySet()) {
+        if (area.getValue().contains(at)) {
+          box = area.getKey();
+        }
+      }
+      com.petepeterepeat.seasons.core.hall.Bounds block =
+          com.petepeterepeat.seasons.core.hall.Bounds.between(
+              at.dimension(),
+              at.blockX(),
+              at.blockY(),
+              at.blockZ(),
+              at.blockX(),
+              at.blockY(),
+              at.blockZ());
+      out.add(
+          new com.petepeterepeat.seasons.api.HallDisplayView.Display(
+              d.id(), d.kind().id(), d.measure(), d.span(), box, Plans.place(hall, block), visit));
+    }
+    return new com.petepeterepeat.seasons.api.HallDisplayView(areas, out);
   }
 
   // Reference (Seasons API 1.3)

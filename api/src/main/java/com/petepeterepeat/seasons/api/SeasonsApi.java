@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 public interface SeasonsApi {
   /** This API's version, which Seasons Web checks against the range it supports. */
-  String API_VERSION = "1.10.0";
+  String API_VERSION = "1.12.0";
 
   /**
    * The Seasons plugin version.
@@ -268,6 +268,35 @@ public interface SeasonsApi {
    * Seasons' Discord posts about the picker and votes can link to it; empty when there's none.
    */
   default void dashboard(Optional<String> url) {}
+
+  /**
+   * The live cells of a season being played (since 1.12), with what each one's plaque says of its
+   * owner. Empty for a finished season, or before 1.12.
+   */
+  default CompletableFuture<List<LiveCell>> liveCells(int season) {
+    return CompletableFuture.completedFuture(List.of());
+  }
+
+  /** The Hall's displays and display areas (since 1.12). */
+  default CompletableFuture<HallDisplayView> hallDisplays() {
+    return CompletableFuture.completedFuture(HallDisplayView.NONE);
+  }
+
+  /** A player's own live-cell privacy (since 1.12); empty before 1.12. */
+  default CompletableFuture<Optional<LivePrivacy>> livePrivacy(UUID player) {
+    return CompletableFuture.completedFuture(Optional.empty());
+  }
+
+  /**
+   * Turns a part of a player's live cell ({@code figure}, {@code inventory} or {@code online}) off
+   * for themselves, or back on as the server has it (since 1.12): a player's own choice, as {@code
+   * /hof privacy}. Runs on the server thread.
+   *
+   * @return their choices after the change
+   */
+  default CompletableFuture<LivePrivacy> setLivePrivacy(UUID player, String part, boolean shown) {
+    return CompletableFuture.failedFuture(new UnsupportedOperationException("Seasons before 1.12"));
+  }
 
   /** A subscription to events. */
   interface Subscription extends AutoCloseable {

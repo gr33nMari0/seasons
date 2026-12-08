@@ -68,6 +68,11 @@ final class Plans {
     return new HallMap(hub(hall, origin), out);
   }
 
+  /** A box relative to the hub's centre (or the Hall spawn), if the Hall has either (M15). */
+  static Optional<HallPlan.Area> place(HallLayout hall, Bounds box) {
+    return origin(hall).map(o -> area(box, o));
+  }
+
   /** The hub's centre, or the Hall spawn's block, as whole x and z. */
   private static Optional<int[]> origin(HallLayout hall) {
     if (hall.hub().isPresent()) {

@@ -96,7 +96,8 @@ final class PickerRoutes {
         || path.startsWith("/api/v1/picker/")
         || path.startsWith("/api/v1/votes/")
         || path.equals("/api/v1/admin/picker")
-        || path.startsWith("/api/v1/push/");
+        || path.startsWith("/api/v1/push/")
+        || path.equals("/api/v1/me/live-privacy");
   }
 
   Optional<Reply> route(Routes.Request r) {
@@ -140,6 +141,13 @@ final class PickerRoutes {
       }
       case "/api/v1/push/unsubscribe" -> {
         return Optional.of(writeAny(r).orElseGet(() -> unsubscribe(r)));
+      }
+      case "/api/v1/me/live-privacy" -> {
+        // A player's own live-cell privacy (M15): read with GET, changed with POST.
+        if (r.method().equals("GET")) {
+          return Optional.of(get(r).orElseGet(() -> livePrivacy(r.viewer())));
+        }
+        return Optional.of(writeAny(r).orElseGet(() -> setLivePrivacy(r)));
       }
       default -> {}
     }
@@ -295,6 +303,66 @@ final class PickerRoutes {
     return MessageDigest.isEqual(
         a.getBytes(java.nio.charset.StandardCharsets.UTF_8),
         b.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+
+  // A player's live cell (M15)
+
+  private Reply livePrivacy(Viewer viewer) {
+    if (!(viewer instanceof Viewer.Player p)) {
+      return Reply.error(401, "unauthorized");
+    }
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty()) {
+      return Routes.unavailable();
+    }
+    Optional<com.petepeterepeat.seasons.api.LivePrivacy> privacy =
+        Routes.await(seasons.get().livePrivacy(p.id())).flatMap(x -> x);
+    return privacy
+        .map(PickerRoutes::livePrivacyJson)
+        .orElseGet(() -> Reply.error(404, "not-found"));
+  }
+
+  private Reply setLivePrivacy(Routes.Request r) {
+    Viewer.Player p = (Viewer.Player) r.viewer();
+    Optional<JsonObject> body = body(r);
+    if (body.isEmpty()
+        || !body.get().has("part")
+        || !body.get().has("shown")
+        || !body.get().get("shown").isJsonPrimitive()
+        || !body.get().get("shown").getAsJsonPrimitive().isBoolean()) {
+      return Reply.error(400, "bad-request");
+    }
+    String part = text(body.get().get("part"));
+    if (!List.of("figure", "inventory", "online").contains(part)) {
+      return Reply.error(400, "bad-request");
+    }
+    boolean shown = body.get().get("shown").getAsBoolean();
+    Optional<SeasonsApi> seasons = api.get();
+    if (seasons.isEmpty()) {
+      return Routes.unavailable();
+    }
+    Optional<com.petepeterepeat.seasons.api.LivePrivacy> after =
+        Routes.await(seasons.get().setLivePrivacy(p.id(), part, shown));
+    if (after.isEmpty()) {
+      return Routes.unavailable();
+    }
+    audit.record(p.name(), "live-privacy", part, shown ? "shown" : "hidden", "");
+    return livePrivacyJson(after.get());
+  }
+
+  private static Reply livePrivacyJson(com.petepeterepeat.seasons.api.LivePrivacy privacy) {
+    JsonObject o = new JsonObject();
+    o.add("figure", livePart(privacy.figure(), privacy.figureAllowed()));
+    o.add("inventory", livePart(privacy.inventory(), privacy.inventoryAllowed()));
+    o.add("online", livePart(privacy.online(), privacy.onlineAllowed()));
+    return Reply.ok(o).privately();
+  }
+
+  private static JsonObject livePart(boolean shown, boolean allowed) {
+    JsonObject one = new JsonObject();
+    one.addProperty("shown", shown);
+    one.addProperty("allowed", allowed);
+    return one;
   }
 
   private static Optional<JsonObject> body(Routes.Request r) {

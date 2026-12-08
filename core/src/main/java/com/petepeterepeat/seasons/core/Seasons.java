@@ -2249,6 +2249,80 @@ public final class Seasons implements SeasonsApi {
   }
 
   @Override
+  public CompletableFuture<List<com.petepeterepeat.seasons.api.LiveCell>> liveCells(int season) {
+    ApiService running = api;
+    LiveHall living = live;
+    HallService halls = hallService;
+    PlayerStore records = store;
+    if (running == null || living == null || halls == null || records == null) {
+      return CompletableFuture.completedFuture(List.of());
+    }
+    return onServer(() -> {
+      List<com.petepeterepeat.seasons.api.LiveCell> out = new ArrayList<>();
+      for (com.petepeterepeat.seasons.core.hall.Gallery gallery : halls.seasonGalleries(season)) {
+        for (com.petepeterepeat.seasons.core.hall.Cell cell : gallery.cells()) {
+          Optional<PlayerId> owner = cell.owner(season);
+          if (owner.isEmpty()) {
+            continue;
+          }
+          Optional<LiveHall.Status> status = living.status(new HallService.CellRef(gallery, cell));
+          if (status.isEmpty()) {
+            continue;
+          }
+          // Hidden from the leaderboards (/web privacy): the dashboard names no status for them.
+          boolean hidden =
+              records.find(owner.get()).map(PlayerRecord::leaderboardHidden).orElse(false);
+          out.add(
+              new com.petepeterepeat.seasons.api.LiveCell(
+                  season,
+                  gallery.id(),
+                  cell.id(),
+                  running.playerName(owner.get()),
+                  hidden ? "none" : status.get().status(),
+                  hidden ? Optional.empty() : status.get().lastSeen()));
+        }
+      }
+      return List.copyOf(out);
+    });
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.HallDisplayView> hallDisplays() {
+    ApiService running = api;
+    HallDisplays showing = hallDisplays;
+    if (running == null || showing == null) {
+      return CompletableFuture.completedFuture(com.petepeterepeat.seasons.api.HallDisplayView.NONE);
+    }
+    return onServer(() -> running.hallDisplays(showing.displays().values()));
+  }
+
+  @Override
+  public CompletableFuture<Optional<com.petepeterepeat.seasons.api.LivePrivacy>> livePrivacy(
+      java.util.UUID player) {
+    LiveHall living = live;
+    if (living == null) {
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+    return onServer(() -> Optional.of(living.privacy(new PlayerId(player))));
+  }
+
+  @Override
+  public CompletableFuture<com.petepeterepeat.seasons.api.LivePrivacy> setLivePrivacy(
+      java.util.UUID player, String part, boolean shown) {
+    LiveHall living = live;
+    Optional<LiveHall.Part> which = LiveHall.Part.of(part);
+    if (living == null || which.isEmpty()) {
+      return CompletableFuture.failedFuture(
+          new IllegalArgumentException("No live-cell part " + part));
+    }
+    return onServer(() -> {
+      PlayerId id = new PlayerId(player);
+      living.set(id, which.get(), shown);
+      return living.privacy(id);
+    });
+  }
+
+  @Override
   public List<WaypointView> waypoints() {
     return api == null ? List.of() : api.waypoints();
   }
