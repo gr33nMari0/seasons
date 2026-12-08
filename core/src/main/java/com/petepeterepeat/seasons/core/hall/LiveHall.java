@@ -540,7 +540,7 @@ public final class LiveHall {
 
   private static String state(Messages messages, boolean turnedOff, boolean allowed) {
     return messages.text(
-        turnedOff ? "hof.live.off" : allowed ? "hof.live.on" : "hof.live.server-off");
+        turnedOff ? "hof.live.hidden" : allowed ? "hof.live.shown" : "hof.live.server-hidden");
   }
 
   /** The parts a player has turned off. */

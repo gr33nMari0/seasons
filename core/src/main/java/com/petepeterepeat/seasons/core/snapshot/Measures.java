@@ -135,10 +135,12 @@ public final class Measures {
     Measure measure =
         Measure.parse(by).filter(this::available).orElse(Measure.parse("play-time").orElseThrow());
     return onServer(() -> stateOnServer.get().map(SeasonState::season).orElse(0))
+        // Worked out afresh, never from the displays' cache: a deal ranks by the numbers now.
         .thenCompose(current ->
-            board(
+            work(
                 measure,
-                season == current ? new Measure.Span.This() : new Measure.Span.Past(season)))
+                season == current ? new Measure.Span.This() : new Measure.Span.Past(season),
+                current))
         .thenApply(board -> board.standings().stream().map(Standing::id).toList());
   }
 

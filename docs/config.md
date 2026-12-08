@@ -140,6 +140,15 @@ Visiting the Hall of Fame with /hof.
 | `hof.interactions.doors` | `[hub, hallways, own-cell, others-cells, locked-cells, museum]` | Open doors, trapdoors and fence gates. |
 | `hof.interactions.sit` | `[hub, hallways, own-cell, others-cells, locked-cells, museum]` | Sit on cushions. |
 | `hof.interactions.craft` | `[]` | Use a crafting table, stonecutter or loom with one's own items. |
+| `hof.live` | | Live cells (cells.inProgressFigure: live): who sees what, and how often they redraw. Each player can turn their own down with /hof privacy, never up. |
+| `hof.live.figure` | `everyone` | Who sees the gear a live figure wears: everyone, or nobody (the figure wears their skin only). A figure is seen by everyone who walks by, so players is read as nobody for the figure; the live view still follows inventory. One of `everyone`, `players`, `owner`, `nobody`. |
+| `hof.live.inventory` | `players` | Who may open a live cell's view of its owner's inventory and armour (never the ender chest or vault): everyone, players (who played the season), owner (and admins) or nobody. One of `everyone`, `players`, `owner`, `nobody`. |
+| `hof.live.online` | `everyone` | Who sees whether a live cell's owner is online or when they were last seen: everyone or nobody. One of `everyone`, `players`, `owner`, `nobody`. |
+| `hof.live.every` | `5s` | At most how often a live cell redraws, and only when what it shows changed and someone is near. |
+| `hof.live.radius` | `48` | How near, in blocks, someone must be for a live cell or a display to redraw. |
+| `hof.live.saveEvery` | `5m` | How often online players' live snapshots are saved, so their cells show them as they were after a crash. |
+| `hof.displays` | | Live displays in the Hall (/hof display): how often they may redraw. |
+| `hof.displays.every` | `30s` | At most how often a display redraws, and only when its numbers changed and someone is near. |
 
 ### `links`
 

@@ -114,6 +114,9 @@ permissions:
   seasons.hof.bypass:
     description: Ignore Hall of Fame protection. Never granted by default
     default: false
+  seasons.hof.live.hide:
+    description: Show as away in live Hall cells and leave no live view, as if vanished
+    default: false
   seasons.hof.anywhere:
     description: Use /hof with no bed near and skip its other entry checks but the rate limit
     default: op

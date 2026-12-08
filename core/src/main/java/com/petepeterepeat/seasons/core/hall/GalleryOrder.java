@@ -2,6 +2,7 @@
 package com.petepeterepeat.seasons.core.hall;
 
 import com.petepeterepeat.seasons.core.config.ConfigHolder;
+import com.petepeterepeat.seasons.core.config.SeasonsConfig;
 import com.petepeterepeat.seasons.core.log.SeasonsLog;
 import com.petepeterepeat.seasons.core.player.PlayerRecord;
 import com.petepeterepeat.seasons.core.player.PlayerStore;
@@ -276,10 +277,17 @@ public final class GalleryOrder {
         .orElse(ref);
   }
 
-  /** The galleries kept in rank order by themselves, of the season being played. */
-  private List<Gallery> ordered(SeasonState state) {
+  /**
+   * The galleries kept in rank order by themselves, of the season being played; as the window
+   * opens, also the ranked ones that dealt cells at first join, in arrival order (M14).
+   */
+  private List<Gallery> ordered(SeasonState state, boolean opening) {
     return hall.seasonGalleries(state.season()).stream()
-        .filter(g -> g.settings().order().filter("rank"::equalsIgnoreCase).isPresent())
+        .filter(g ->
+            g.settings().order().filter("rank"::equalsIgnoreCase).isPresent()
+                || (opening
+                    && g.dealAt(config.get().config()) == SeasonsConfig.DealAt.FIRST_JOIN
+                    && g.assignment(config.get().config()) == SeasonsConfig.CellAssignment.RANKED))
         .toList();
   }
 
@@ -302,7 +310,7 @@ public final class GalleryOrder {
     if (state.get().decorating().open() && !config.get().config().cells().orderWhileDecorating()) {
       return;
     }
-    orderAll(state.get(), "daily");
+    orderAll(state.get(), "daily", false);
   }
 
   /**
@@ -326,11 +334,11 @@ public final class GalleryOrder {
 
   /** The window opened or closed: galleries with {@code order: rank} are ordered now. */
   public void windowChanged(String why) {
-    hall.seasonState().ifPresent(state -> orderAll(state, why));
+    hall.seasonState().ifPresent(state -> orderAll(state, why, why.equals("opened")));
   }
 
-  private void orderAll(SeasonState state, String why) {
-    List<Gallery> galleries = ordered(state);
+  private void orderAll(SeasonState state, String why, boolean opening) {
+    List<Gallery> galleries = ordered(state, opening);
     if (galleries.isEmpty() || !moves.supported()) {
       return;
     }

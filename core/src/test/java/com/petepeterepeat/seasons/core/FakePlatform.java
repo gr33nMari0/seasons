@@ -173,6 +173,9 @@ public final class FakePlatform {
     }
   }
 
+  /** Players holding seasons.hof.live.hide, which nobody holds by default (M14). */
+  public final Set<PlayerId> hiding = new java.util.HashSet<>();
+
   /** Permission nodes taken away from a player, beyond the bypass and admin rules below. */
   public final Map<PlayerId, Set<String>> denied = new HashMap<>();
 
@@ -526,6 +529,10 @@ public final class FakePlatform {
   public static final Position EXIT_PORTAL = Position.of("minecraft:the_end", 0, 65, 0);
 
   public final List<Position> eggs = new ArrayList<>();
+
+  /** Offline players' typed statistics as their stats files hold them (M14). */
+  public final Map<PlayerId, Map<String, Long>> storedTyped = new HashMap<>();
+
   public final List<Position> eggsRemoved = new ArrayList<>();
 
   /** Whether Seasons has frozen the egg on the portal, so nobody can move it. */
@@ -563,6 +570,10 @@ public final class FakePlatform {
     public Experience experience = new Experience(5, 0.5f, 100);
     public Map<String, Map<String, Instant>> advancements = new HashMap<>();
     public Map<String, Long> statistics = new HashMap<>();
+
+    /** Typed statistics, keyed {@code kind:key} such as {@code mined:minecraft:diamond_ore}. */
+    public Map<String, Long> typed = new HashMap<>();
+
     public boolean survival = false;
     public GameMode gameMode = GameMode.SURVIVAL;
     public int saves;
@@ -1516,6 +1527,16 @@ public final class FakePlatform {
           public Map<String, Long> counts(PlayerId player) {
             return Map.copyOf(state(player).counts);
           }
+
+          @Override
+          public long typed(PlayerId player, String kind, String key) {
+            return state(player).typed.getOrDefault(kind + ":" + key, 0L);
+          }
+
+          @Override
+          public Optional<Map<String, Long>> storedTyped(PlayerId player) {
+            return Optional.ofNullable(storedTyped.get(player));
+          }
         };
     Scheduler scheduler =
         new Scheduler() {
@@ -1579,7 +1600,9 @@ public final class FakePlatform {
             (!node.endsWith(".bypass") || bypassing.contains(player))
                 && (!ADMIN_CONVENIENCES.contains(node) || conveniences.contains(player))
                 && !(node.startsWith("seasons.admin.") && withoutAdmin.contains(player))
-                && !denied.getOrDefault(player, Set.of()).contains(node),
+                && !denied.getOrDefault(player, Set.of()).contains(node)
+                // Never granted by default (M14): only players a test names show as away.
+                && (!node.equals("seasons.hof.live.hide") || hiding.contains(player)),
         events,
         scheduler,
         dragon,

@@ -418,6 +418,8 @@ class CellDealTest {
 
   @Test
   void aCellShowsItsOwnersFigureWhileTheSeasonIsPlayed() throws IOException {
+    // The skin-only figure of 1.8.2; live is M14's default (LiveHallTest).
+    run("/season config set cells.inProgressFigure skin");
     played();
     open();
 

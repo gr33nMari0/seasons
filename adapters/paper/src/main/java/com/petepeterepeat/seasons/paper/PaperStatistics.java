@@ -109,6 +109,82 @@ final class PaperStatistics implements Statistics {
     return values;
   }
 
+  @Override
+  public long typed(PlayerId id, String kind, String key) {
+    Optional<org.bukkit.Statistic> statistic = typedStatistic(kind);
+    org.bukkit.NamespacedKey name = org.bukkit.NamespacedKey.fromString(key);
+    if (statistic.isEmpty() || name == null) {
+      return 0;
+    }
+    return players
+        .player(id)
+        .map(player -> {
+          try {
+            if (statistic.get().getType() == Statistic.Type.ENTITY) {
+              org.bukkit.entity.EntityType type = org.bukkit.Registry.ENTITY_TYPE.get(name);
+              return type == null ? 0L : (long) player.getStatistic(statistic.get(), type);
+            }
+            Material material = org.bukkit.Registry.MATERIAL.get(name);
+            return material == null ? 0L : (long) player.getStatistic(statistic.get(), material);
+          } catch (IllegalArgumentException e) {
+            // Not a block for MINE_BLOCK, or not an item for the others: never counted.
+            return 0L;
+          }
+        })
+        .orElse(0L);
+  }
+
+  /** The game's typed statistic of a kind, as the stats file names it without its namespace. */
+  private static Optional<org.bukkit.Statistic> typedStatistic(String kind) {
+    return Optional.ofNullable(
+        switch (kind) {
+          case "mined" -> Statistic.MINE_BLOCK;
+          case "crafted" -> Statistic.CRAFT_ITEM;
+          case "used" -> Statistic.USE_ITEM;
+          case "broken" -> Statistic.BREAK_ITEM;
+          case "picked_up" -> Statistic.PICKUP;
+          case "dropped" -> Statistic.DROP;
+          case "killed" -> Statistic.KILL_ENTITY;
+          case "killed_by" -> Statistic.ENTITY_KILLED_BY;
+          default -> null;
+        });
+  }
+
+  /** Every typed statistic as the game last saved it, keyed {@code kind:key}. */
+  @Override
+  public Optional<Map<String, Long>> storedTyped(PlayerId id) {
+    for (Path file :
+        List.of(
+            worldFolder.resolve("players/stats/" + id.uuid() + ".json"),
+            worldFolder.resolve("stats/" + id.uuid() + ".json"))) {
+      if (!Files.isRegularFile(file)) {
+        continue;
+      }
+      try {
+        JsonObject stats =
+            JsonParser.parseString(Files.readString(file))
+                .getAsJsonObject()
+                .getAsJsonObject("stats");
+        Map<String, Long> values = new HashMap<>();
+        if (stats != null) {
+          for (String kind : TYPED_KINDS) {
+            JsonObject section = stats.getAsJsonObject("minecraft:" + kind);
+            if (section == null) {
+              continue;
+            }
+            for (Map.Entry<String, JsonElement> entry : section.entrySet()) {
+              values.put(kind + ":" + entry.getKey(), entry.getValue().getAsLong());
+            }
+          }
+        }
+        return Optional.of(values);
+      } catch (IOException | RuntimeException e) {
+        return Optional.empty();
+      }
+    }
+    return Optional.empty();
+  }
+
   /** Block counts from the typed statistics, summed over every block. */
   @Override
   public Map<String, Long> counts(PlayerId id) {

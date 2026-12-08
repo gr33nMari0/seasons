@@ -281,6 +281,7 @@
     {"words": ["hof", "museum", "tour"], "usages": ["/hof museum tour <museum: museum id> [<plinths: plinth ids in order, or off>]"], "description": "Number the plinths with floating links to the next and back, or off.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "why"], "usages": ["/hof why <subject: gallery:cell or player>"], "description": "Why a cell, or a player's cells, look as they do, and what to run.", "permissions": ["seasons.admin.hof"]},
     {"words": ["hof", "player"], "usages": ["/hof player <player: player name>"], "description": "A player's cells, archives and figures across seasons.", "permissions": ["seasons.admin.hof"]},
+    {"words": ["hof", "privacy"], "usages": ["/hof privacy [<part: figure, inventory or online> <shown: on or off>]"], "description": "See what your live cell shows, or turn its figure's gear, your inventory or whether you're online off for yourself.", "permissions": []},
     {"words": ["hof", "curate", "undo"], "usages": ["/hof curate undo <id: id>"], "description": "Restore a destroyed item from the recycle bin.", "permissions": ["seasons.curate.view", "seasons.curate.destroy"]},
     {"words": ["hof", "curate"], "usages": ["/hof curate <player: player name> <season: season number>"], "description": "Open the curator view of one archive.", "permissions": ["seasons.curate.view"]},
     {"words": ["vault"], "usages": ["/vault"], "description": "Open your ender vault.", "permissions": ["seasons.vault"]},
